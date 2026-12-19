@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import type { WebViewMessageEvent } from 'react-native-webview';
 
@@ -29,6 +30,10 @@ type VideoStageProps = {
   videoTappable: boolean;
   videoStageSize: { width: number; height: number };
   handleVideoStageTap: (event: any, width: number, height: number) => void;
+  gestureEnabled: boolean;
+  onGestureSeek: (side: 'left' | 'right') => void;
+  onGestureRateHoldStart: () => void;
+  onGestureRateHoldEnd: () => void;
   videoLoading: boolean;
   posterFailed: boolean;
   setPosterFailed: (failed: boolean) => void;
@@ -65,6 +70,10 @@ export function VideoStage({
   videoTappable,
   videoStageSize,
   handleVideoStageTap,
+  gestureEnabled,
+  onGestureSeek,
+  onGestureRateHoldStart,
+  onGestureRateHoldEnd,
   videoLoading,
   posterFailed,
   setPosterFailed,
@@ -83,6 +92,114 @@ export function VideoStage({
   videoLoadIssue,
 }: VideoStageProps) {
   const theme = useAppTheme();
+  const gestureLongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gestureTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gestureLongActiveRef = useRef(false);
+  const gestureStartRef = useRef({ x: 0, y: 0, width: 0, height: 0 });
+  const gestureLastTapRef = useRef<{ at: number; side: 'left' | 'right' | 'center' }>({
+    at: 0,
+    side: 'center',
+  });
+  const gestureHoldEndRef = useRef(onGestureRateHoldEnd);
+  gestureHoldEndRef.current = onGestureRateHoldEnd;
+
+  const clearGestureLong = () => {
+    if (gestureLongTimerRef.current) {
+      clearTimeout(gestureLongTimerRef.current);
+      gestureLongTimerRef.current = null;
+    }
+  };
+  const clearGestureTap = () => {
+    if (gestureTapTimerRef.current) {
+      clearTimeout(gestureTapTimerRef.current);
+      gestureTapTimerRef.current = null;
+    }
+  };
+  useEffect(() => {
+    return () => {
+      if (gestureLongTimerRef.current) clearTimeout(gestureLongTimerRef.current);
+      if (gestureTapTimerRef.current) clearTimeout(gestureTapTimerRef.current);
+      if (gestureLongActiveRef.current) {
+        gestureLongActiveRef.current = false;
+        gestureHoldEndRef.current();
+      }
+    };
+  }, []);
+
+  const handleGestureGrant = (event: any) => {
+    const { locationX, locationY } = event.nativeEvent;
+    gestureStartRef.current = {
+      x: Number(locationX ?? 0),
+      y: Number(locationY ?? 0),
+      width: videoStageSize.width || windowSize.width,
+      height: videoStageSize.height || Math.round(windowSize.width * 9 / 16),
+    };
+    gestureLongActiveRef.current = false;
+    if (!gestureEnabled || !playing) return;
+    clearGestureLong();
+    gestureLongTimerRef.current = setTimeout(() => {
+      gestureLongTimerRef.current = null;
+      if (gestureLongActiveRef.current) return;
+      gestureLongActiveRef.current = true;
+      onGestureRateHoldStart();
+    }, 460);
+  };
+
+  const handleGestureMove = (event: any) => {
+    const { locationX, locationY } = event.nativeEvent;
+    const dx = Math.abs(Number(locationX ?? 0) - gestureStartRef.current.x);
+    const dy = Math.abs(Number(locationY ?? 0) - gestureStartRef.current.y);
+    if (dx > 12 || dy > 12) clearGestureLong();
+  };
+
+  const handleGestureEnd = (event: any) => {
+    clearGestureLong();
+    if (gestureLongActiveRef.current) {
+      gestureLongActiveRef.current = false;
+      onGestureRateHoldEnd();
+      return;
+    }
+    const start = gestureStartRef.current;
+    const width = start.width || windowSize.width;
+    const endX = Number(event?.nativeEvent?.locationX ?? start.x);
+    const side: 'left' | 'right' | 'center' =
+      endX < width / 3 ? 'left' : endX > (width * 2) / 3 ? 'right' : 'center';
+    const now = Date.now();
+    const last = gestureLastTapRef.current;
+    if (
+      gestureEnabled &&
+      side !== 'center' &&
+      now - last.at < 320 &&
+      last.side === side
+    ) {
+      gestureLastTapRef.current = { at: 0, side: 'center' };
+      onGestureSeek(side);
+      return;
+    }
+    gestureLastTapRef.current = { at: now, side };
+    const tapEvent = {
+      nativeEvent: { locationX: start.x, locationY: start.y },
+    };
+    if (!gestureEnabled || side === 'center') {
+      handleVideoStageTap(tapEvent, videoStageSize.width, videoStageSize.height);
+      return;
+    }
+    clearGestureTap();
+    gestureTapTimerRef.current = setTimeout(() => {
+      gestureTapTimerRef.current = null;
+      handleVideoStageTap(tapEvent, videoStageSize.width, videoStageSize.height);
+    }, 260);
+  };
+
+  const handleGestureCancel = () => {
+    clearGestureLong();
+    clearGestureTap();
+    if (gestureLongActiveRef.current) {
+      gestureLongActiveRef.current = false;
+      onGestureRateHoldEnd();
+    }
+  };
+
   return (
     <View
       key="video-stage"
@@ -152,12 +269,15 @@ export function VideoStage({
         </View>
       )}
       {!landscape && videoTappable ? (
-        <Pressable
-          feedback="none"
+        <View
           style={[StyleSheet.absoluteFill, { zIndex: 2 }]}
-          onPress={(event) =>
-            handleVideoStageTap(event, videoStageSize.width, videoStageSize.height)
-          }
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderGrant={handleGestureGrant}
+          onResponderMove={handleGestureMove}
+          onResponderRelease={handleGestureEnd}
+          onResponderTerminate={handleGestureCancel}
+          onResponderTerminationRequest={() => false}
         />
       ) : null}
       {videoLoading && !hideVideo && nativeVideo ? (

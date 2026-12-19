@@ -23,6 +23,7 @@ type SubtitleExportHost = {
   showOriginal: boolean;
   showTranslation: boolean;
   targetLang: string;
+  ensureAllTranslated?: () => Promise<Cue[]>;
 };
 
 /**
@@ -37,6 +38,7 @@ export function useSubtitleExport({
   showOriginal,
   showTranslation,
   targetLang,
+  ensureAllTranslated,
 }: SubtitleExportHost) {
   const [exportFormat, setExportFormat] = useState<SubtitleExportFormat>('srt');
   const [exportMode, setExportMode] = useState<SubtitleExportMode>('bilingual');
@@ -52,13 +54,31 @@ export function useSubtitleExport({
       return;
     }
     try {
+      const exportCues =
+        showTranslation && ensureAllTranslated
+          ? await ensureAllTranslated()
+          : cues;
+      if (showTranslation) {
+        const counts = countExportableCues(
+          exportCues,
+          showOriginal ? 'bilingual' : 'translation'
+        );
+        if (counts.missingTranslation > 0) {
+          playerToast.error(
+            tr("仍有 {count} 句字幕未翻译完成，请稍后重试", {
+              count: counts.missingTranslation,
+            })
+          );
+          return;
+        }
+      }
       const escapeHtml = (value: string) =>
         value
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
-      const rows = cues
+      const rows = exportCues
         .map(
           (cue) => `<section>
             <time>${formatTime(cue.start)} – ${formatTime(cue.end)}</time>
@@ -106,17 +126,23 @@ export function useSubtitleExport({
     if (exporting) return;
     setExporting(true);
     try {
-      const content = buildSubtitleExport(cues, exportFormat, exportMode);
-      if (!content.trim() || exportCounts.total === 0) {
-        playerToast.info(tr("所选模式下暂无可导出的内容"));
-        return;
-      }
-      if (exportMode !== 'original' && exportCounts.missingTranslation > 0) {
-        playerToast.info(
-          tr("部分字幕尚未翻译，已仅导出已翻译内容（{count} 句）", {
-            count: exportCounts.total,
+      const exportCues =
+        exportMode !== 'original' && ensureAllTranslated
+          ? await ensureAllTranslated()
+          : cues;
+      const counts = countExportableCues(exportCues, exportMode);
+      if (exportMode !== 'original' && counts.missingTranslation > 0) {
+        playerToast.error(
+          tr("仍有 {count} 句字幕未翻译完成，请稍后重试", {
+            count: counts.missingTranslation,
           })
         );
+        return;
+      }
+      const content = buildSubtitleExport(exportCues, exportFormat, exportMode);
+      if (!content.trim() || counts.total === 0) {
+        playerToast.info(tr("所选模式下暂无可导出的内容"));
+        return;
       }
       const available = await Sharing.isAvailableAsync();
       if (!available) {

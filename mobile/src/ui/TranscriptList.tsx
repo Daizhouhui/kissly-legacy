@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useMemo } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
 import type { Cue } from '@/src/core/types';
-import { cueWordTokens } from '@/src/core/srs';
+import { cueWordTokens, tokenKaraokeState } from '@/src/core/srs';
 import { normalizeWord, vocabularyKey } from '@/src/core/vocabulary';
 import { tr } from '@/src/core/i18n';
+import { hasWordTiming, useKaraokeClock } from '@/src/ui/useKaraokeClock';
 import { LoadTimeoutNotice } from '@/src/ui/LoadTimeoutNotice';
 import { PopIcon } from '@/src/ui/PopIcon';
 import { CueFade, CueTranslationSkeleton, TranscriptSkeleton } from '@/src/ui/playerChrome';
@@ -13,6 +15,121 @@ import { Pressable } from '@/src/ui/playerRuntime';
 import { styles } from '@/src/ui/playerStyles';
 
 type TranscriptListProps = Record<string, any>;
+
+function OriginalTokens({
+  cue,
+  cueIndex,
+  active,
+  settings,
+  theme,
+  originalFont,
+  transcriptOriginalStyle,
+  cueSourceLinesRef,
+  vocabularyWordSet,
+  handleWordLongPress,
+  playing,
+  progressRef,
+  rateRef,
+  lastTimeReportAtRef,
+  current,
+}: Record<string, any>) {
+  const tokens = useMemo(() => cueWordTokens(cue), [cue]);
+  const karaokeEnabled =
+    active &&
+    Boolean(settings.karaokeHighlight) &&
+    hasWordTiming(tokens);
+  const liveTime = useKaraokeClock({
+    enabled: karaokeEnabled,
+    playing,
+    current: current ?? 0,
+    progressRef,
+    rateRef,
+    lastReportAtRef: lastTimeReportAtRef,
+  });
+  const states = useMemo(() => {
+    if (!karaokeEnabled) return [];
+    if (liveTime < cue.start - 0.2 || liveTime > cue.end + 0.6) {
+      return [];
+    }
+    return tokenKaraokeState(tokens, liveTime, false);
+  }, [karaokeEnabled, cue.start, cue.end, tokens, liveTime]);
+  const hasTimed = states.length > 0;
+  const baseTextStyle = {
+    fontSize: transcriptOriginalStyle.fontSize,
+    lineHeight: transcriptOriginalStyle.lineHeight,
+    fontFamily: originalFont,
+    fontWeight: transcriptOriginalStyle.fontWeight,
+  };
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+      }}
+      onLayout={(event) => {
+        const lineHeight = Math.max(1, transcriptOriginalStyle.lineHeight || 1);
+        const lines = Math.max(
+          1,
+          Math.round(event.nativeEvent.layout.height / lineHeight)
+        );
+        cueSourceLinesRef.current.set(cueIndex, lines);
+      }}
+    >
+      {tokens.map((token: any, index: number) => {
+        const state = hasTimed ? states[index] : undefined;
+        if (!token.isWord) {
+          return (
+            <Text
+              key={`cue-token-${index}`}
+              style={[baseTextStyle, { color: theme.colors.text }]}
+            >
+              {token.text}
+            </Text>
+          );
+        }
+        const normalized = normalizeWord(token.text);
+        const inVocabulary =
+          settings.vocabularyHighlight &&
+          Boolean(normalized) &&
+          vocabularyWordSet.has(vocabularyKey(normalized));
+        return (
+          <Text
+            key={`cue-token-${index}`}
+            suppressHighlighting
+            onLongPress={(event) => {
+              event?.stopPropagation?.();
+              void handleWordLongPress(cue, cueIndex, token.text);
+            }}
+            style={[
+              baseTextStyle,
+              {
+                color:
+                  hasTimed && (state === 'past' || state === 'current')
+                    ? theme.colors.primary
+                    : theme.colors.text,
+              },
+              state === 'current' && {
+                color: theme.colors.primary,
+                backgroundColor: theme.colors.primarySoft,
+                borderRadius: 5,
+                paddingHorizontal: 3,
+                overflow: 'hidden' as const,
+              },
+              inVocabulary && {
+                color: theme.colors.warning,
+                fontWeight: '800' as const,
+                textDecorationLine: 'underline' as const,
+              },
+            ]}
+          >
+            {token.text}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
 
 export function TranscriptList(props: TranscriptListProps) {
   const {
@@ -38,7 +155,6 @@ export function TranscriptList(props: TranscriptListProps) {
     handleWordLongPress,
     vocabularyWordSet,
     toggleCueFavorite,
-    activeKaraokeStates,
     theme,
     translationPlaceholder,
     skeletonColor,
@@ -66,62 +182,12 @@ export function TranscriptList(props: TranscriptListProps) {
     followingTranscript,
     activeCue,
     resumeTranscriptFollow,
-    tokenColorForKaraoke,
     TRANSCRIPT_CONTENT_PADDING_TOP,
+    progressRef,
+    rateRef,
+    lastTimeReportAtRef,
+    current,
   } = props;
-  function renderTranscriptOriginalTokens(cue: Cue, cueIndex: number) {
-    const tokens = cueWordTokens(cue);
-    const active = cueIndex === activeIndex;
-    const states =
-      active &&
-      settings.karaokeHighlight &&
-      activeKaraokeStates.length === tokens.length
-        ? activeKaraokeStates
-        : [];
-    const hasTimed = states.length > 0;
-    return tokens.map((token: any, index: number) => {
-      if (!token.isWord) {
-        return (
-          <Text key={`cue-token-${index}`}>{token.text}</Text>
-        );
-      }
-      const normalized = normalizeWord(token.text);
-      const inVocabulary =
-        settings.vocabularyHighlight &&
-        Boolean(normalized) &&
-        vocabularyWordSet.has(vocabularyKey(normalized));
-      const state = hasTimed ? states[index] : undefined;
-      return (
-        <Text
-          key={`cue-token-${index}`}
-          suppressHighlighting
-          onLongPress={(event) => {
-            event?.stopPropagation?.();
-            void handleWordLongPress(cue, cueIndex, token.text);
-          }}
-          style={{
-            ...(hasTimed ? { color: tokenColorForKaraoke(state) } : null),
-            ...(state === 'current'
-              ? {
-                  color: theme.colors.primary,
-                  backgroundColor: theme.colors.primarySoft,
-                  borderRadius: 3,
-                }
-              : null),
-            ...(inVocabulary
-              ? {
-                  color: theme.colors.warning,
-                  fontWeight: '800' as const,
-                  textDecorationLine: 'underline' as const,
-                }
-              : null),
-          }}
-        >
-          {token.text}
-        </Text>
-      );
-    });
-  }
 
   function renderTranscriptCue(cue: Cue, index: number) {
     const active = index === activeIndex;
@@ -219,30 +285,23 @@ export function TranscriptList(props: TranscriptListProps) {
             past={past}
           >
             {showOriginal ? (
-              <Text
-                onTextLayout={(event) => {
-                  cueSourceLinesRef.current.set(
-                    index,
-                    Math.max(1, event.nativeEvent.lines.length)
-                  );
-                }}
-                style={[
-                  styles.cueOriginal,
-                  {
-                    color: active
-                      ? activeKaraokeStates.length > 0
-                        ? theme.colors.text
-                        : theme.colors.primary
-                      : theme.colors.text,
-                    fontSize: transcriptOriginalStyle.fontSize,
-                    lineHeight: transcriptOriginalStyle.lineHeight,
-                    fontFamily: originalFont,
-                    fontWeight: transcriptOriginalStyle.fontWeight,
-                  },
-                ]}
-              >
-                {renderTranscriptOriginalTokens(cue, index)}
-              </Text>
+              <OriginalTokens
+                cue={cue}
+                cueIndex={index}
+                active={active}
+                settings={settings}
+                theme={theme}
+                originalFont={originalFont}
+                transcriptOriginalStyle={transcriptOriginalStyle}
+                cueSourceLinesRef={cueSourceLinesRef}
+                vocabularyWordSet={vocabularyWordSet}
+                handleWordLongPress={handleWordLongPress}
+                playing={playing}
+                progressRef={progressRef}
+                rateRef={rateRef}
+                lastTimeReportAtRef={lastTimeReportAtRef}
+                current={current}
+              />
             ) : null}
             {showTranslation && (cue.translation || translationPlaceholder) ? (
               <View

@@ -172,7 +172,9 @@ import {
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
 import { usePlayerControls } from '@/src/ui/usePlayerControls';
+import { AbRangeSlider } from '@/src/ui/AbRangeSlider';
 import { useCueSearch } from '@/src/ui/useCueSearch';
+import { hasWordTiming, useKaraokeClock } from '@/src/ui/useKaraokeClock';
 import { useWordLookup } from '@/src/ui/useWordLookup';
 import { usePlayerSleepTimer } from '@/src/ui/usePlayerSleepTimer';
 import { useSubtitleExport } from '@/src/ui/useSubtitleExport';
@@ -492,7 +494,6 @@ export default function PlayerScreen() {
   const [analysisText, setAnalysisText] = useState('');
   const [analysisError, setAnalysisError] = useState('');
   const [analysisCue, setAnalysisCue] = useState<Cue | null>(null);
-  const [liveTime, setLiveTime] = useState(0);
   const lastTimeReportAtRef = useRef(0);
   const rateRef = useRef(1);
   // F-10：A-B 片段循环。
@@ -884,18 +885,47 @@ export default function PlayerScreen() {
     showOriginal,
     showTranslation,
     targetLang: settings.targetLang,
+    ensureAllTranslated: async () => {
+      const session = sessionRef.current;
+      if (!session) return cues;
+      setStatus(tr("正在补全全文字幕…"));
+      try {
+        await session.translateAll();
+        const progress = session.getProgress();
+        setTranslatedCues(progress.cues);
+        setTranslationPending(progress.pending);
+        return progress.cues;
+      } finally {
+        setStatus('');
+      }
+    },
   });
   const activeCueTokens = useMemo(
     () => (activeCue ? cueWordTokens(activeCue) : []),
     [activeCue]
   );
+  const liveTime = useKaraokeClock({
+    enabled: landscape && settings.karaokeHighlight,
+    playing,
+    current,
+    progressRef,
+    rateRef,
+    lastReportAtRef: lastTimeReportAtRef,
+  });
   const activeKaraokeStates = useMemo(() => {
-    if (!settings.karaokeHighlight || !activeCue) return [];
+    if (!landscape || !settings.karaokeHighlight || !activeCue) return [];
+    if (!hasWordTiming(activeCueTokens)) return [];
     if (liveTime < activeCue.start - 0.2 || liveTime > activeCue.end + 0.6) {
       return [];
     }
-    return tokenKaraokeState(activeCueTokens, liveTime, true);
-  }, [settings.karaokeHighlight, activeCue, activeCueTokens, liveTime]);
+    return tokenKaraokeState(activeCueTokens, liveTime, false);
+  }, [
+    landscape,
+    settings.karaokeHighlight,
+    activeCue,
+    activeCueTokens,
+    liveTime,
+  ]);
 
   useEffect(() => {
     rateRef.current = rate;
@@ -903,25 +933,6 @@ export default function PlayerScreen() {
   useEffect(() => {
     abRangeRef.current = abRange;
   }, [abRange]);
-
-  useEffect(() => {
-    if (!playing || !settings.karaokeHighlight) return;
-    const timer = setInterval(() => {
-      const base = progressRef.current.current;
-      const elapsed = Math.max(
-        0,
-        (Date.now() - lastTimeReportAtRef.current) / 1000
-      );
-      const drift = Math.min(1.5, elapsed * (rateRef.current || 1));
-      const durationCap = progressRef.current.duration || Number.MAX_SAFE_INTEGER;
-      setLiveTime(Math.min(durationCap, base + drift));
-    }, 100);
-    return () => clearInterval(timer);
-  }, [playing, settings.karaokeHighlight]);
-
-  useEffect(() => {
-    if (!playing) setLiveTime(current);
-  }, [playing, current]);
 
   useEffect(() => {
     return () => {
@@ -3160,6 +3171,14 @@ export default function PlayerScreen() {
     playerToast.info(tr("已关闭 A-B 循环"));
   };
 
+  const handleAbSliderChange = (a: number, b: number) => {
+    const range = normalizeAbRange(a, b, duration || 0);
+    if (!range) return;
+    abRangeRef.current = range;
+    setAbRange(range);
+    setAbStartPoint(range.a);
+  };
+
   const toggleTranslation = () => {
     patchSettings({
       subtitle: {
@@ -3210,6 +3229,35 @@ export default function PlayerScreen() {
     !hideVideo;
   const showVideoBuffering =
     videoBuffering && !adShowing && !videoProblem && !videoLoadIssue;
+  const gestureBaseRateRef = useRef(1);
+  const gestureHoldActiveRef = useRef(false);
+  const handleGestureSeek = (side: 'left' | 'right') => {
+    const delta = side === 'right' ? 10 : -10;
+    const base = progressRef.current.current || current || 0;
+    const total = progressRef.current.duration || duration || 0;
+    const next =
+      total > 0
+        ? Math.max(0, Math.min(total, base + delta))
+        : Math.max(0, base + delta);
+    seekTo(next);
+    playerToast.info(
+      side === 'right'
+        ? tr("快进 10 秒")
+        : tr("快退 10 秒")
+    );
+  };
+  const handleGestureRateHoldStart = () => {
+    if (!videoTappable || !playing || gestureHoldActiveRef.current) return;
+    gestureHoldActiveRef.current = true;
+    gestureBaseRateRef.current = rateRef.current || rate || 1;
+    if (Math.abs(rateRef.current - 2) > 0.01) applyRate(2);
+    playerToast.info(tr("长按 2× 倍速播放"));
+  };
+  const handleGestureRateHoldEnd = () => {
+    if (!gestureHoldActiveRef.current) return;
+    gestureHoldActiveRef.current = false;
+    applyRate(gestureBaseRateRef.current);
+  };
   const webUrl = `https://m.youtube.com/watch?v=${videoId}&hl=zh-CN&autoplay=0`;
   const handleWebViewLoadStart = () => {
     webReadyRef.current = false;
@@ -3292,6 +3340,10 @@ export default function PlayerScreen() {
       videoTappable={videoTappable}
       videoStageSize={videoStageSize}
       handleVideoStageTap={handleVideoStageTap}
+      gestureEnabled={settings.playerGestures !== false}
+      onGestureSeek={handleGestureSeek}
+      onGestureRateHoldStart={handleGestureRateHoldStart}
+      onGestureRateHoldEnd={handleGestureRateHoldEnd}
       videoLoading={videoLoading}
       posterFailed={posterFailed}
       setPosterFailed={setPosterFailed}
@@ -3314,6 +3366,8 @@ export default function PlayerScreen() {
   const bufferStartRatio = duration
     ? Math.max(0, Math.min(1, bufferedStart / duration))
     : 0;
+  const abEditorA = abRange?.a ?? abStartPoint ?? 0;
+  const abEditorB = abRange?.b ?? Math.max(abEditorA + 0.2, duration || 0);
   const bufferEndRatio = duration
     ? Math.max(0, Math.min(1, bufferedEnd / duration))
     : 0;
@@ -3992,14 +4046,6 @@ export default function PlayerScreen() {
     </View>
   ) : null;
 
-  function tokenColorForKaraoke(
-    state: 'past' | 'current' | 'future' | undefined
-  ) {
-    if (state === 'past') return theme.colors.primary;
-    if (state === 'current') return theme.colors.primary;
-    return theme.colors.text;
-  }
-
   function renderOverlayOriginalTokens(cue: Cue) {
     const tokens = cueWordTokens(cue);
     const states =
@@ -4019,9 +4065,14 @@ export default function PlayerScreen() {
         <Text
           key={`overlay-token-${index}`}
           style={{
-            ...(hasTimed ? { color: tokenColorForKaraoke(state) } : null),
+            color: '#FFFFFF',
             ...(state === 'current'
-              ? { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 3 }
+              ? {
+                  backgroundColor: 'rgba(255,255,255,0.24)',
+                  borderRadius: 5,
+                  paddingHorizontal: 2,
+                  overflow: 'hidden' as const,
+                }
               : null),
             ...(inVocabulary
               ? { textDecorationLine: 'underline' as const }
@@ -4058,7 +4109,6 @@ export default function PlayerScreen() {
       handleWordLongPress={handleWordLongPress}
       vocabularyWordSet={vocabularyWordSet}
       toggleCueFavorite={toggleCueFavorite}
-      activeKaraokeStates={activeKaraokeStates}
       theme={theme}
       translationPlaceholder={translationPlaceholder}
       skeletonColor={skeletonColor}
@@ -4086,7 +4136,10 @@ export default function PlayerScreen() {
       followingTranscript={followingTranscript}
       activeCue={activeCue}
       resumeTranscriptFollow={resumeTranscriptFollow}
-      tokenColorForKaraoke={tokenColorForKaraoke}
+      progressRef={progressRef}
+      rateRef={rateRef}
+      lastTimeReportAtRef={lastTimeReportAtRef}
+      current={current}
       TRANSCRIPT_CONTENT_PADDING_TOP={TRANSCRIPT_CONTENT_PADDING_TOP}
     />
   );
@@ -5804,6 +5857,12 @@ export default function PlayerScreen() {
                   <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, marginTop: 5 }}>
                     {tr("A 点：")}{abStartPoint == null ? tr("未设置") : formatTime(abStartPoint)} {tr("· 循环区间：")}{formatAbRange(abRange)}
                   </Text>
+                  <AbRangeSlider
+                    duration={duration}
+                    a={abEditorA}
+                    b={abEditorB}
+                    onChange={handleAbSliderChange}
+                  />
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Pressable

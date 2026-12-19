@@ -11,7 +11,7 @@ import { parseStartAt } from '../src/core/watchProgress';
 import { CONTINUOUS_CORNER, RADIUS } from '../src/tokens';
 import { appAlert as Alert } from '../src/ui/app-alert';
 import { AppPressable } from '../src/ui/app-pressable';
-import { EmptyState, ManageBar, NavHeader, SelectionCircle } from '../src/ui/components';
+import { ManageBar, NavHeader, SelectionCircle } from '../src/ui/components';
 import { useShowExplainerCopy } from '../src/ui/explainer-copy';
 import { useAppTheme } from '../src/ui/theme';
 import { VideoListCard } from '../src/ui/VideoListCard';
@@ -32,6 +32,31 @@ function formatTime(value: number) {
 }
 
 type FavoriteTab = 'video' | 'sentence';
+
+function FavoritesEmpty({
+  icon,
+  title,
+  desc,
+}: {
+  icon: any;
+  title: string;
+  desc: string;
+}) {
+  const theme = useAppTheme();
+  return (
+    <View style={[styles.emptyCard, { backgroundColor: theme.colors.surfaceAlt }]}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.colors.primarySoft }]}>
+        <Ionicons name={icon} size={30} color={theme.colors.primary} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>{title}</Text>
+      {desc ? (
+        <Text style={[styles.emptyDesc, { color: theme.colors.textSecondary }]}>
+          {desc}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 export default function FavoritesScreen() {
   useI18n();
@@ -132,10 +157,12 @@ export default function FavoritesScreen() {
         subtitle={
           manage
             ? tr("已选 {count} 项", { count: selectedIds.size })
-            : tr("{videos} 个视频 · {sentences} 个句子", {
-                videos: favorites.length,
-                sentences: sentenceFavorites.length,
-              })
+            : favorites.length === 0 && sentenceFavorites.length === 0
+              ? tr("收藏喜欢的视频和句子，方便稍后回看")
+              : tr("{videos} 个视频 · {sentences} 个句子", {
+                  videos: favorites.length,
+                  sentences: sentenceFavorites.length,
+                })
         }
         right={
           manageAvailable ? (
@@ -203,6 +230,7 @@ export default function FavoritesScreen() {
           keyExtractor={(item) => item.videoId}
           contentContainerStyle={[
             styles.listContent,
+            translatedFavoriteItems.length === 0 && styles.emptyListContent,
             manage && { paddingBottom: 100 + insets.bottom },
           ]}
           renderItem={({ item }) => {
@@ -232,7 +260,7 @@ export default function FavoritesScreen() {
             );
           }}
           ListEmptyComponent={
-            <EmptyState
+            <FavoritesEmpty
               icon="bookmark-outline"
               title={tr("还没有收藏视频")}
               desc={showExplainer ? tr("播放器底部点书签，喜欢的视频会留在这里。") : ''}
@@ -247,6 +275,7 @@ export default function FavoritesScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.listContent,
+            sentenceFavorites.length === 0 && styles.emptyListContent,
             manage && { paddingBottom: 100 + insets.bottom },
           ]}
           renderItem={({ item }) => {
@@ -326,7 +355,7 @@ export default function FavoritesScreen() {
             );
           }}
           ListEmptyComponent={
-            <EmptyState
+            <FavoritesEmpty
               icon="chatbubble-ellipses-outline"
               title={tr("还没有收藏句子")}
               desc={showExplainer ? tr("字幕稿里当前播放的句子会出现爱心，点一下就收藏。") : ''}
@@ -351,21 +380,55 @@ export default function FavoritesScreen() {
 const styles = StyleSheet.create({
   tabRow: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 12,
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 14,
   },
   tab: {
+    flex: 1,
     borderRadius: RADIUS.control,
     ...CONTINUOUS_CORNER,
     paddingHorizontal: 14,
-    height: 32,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabLabel: { fontSize: 12.5 },
+  tabLabel: { fontSize: 13 },
   listContent: { paddingHorizontal: 20, paddingBottom: 30, flexGrow: 1 },
+  emptyListContent: {
+    justifyContent: 'center',
+    paddingBottom: 70,
+  },
+  emptyCard: {
+    borderRadius: RADIUS.card,
+    ...CONTINUOUS_CORNER,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+    alignItems: 'center',
+    marginHorizontal: 4,
+  },
+  emptyIcon: {
+    width: 68,
+    height: 68,
+    borderRadius: RADIUS.pill,
+    ...CONTINUOUS_CORNER,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  emptyDesc: {
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 280,
+  },
   sentenceCard: {
     flexDirection: 'row',
     gap: 11,

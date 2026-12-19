@@ -148,6 +148,7 @@ export function createSubtitleSession(
   };
   let provider: ProviderId | null = null;
   let started = false;
+  let manualAll = false;
   let ready = false;
   let stopped = false;
   let workers = 0;
@@ -159,6 +160,7 @@ export function createSubtitleSession(
   let lastEmitAt = 0;
   let lastAnchorAt = 0;
   let writeChain: Promise<void> = Promise.resolve();
+  let readyWait: Promise<void> = Promise.resolve();
   const idleWaiters: Array<() => void> = [];
 
   const currentProvider = (): ProviderId => provider ?? settings.provider;
@@ -183,7 +185,7 @@ export function createSubtitleSession(
   const stats = () => translationCoverage(cues, translations);
 
   const canStartNewTask = (): boolean =>
-    !stopped && playback.foreground && !playback.ad && !playback.seeking;
+    !stopped && !manualAll && playback.foreground && !playback.ad && !playback.seeking;
 
   const canAutoFill = (): boolean =>
     AUTO_COMPLETE_ENABLED &&
@@ -592,7 +594,7 @@ export function createSubtitleSession(
   const start = () => {
     if (started || stopped) return;
     started = true;
-    const readyPromise = loadCache()
+    readyWait = loadCache()
       .catch(() => {})
       .then(() => {
         if (stopped) return;
@@ -605,7 +607,7 @@ export function createSubtitleSession(
         }
         pump();
       });
-    void readyPromise;
+    void readyWait;
   };
 
   const stop = async (): Promise<void> => {
@@ -628,38 +630,57 @@ export function createSubtitleSession(
   };
 
   const translateAll = async (): Promise<void> => {
+    if (stopped || manualAll) return;
+    if (!started) start();
+    await readyWait;
     if (stopped) return;
-    const excludedForAll = (): Set<number> => {
-      const excluded = new Set<number>(failed);
-      inFlight.forEach((index) => excluded.add(index));
-      return excluded;
-    };
-    const pending = collectPendingCueIndices(
-      cues,
-      translations,
-      excludedForAll(),
-      0,
-      cues.length - 1
-    );
-    if (!pending.length) {
-      await flush();
-      return;
-    }
-    while (!stopped) {
-      const batch = collectPendingCueIndices(
+    manualAll = true;
+    try {
+      // Let any foreground/background request already in flight finish before
+      // taking over sequentially, so no cue is skipped or written twice.
+      await waitForIdle();
+      if (stopped) return;
+      // Manual full-video export gets one fresh retry for lines that previously
+      // missed twice in background/window work; failed lines still stop the loop
+      // after their retry budget so export can report an honest partial state.
+      failed.clear();
+      misses.clear();
+      emitProgress(true);
+      const excludedForAll = (): Set<number> => {
+        const excluded = new Set<number>(failed);
+        inFlight.forEach((index) => excluded.add(index));
+        return excluded;
+      };
+      const pending = collectPendingCueIndices(
         cues,
         translations,
         excludedForAll(),
         0,
         cues.length - 1
       );
-      if (!batch.length) break;
-      await runTask(
-        { indices: batch.slice(0, batchSizeForProvider(currentProvider(), true)) },
-        true
-      );
+      if (!pending.length) {
+        await flush();
+        return;
+      }
+      while (!stopped) {
+        const batch = collectPendingCueIndices(
+          cues,
+          translations,
+          excludedForAll(),
+          0,
+          cues.length - 1
+        );
+        if (!batch.length) break;
+        await runTask(
+          { indices: batch.slice(0, batchSizeForProvider(currentProvider(), true)) },
+          true
+        );
+      }
+      await flush();
+    } finally {
+      manualAll = false;
+      if (!stopped) pump();
     }
-    await flush();
   };
 
   return {

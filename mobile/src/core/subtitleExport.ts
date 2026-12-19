@@ -98,11 +98,13 @@ export function countExportableCues(
 ): { total: number; translated: number; missingTranslation: number } {
   let translated = 0;
   let missingTranslation = 0;
+  let emptyOriginal = 0;
   for (const cue of cues) {
+    const hasOriginal = Boolean(cleanText(cue.text));
+    if (!hasOriginal) emptyOriginal += 1;
     if (cleanText(cue.translation)) translated += 1;
-    else missingTranslation += 1;
+    else if (hasOriginal) missingTranslation += 1;
   }
-  const emptyOriginal = cues.filter((cue) => !cleanText(cue.text)).length;
   const total =
     mode === 'original'
       ? cues.length - emptyOriginal
