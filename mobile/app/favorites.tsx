@@ -37,16 +37,14 @@ function FavoritesEmpty({
   icon,
   title,
   desc,
-  plain = false,
 }: {
   icon: any;
   title: string;
   desc: string;
-  plain?: boolean;
 }) {
   const theme = useAppTheme();
   return (
-    <View style={[styles.emptyCard, !plain && { backgroundColor: theme.colors.surfaceAlt }]}>
+    <View style={styles.emptyCard}>
       <View style={[styles.emptyIcon, { backgroundColor: theme.colors.primarySoft }]}>
         <Ionicons name={icon} size={30} color={theme.colors.primary} />
       </View>
@@ -274,7 +272,6 @@ export default function FavoritesScreen() {
           }}
           ListEmptyComponent={
             <FavoritesEmpty
-              plain
               icon="bookmark-outline"
               title={tr("还没有收藏视频")}
               desc={showExplainer ? tr("播放器底部点书签，喜欢的视频会留在这里。") : ''}
