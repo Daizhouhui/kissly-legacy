@@ -15,10 +15,13 @@ const compiled = ts.transpileModule(indexSource, {
   },
 }).outputText;
 
-function createHarness() {
+function createHarness(options = {}) {
   let nextTimer = 1;
   const timers = new Map();
   const saves = [];
+  const saveBatches = [];
+  const removals = [];
+  let legacyTitleCache = { ...(options.legacyTitleCache ?? {}) };
   const settings = {
     provider: 'google',
     sourceLang: 'en',
@@ -58,10 +61,26 @@ function createHarness() {
         case '../storage':
           return {
             loadCachedEntry: async () => null,
-            loadJson: async () => ({}),
+            loadJson: async (key, fallback) =>
+              key === 'title-cache' ? legacyTitleCache : fallback,
+            loadJsonEntriesByPrefix: async () => ({}),
+            removeKey: async (key) => {
+              removals.push(key);
+              if (key === 'title-cache') legacyTitleCache = {};
+            },
             saveCached: async () => {},
-            saveJson: async (key, value) => {
-              saves.push({ key, value: JSON.parse(JSON.stringify(value)) });
+            saveJson: async () => {
+              throw new Error('title cache must not write the legacy full table');
+            },
+            saveJsonEntries: async (entries) => {
+              const batch = [];
+              for (const [key, value] of entries) {
+                const item = { key, value: JSON.parse(JSON.stringify(value)) };
+                saves.push(item);
+                batch.push(item);
+              }
+              saveBatches.push(batch);
+              return true;
             },
           };
         case '../types':
@@ -131,6 +150,8 @@ function createHarness() {
   return {
     api: module.exports,
     saves,
+    saveBatches,
+    removals,
     timers,
     pendingTimers: () => [...timers.values()].filter((timer) => !timer.cleared),
     firePending: () => {
@@ -148,11 +169,11 @@ async function checkAsync(name, fn) {
   console.log(`  ok ${count}. ${name}`);
 }
 
-await checkAsync('OPT-O6: 单次与连续标题翻译不立即写盘，安静 1.5s 后合并保存一次', async () => {
+await checkAsync('OPT-O4/O6: 单次与连续标题翻译不立即写盘，安静 1.5s 后只写 dirty 项', async () => {
   const h = createHarness();
   const result = await h.api.translateTitles(['A', 'B']);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), ['T:A', 'T:B']);
-  assert.equal(h.saves.length, 0, '翻译完成不得立即 saveJson');
+  assert.equal(h.saves.length, 0, '翻译完成不得立即写盘');
   const pending1 = h.pendingTimers();
   assert.equal(pending1.length, 1);
   assert.equal(pending1[0].delay, 1500);
@@ -166,16 +187,49 @@ await checkAsync('OPT-O6: 单次与连续标题翻译不立即写盘，安静 1.
   assert.equal(pending2[0].delay, 1500);
 
   h.firePending();
-  assert.equal(h.saves.length, 1, '合并为一次写盘');
-  assert.equal(h.saves[0].key, 'title-cache');
-  assert.deepEqual(h.saves[0].value, {
-    'tk:A': 'T:A',
-    'tk:B': 'T:B',
-    'tk:C': 'T:C',
-  });
-  // 触发的定时器已从表中移除，不会重复写
+  assert.equal(h.saveBatches.length, 1, '合并为一次批量写盘');
+  assert.equal(h.saves.length, 3, '只写 A/B/C 三个 dirty 项');
+  assert.deepEqual(
+    Object.fromEntries(h.saves.map((item) => [item.key, item.value])),
+    {
+      'title-cache:tk:A': 'T:A',
+      'title-cache:tk:B': 'T:B',
+      'title-cache:tk:C': 'T:C',
+    }
+  );
+  // 触发后不重复写
   h.firePending();
-  assert.equal(h.saves.length, 1);
+  assert.equal(h.saves.length, 3);
+});
+
+await checkAsync('OPT-O4: 后续翻译只写新增的 dirty 项，不重写旧项', async () => {
+  const h = createHarness();
+  await h.api.translateTitles(['A']);
+  h.api.flushTitleCacheSave();
+  assert.deepEqual(h.saves, [{ key: 'title-cache:tk:A', value: 'T:A' }]);
+  await h.api.translateTitles(['B']);
+  h.api.flushTitleCacheSave();
+  assert.deepEqual(h.saves, [
+    { key: 'title-cache:tk:A', value: 'T:A' },
+    { key: 'title-cache:tk:B', value: 'T:B' },
+  ]);
+});
+
+await checkAsync('OPT-O4: 旧单表 title-cache 首次加载迁移为逐项 key 并删除旧键', async () => {
+  const h = createHarness({ legacyTitleCache: { 'tk:OLD': '旧译文' } });
+  const output = await h.api.translateTitles(['OLD', 'X']);
+  assert.deepEqual(JSON.parse(JSON.stringify(output)), ['旧译文', 'T:X']);
+  assert.ok(
+    h.saves.some(
+      (item) => item.key === 'title-cache:tk:OLD' && item.value === '旧译文'
+    ),
+    '迁移写入逐项 key'
+  );
+  assert.ok(h.removals.includes('title-cache'), '迁移成功后删除旧单表');
+  h.firePending();
+  assert.ok(
+    h.saves.some((item) => item.key === 'title-cache:tk:X' && item.value === 'T:X')
+  );
 });
 
 await checkAsync('OPT-O6: flushTitleCacheSave 立即落盘并取消待执行定时器', async () => {
@@ -184,7 +238,7 @@ await checkAsync('OPT-O6: flushTitleCacheSave 立即落盘并取消待执行定�
   assert.equal(h.saves.length, 0);
   h.api.flushTitleCacheSave();
   assert.equal(h.saves.length, 1);
-  assert.deepEqual(h.saves[0].value, { 'tk:D': 'T:D' });
+  assert.deepEqual(h.saves[0], { key: 'title-cache:tk:D', value: 'T:D' });
   assert.equal(h.pendingTimers().length, 0);
   h.firePending();
   assert.equal(h.saves.length, 1, '已 flush 后旧定时器不得重复写盘');
@@ -206,6 +260,7 @@ await checkAsync('OPT-O6: resetTranslationCacheMemory 取消待写盘任务且�
   assert.deepEqual(JSON.parse(JSON.stringify(again)), ['T:F']);
   h.firePending();
   assert.equal(h.saves.length, 1);
+  assert.deepEqual(h.saves[0], { key: 'title-cache:tk:F', value: 'T:F' });
 });
 
 await checkAsync('OPT-O6: _layout 退后台时 flush 标题缓存', async () => {

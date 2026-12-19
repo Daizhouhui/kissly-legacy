@@ -34,6 +34,12 @@ const AsyncStorage = {
   async multiRemove(keys) {
     keys.forEach((key) => store.delete(key));
   },
+  async multiSet(pairs) {
+    for (const [key] of pairs) {
+      if (failingKeys.has(key)) throw new Error('QuotaExceededError: database full');
+    }
+    pairs.forEach(([key, value]) => store.set(key, value));
+  },
   async multiGet(keys) {
     return keys.map((key) => [key, store.get(key) ?? null]);
   },
@@ -103,6 +109,34 @@ await check('BUG-P2-6: 写入成功不产生失败统计；恢复后继续写入
   assert.equal(storage.getStorageWriteFailureStats().total, 1);
   storage.resetStorageWriteFailureStats();
   assert.equal(storage.getStorageWriteFailureStats().total, 0);
+});
+
+await check('OPT-O4: saveJsonEntries 失败按 key 记录且返回 false；loadJsonEntriesByPrefix 只读前缀项', async () => {
+  reset();
+  const ok = await storage.saveJsonEntries([
+    ['title-cache:tk:A', 'T:A'],
+    ['title-cache:tk:B', 'T:B'],
+  ]);
+  assert.equal(ok, true);
+  assert.equal(storage.getStorageWriteFailureStats().total, 0);
+
+  failingKeys.add('kissmobile:title-cache:tk:C');
+  const failed = await storage.saveJsonEntries([
+    ['title-cache:tk:C', 'T:C'],
+    ['title-cache:tk:D', 'T:D'],
+  ]);
+  assert.equal(failed, false);
+  assert.equal(storage.getStorageWriteFailureStats().total, 2);
+  assert.ok(!store.has('kissmobile:title-cache:tk:C'));
+  failingKeys.clear();
+
+  store.set('kissmobile:title-cache:bad', '{not json');
+  store.set('kissmobile:other:keep', JSON.stringify('skip'));
+  const loaded = await storage.loadJsonEntriesByPrefix('title-cache:');
+  assert.deepEqual(JSON.parse(JSON.stringify(loaded)), {
+    'tk:A': 'T:A',
+    'tk:B': 'T:B',
+  });
 });
 
 await check('BUG-P2-6: “关于”页展示诊断统计', async () => {

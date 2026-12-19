@@ -6,6 +6,7 @@ import {
   normalizeOpenAiProfileId,
   normalizeOpenAiProfiles,
   newOpenAiProfile,
+  openaiBaseUrlError,
 } from '../src/core/translate/openaiProfiles.ts';
 
 let count = 0;
@@ -93,6 +94,18 @@ check('a new profile gets a unique id and default endpoint', () => {
   assert.equal(first.baseUrl, 'https://api.openai.com/v1');
   assert.equal(first.model, DEFAULT_OPENAI_MODEL);
   assert.match(first.name, /OpenAI 兼容/);
+});
+
+check('OpenAI Base URL requires https except local loopback', () => {
+  assert.equal(openaiBaseUrlError(''), null);
+  assert.equal(openaiBaseUrlError('https://api.openai.com/v1'), null);
+  assert.equal(openaiBaseUrlError('https://proxy.example.com/v1/'), null);
+  assert.equal(openaiBaseUrlError('http://localhost:11434/v1'), null);
+  assert.equal(openaiBaseUrlError('http://127.0.0.1:8080/v1'), null);
+  assert.equal(openaiBaseUrlError('http://[::1]:8080/v1'), null);
+  assert.match(openaiBaseUrlError('http://proxy.example.com/v1') || '', /https/);
+  assert.match(openaiBaseUrlError('ftp://proxy.example.com/v1') || '', /https/);
+  assert.match(openaiBaseUrlError('not a url') || '', /Base URL/);
 });
 
 console.log(`openai-profiles: ${count} assertions passed`);

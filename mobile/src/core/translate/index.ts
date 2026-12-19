@@ -3,7 +3,14 @@ import { tr } from '../i18n';
 import { getSecret } from '../secrets';
 import { getSettings } from '../store';
 import { resolveRequestTimeoutMs } from '../requestTimeout';
-import { loadCachedEntry, loadJson, saveCached, saveJson } from '../storage';
+import {
+  loadCachedEntry,
+  loadJson,
+  loadJsonEntriesByPrefix,
+  removeKey,
+  saveCached,
+  saveJsonEntries,
+} from '../storage';
 import { Cue, ProviderId } from '../types';
 import { hashString } from '../utils';
 import {
@@ -75,10 +82,36 @@ let titleCacheGeneration = 0;
 const titleInflight = new Map<string, Promise<string>>();
 /** Keep the permanent title cache bounded so AsyncStorage does not grow forever. */
 const TITLE_CACHE_LIMIT = 3000;
-/** O-6: 多条标题陆续翻译完成时合并写盘，安静 1.5s 后再整表保存一次。 */
+/** O-4/O-6: 每条标题缓存独立落盘，合并 1.5s 内的多次翻译只写 dirty 项。 */
 const TITLE_CACHE_SAVE_DELAY_MS = 1500;
+const TITLE_CACHE_ENTRY_PREFIX = 'title-cache:';
 let titleCacheSaveTimer: ReturnType<typeof setTimeout> | null = null;
 let titleCacheSaveDirty = false;
+const titleCacheDirtyKeys = new Set<string>();
+const titleCacheRemovedKeys = new Set<string>();
+
+function persistTitleCacheChanges() {
+  titleCacheSaveDirty = false;
+  const dirtyKeys = Array.from(titleCacheDirtyKeys);
+  titleCacheDirtyKeys.clear();
+  const removedKeys = Array.from(titleCacheRemovedKeys);
+  titleCacheRemovedKeys.clear();
+  const entries: Array<[string, string]> = [];
+  for (const key of dirtyKeys) {
+    const value = titleCache[key];
+    if (typeof value === 'string') {
+      entries.push([`${TITLE_CACHE_ENTRY_PREFIX}${key}`, value]);
+    }
+  }
+  if (entries.length) {
+    saveJsonEntries(entries).catch(() => {});
+  }
+  for (const key of removedKeys) {
+    if (!(key in titleCache)) {
+      removeKey(`${TITLE_CACHE_ENTRY_PREFIX}${key}`).catch(() => {});
+    }
+  }
+}
 
 function scheduleTitleCacheSave() {
   titleCacheSaveDirty = true;
@@ -86,8 +119,7 @@ function scheduleTitleCacheSave() {
   titleCacheSaveTimer = setTimeout(() => {
     titleCacheSaveTimer = null;
     if (!titleCacheSaveDirty || !titleCacheLoaded) return;
-    titleCacheSaveDirty = false;
-    saveJson('title-cache', { ...titleCache }).catch(() => {});
+    persistTitleCacheChanges();
   }, TITLE_CACHE_SAVE_DELAY_MS);
 }
 
@@ -98,23 +130,46 @@ export function flushTitleCacheSave(): void {
     titleCacheSaveTimer = null;
   }
   if (!titleCacheSaveDirty || !titleCacheLoaded) return;
-  titleCacheSaveDirty = false;
-  saveJson('title-cache', { ...titleCache }).catch(() => {});
+  persistTitleCacheChanges();
 }
 
 async function ensureTitleCache(): Promise<void> {
   if (titleCacheLoaded) return;
   if (!titleCacheLoad) {
     const generation = titleCacheGeneration;
-    const load = loadJson<Record<string, string>>('title-cache', {})
-      .then((loaded) => {
-        if (generation !== titleCacheGeneration) return;
-        titleCache = loaded;
-        titleCacheLoaded = true;
-      })
-      .finally(() => {
-        if (titleCacheLoad === load) titleCacheLoad = null;
-      });
+    const load = (async () => {
+      const legacy = await loadJson<Record<string, string>>('title-cache', {});
+      const entries = await loadJsonEntriesByPrefix<string>(TITLE_CACHE_ENTRY_PREFIX);
+      if (generation !== titleCacheGeneration) return;
+      const merged: Record<string, string> = {};
+      if (legacy && typeof legacy === 'object') {
+        for (const [key, value] of Object.entries(legacy)) {
+          if (typeof value === 'string') merged[key] = value;
+        }
+      }
+      for (const [key, value] of Object.entries(entries)) {
+        if (typeof value === 'string') merged[key] = value;
+      }
+      titleCache = merged;
+      titleCacheLoaded = true;
+      // Migrate the single legacy JSON table into per-entry keys once.
+      const legacyEntries = Object.entries(legacy ?? {}).filter(
+        (item): item is [string, string] => typeof item[1] === 'string'
+      );
+      if (legacyEntries.length) {
+        const migrated = await saveJsonEntries(
+          legacyEntries.map(([key, value]) => [
+            `${TITLE_CACHE_ENTRY_PREFIX}${key}`,
+            value,
+          ])
+        );
+        if (migrated && generation === titleCacheGeneration) {
+          await removeKey('title-cache');
+        }
+      }
+    })().finally(() => {
+      if (titleCacheLoad === load) titleCacheLoad = null;
+    });
     titleCacheLoad = load;
   }
   await titleCacheLoad;
@@ -132,6 +187,8 @@ export function resetTranslationCacheMemory() {
     titleCacheSaveTimer = null;
   }
   titleCacheSaveDirty = false;
+  titleCacheDirtyKeys.clear();
+  titleCacheRemovedKeys.clear();
 }
 
 function trimTitleCache() {
@@ -139,6 +196,8 @@ function trimTitleCache() {
   if (keys.length <= TITLE_CACHE_LIMIT) return;
   for (const key of keys.slice(0, keys.length - TITLE_CACHE_LIMIT)) {
     delete titleCache[key];
+    titleCacheDirtyKeys.delete(key);
+    titleCacheRemovedKeys.add(key);
   }
   const memoryKeys = Array.from(memoryTitles.keys());
   for (const key of memoryKeys.slice(0, Math.max(0, memoryKeys.length - TITLE_CACHE_LIMIT))) {
@@ -237,17 +296,25 @@ export async function translateTexts(
   // engines never switch to another provider behind the user's back.
   const tryList = buildProviderChain(settings);
 
+  // P2-1：调用方（播放器 session/页面）停止后，未发出的批次立即放弃，
+  // 不再等冷却或轮询下一个引擎。
+  if (options.shouldStop?.()) throw stoppedError();
+
   // A-2: 候选引擎健康规划收进 engineHealth.ts。
   // 若全部候选引擎都在冷却，等最早恢复的那一个；否则直接跳过冷却引擎走下一个，
   // 避免每个 batch 都先卡在冷却门里等完再发一次 429。
   const plan = planProviderAttempts(tryList);
-  if (plan.waitMs > 0) await wait(plan.waitMs);
+  if (plan.waitMs > 0) {
+    await wait(plan.waitMs, options.shouldStop);
+    if (options.shouldStop?.()) throw stoppedError();
+  }
 
   let lastError: unknown = null;
   // F-05：记录本次链路上因冷却跳过或请求失败的引擎，成功切换后发一次降级提示。
   let coolingSkipped: ProviderId | null = null;
   let failedProvider: ProviderId | null = null;
   for (const { provider } of plan.attempts) {
+    if (options.shouldStop?.()) throw stoppedError();
     if (isProviderCoolingDown(provider)) {
       coolingSkipped ??= provider;
       lastError = lastError ?? new Error(tr('翻译引擎 {provider} 冷却中', { provider }));
@@ -337,8 +404,24 @@ function retryableBatchError(error: unknown): boolean {
   return status === 429 || status >= 500;
 }
 
-function wait(ms: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+function wait(ms: number, shouldStop?: () => boolean) {
+  return new Promise<void>((resolve) => {
+    const startedAt = Date.now();
+    const tick = () => {
+      if (shouldStop?.() || Date.now() - startedAt >= ms) {
+        resolve();
+        return;
+      }
+      setTimeout(tick, Math.min(50, ms));
+    };
+    tick();
+  });
+}
+
+function stoppedError(): Error {
+  const error = new Error(tr('翻译已停止'));
+  error.name = 'AbortError';
+  return error;
 }
 
 export async function translateCueList(
@@ -354,7 +437,7 @@ export async function translateCueList(
   const autoMode = settings.provider === 'auto';
   const cacheProviders: ProviderId[] = autoMode
     ? autoCacheProviders()
-    : [settings.provider];
+    : buildProviderChain(settings);
   const cacheKeys = Array.from(
     new Set(
       cacheProviders.map((provider) =>
@@ -450,6 +533,14 @@ export async function translateCueList(
           ),
         ]
       : [
+          cueCacheKeyForProvider(
+            videoId,
+            trackKey,
+            from,
+            to,
+            settings,
+            settings.provider
+          ),
           cueCacheKeyForProvider(
             videoId,
             trackKey,
@@ -576,7 +667,7 @@ export async function translateCueList(
           !options.shouldStop?.()
         ) {
           retryBudget -= 1;
-          await wait(TRANSLATE_RETRY_DELAY_MS);
+          await wait(TRANSLATE_RETRY_DELAY_MS, options.shouldStop);
           continue;
         }
         failedError ??= error;
@@ -671,6 +762,8 @@ export async function translateTitles(
         output[item.index] = translated;
         memoryTitles.set(item.key, translated);
         titleCache[item.key] = translated;
+        titleCacheRemovedKeys.delete(item.key);
+        titleCacheDirtyKeys.add(item.key);
         titleInflight.delete(item.key);
         item.resolve(translated);
       });

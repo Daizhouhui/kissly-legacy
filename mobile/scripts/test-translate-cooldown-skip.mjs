@@ -195,6 +195,39 @@ await checkAsync('全部候选都在冷却时等待最早恢复的引擎而不�
   assert.ok(elapsed >= 200, `应等待冷却结束（实际 ${elapsed}ms）`);
 });
 
+await checkAsync('P2-1 停止后中断等待冷却与未发出的批次', async () => {
+  requestGate.resetProviderGate();
+  let providerCalls = 0;
+  const translateTexts = loadTranslateIndex({
+    settings: baseSettings('google'),
+    providers: {
+      google: async (texts) => {
+        providerCalls += 1;
+        return texts;
+      },
+      google2: async (texts) => texts,
+      microsoft: async (texts) => texts,
+    },
+  });
+  await requestGate.withProviderGate('google', async () => ({
+    status: 429,
+    headers: { get: () => '2' },
+  }));
+  let stopped = false;
+  setTimeout(() => {
+    stopped = true;
+  }, 60);
+  const startedAt = Date.now();
+  await assert.rejects(
+    translateTexts(['a'], { shouldStop: () => stopped }),
+    (error) => error?.name === 'AbortError'
+  );
+  const elapsed = Date.now() - startedAt;
+  assert.ok(elapsed < 600, `shouldStop should interrupt the cooldown wait (got ${elapsed}ms)`);
+  assert.equal(providerCalls, 0, 'aborted call must not reach a provider');
+  requestGate.resetProviderGate();
+});
+
 check('requestGate 暴露只读冷却查询并按时间点判断', () => {
   requestGate.resetProviderGate();
   assert.equal(requestGate.isProviderCoolingDown('microsoft'), false);

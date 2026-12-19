@@ -39,9 +39,10 @@ function statusError(status: number, label = 'Google'): Error {
 }
 
 function nonRetryable(status: unknown): boolean {
-  return (
-    typeof status === 'number' && status >= 400 && status < 500 && status !== 429
-  );
+  // 4xx from a provider is permanent for this attempt. In particular 429 must
+  // fall straight through to the outer provider chain: retrying here would
+  // queue behind the gate cooldown and delay fallback by 3–30s.
+  return typeof status === 'number' && status >= 400 && status < 500;
 }
 
 function wait(ms: number) {
@@ -84,7 +85,8 @@ async function requestBatch(
       // A format/count problem is not fixed by waiting; the caller falls back
       // to per-cue requests for this batch instead.
       if (error instanceof GoogleShapeError) break;
-      if (attempt === 0 && !nonRetryable((error as { status?: unknown })?.status)) {
+      if (nonRetryable((error as { status?: unknown })?.status)) break;
+      if (attempt === 0) {
         await wait(300 * (attempt + 1));
       }
     }
@@ -122,7 +124,8 @@ async function translateOne(
       return translated;
     } catch (error) {
       lastError = error;
-      if (attempt === 0 && !nonRetryable((error as { status?: unknown })?.status)) {
+      if (nonRetryable((error as { status?: unknown })?.status)) break;
+      if (attempt === 0) {
         await wait(300 * (attempt + 1));
       }
     }

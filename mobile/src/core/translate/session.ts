@@ -2,7 +2,7 @@ import { findCueIndexAt } from '../cueIndex';
 import { getSettings } from '../store';
 import type { Cue, ProviderId } from '../types';
 import { loadCachedEntry, saveCached } from '../storage';
-import { autoCacheProviders } from './autoOrder';
+import { autoCacheProviders, buildProviderChain } from './autoOrder';
 import {
   collectPendingCueIndices,
   planBackgroundTask,
@@ -82,8 +82,18 @@ export type SubtitleTranslationSession = {
   getProgress(): SubtitleProgress;
 };
 
-function wait(ms: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+function wait(ms: number, shouldStop?: () => boolean) {
+  return new Promise<void>((resolve) => {
+    const startedAt = Date.now();
+    const tick = () => {
+      if (shouldStop?.() || Date.now() - startedAt >= ms) {
+        resolve();
+        return;
+      }
+      setTimeout(tick, Math.min(50, ms));
+    };
+    tick();
+  });
 }
 
 function timeoutLike(error: unknown): boolean {
@@ -247,11 +257,16 @@ export function createSubtitleSession(
   };
 
   const cacheKeyList = (target: ProviderId): string[] => {
-    if (!autoMode) {
-      return [cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, target)];
+    if (autoMode) {
+      return [
+        cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, 'auto'),
+        cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, target),
+      ];
     }
+    // P1-2：手动免费引擎兜底到付费引擎后，同时写回“手动选择键”和
+    // “实际引擎键”，下次打开才能直接命中同一份译文而不再付费重翻。
     return [
-      cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, 'auto'),
+      cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, settings.provider),
       cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, target),
     ];
   };
@@ -259,7 +274,7 @@ export function createSubtitleSession(
   const loadCacheKeys = (): string[] => {
     const providers: ProviderId[] = autoMode
       ? autoCacheProviders()
-      : [settings.provider];
+      : buildProviderChain(settings);
     const keys = providers.map((item) =>
       cueCacheKeyForProvider(options.videoId, options.trackKey, from, to, settings, item)
     );
@@ -428,15 +443,17 @@ export function createSubtitleSession(
           from,
           to,
           contextTitle: options.contextTitle,
+          shouldStop: () => stopped,
         });
       } catch (error) {
         if (stopped || !retryableBatchError(error)) throw error;
-        await wait(TRANSLATE_RETRY_DELAY_MS);
+        await wait(TRANSLATE_RETRY_DELAY_MS, () => stopped);
         if (stopped) throw error;
         result = await translateTexts(texts, {
           from,
           to,
           contextTitle: options.contextTitle,
+          shouldStop: () => stopped,
         });
       }
       // stop() 只停止后续调度，已发出的请求仍算付费结果：照常写回内存与缓存，
@@ -484,8 +501,8 @@ export function createSubtitleSession(
         }
       } finally {
         workers -= 1;
+        if (workers === 0) idleWaiters.splice(0).forEach((resolve) => resolve());
         if (!stopped) {
-          if (workers === 0) idleWaiters.splice(0).forEach((resolve) => resolve());
           queueMicrotask(pump);
         }
       }

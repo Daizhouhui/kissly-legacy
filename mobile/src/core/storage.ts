@@ -81,6 +81,47 @@ export async function saveJson(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** Write multiple JSON values in one AsyncStorage pass. Returns false on failure. */
+export async function saveJsonEntries(
+  entries: Array<[string, unknown]>
+): Promise<boolean> {
+  if (!entries.length) return true;
+  try {
+    await AsyncStorage.multiSet(
+      entries.map(([key, value]) => [NS + key, JSON.stringify(value)])
+    );
+    return true;
+  } catch (error) {
+    for (const [key] of entries) recordStorageWriteFailure(key, error);
+    return false;
+  }
+}
+
+/** Load every JSON value whose key starts with prefix, stripping the prefix. */
+export async function loadJsonEntriesByPrefix<T>(
+  prefix: string
+): Promise<Record<string, T>> {
+  try {
+    const allKeys = await AsyncStorage.getAllKeys();
+    const fullPrefix = NS + prefix;
+    const keys = allKeys.filter((key) => key.startsWith(fullPrefix));
+    if (!keys.length) return {};
+    const pairs = await AsyncStorage.multiGet(keys);
+    const result: Record<string, T> = {};
+    for (const [key, raw] of pairs) {
+      if (!raw) continue;
+      try {
+        result[key.slice(fullPrefix.length)] = JSON.parse(raw) as T;
+      } catch {
+        // Skip malformed entries instead of dropping the whole cache.
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 export async function removeKey(key: string): Promise<void> {
   try {
     await AsyncStorage.removeItem(NS + key);

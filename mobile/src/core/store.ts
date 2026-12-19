@@ -106,7 +106,6 @@ type AppState = {
   ) => void;
   addSubscription: (item: Subscription) => void;
   addSubscriptions: (items: Subscription[]) => void;
-  updateSubscription: (channelId: string, patch: Partial<Subscription>) => void;
   removeSubscription: (channelId: string) => void;
   removeSubscriptions: (channelIds: string[]) => void;
   setSubscriptions: (items: Subscription[]) => void;
@@ -244,12 +243,6 @@ export const useAppStore = create<AppState>()(
           };
         });
       },
-      updateSubscription: (channelId, patch) =>
-        set((state) => ({
-          subscriptions: state.subscriptions.map((sub) =>
-            sub.channelId === channelId ? { ...sub, ...patch } : sub
-          ),
-        })),
       removeSubscription: (channelId) => {
         set((state) => ({
           subscriptions: withOrder(

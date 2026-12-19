@@ -10,6 +10,7 @@ const { findCueIndexAt } = await import('../src/core/cueIndex.ts');
 const batching = await import('../src/core/translate/batching.ts');
 const config = await import('../src/core/translate/config.ts');
 const windowModule = await import('../src/core/translate/window.ts');
+const cacheSelection = await import('../src/core/translate/cacheSelection.ts');
 
 const sessionSource = readFileSync(
   new URL('../src/core/translate/session.ts', import.meta.url),
@@ -23,13 +24,21 @@ const compiledSession = ts.transpileModule(sessionSource, {
   },
 }).outputText;
 
-function loadSessionFactory({ translateTexts, saveCached }) {
-  const settings = {
+function loadSessionFactory({
+  translateTexts,
+  saveCached,
+  loadCachedEntry = async () => null,
+  settings: settingsOverride,
+  cacheKeyForProvider = () => 'cue-cache-key',
+}) {
+  const settings = settingsOverride ?? {
     provider: 'microsoft',
     sourceLang: 'en',
     targetLang: 'zh-CN',
     requestTimeoutMs: 20000,
     openaiProfiles: [],
+    autoFallbackDeepSeek: false,
+    autoPaidOrder: ['deepseek', 'siliconflow', 'openrouter', 'openai'],
   };
   const module = { exports: {} };
   vm.runInNewContext(compiledSession, {
@@ -48,15 +57,24 @@ function loadSessionFactory({ translateTexts, saveCached }) {
         case '../types':
           return {};
         case '../storage':
-          return { loadCachedEntry: async () => null, saveCached };
+          return { loadCachedEntry, saveCached };
         case './autoOrder':
-          return { autoCacheProviders: () => ['auto', 'system', 'microsoft'] };
+          return {
+            autoCacheProviders: () => ['auto', 'system', 'microsoft', 'google', 'deepseek'],
+            buildProviderChain: (value) => {
+              if (value.provider === 'auto') return ['google', 'microsoft'];
+              if (value.provider === 'google' && value.autoFallbackDeepSeek) {
+                return ['google', ...value.autoPaidOrder];
+              }
+              return [value.provider];
+            },
+          };
         case './batching':
           return batching;
         case './cacheKey':
-          return { cueCacheKeyForProvider: () => 'cue-cache-key' };
+          return { cueCacheKeyForProvider: cacheKeyForProvider };
         case './cacheSelection':
-          return { pickBestCueCache: () => null };
+          return cacheSelection;
         case './config':
           return config;
         case './index':
@@ -133,6 +151,115 @@ await checkAsync('stop() 后在途结果仍写入缓存且不再 emit 进度', a
   assert.ok(
     saved.every((entry) => entry.key === 'cue-cache-key'),
     '缓存写入应命中 cue-cache-key'
+  );
+});
+
+await checkAsync('P2-1 停止后中断重试等待并不再发第二次请求', async () => {
+  let calls = 0;
+  const createSession = loadSessionFactory({
+    saveCached: async () => {},
+    translateTexts: async () => {
+      calls += 1;
+      const error = new Error('500');
+      error.status = 500;
+      throw error;
+    },
+  });
+  const session = createSession({
+    videoId: 'video-retry-cancel',
+    cues,
+    trackKey: 'en:manual',
+    from: 'en',
+    initialAnchorTime: 0,
+    durationSeconds: 10,
+  });
+  session.start();
+  await waitFor(() => calls >= 1);
+  await sleep(50);
+  const callsAtStop = calls;
+  const startedAt = Date.now();
+  await session.stop();
+  const elapsed = Date.now() - startedAt;
+  assert.ok(elapsed < 600, `stop() 应中断重试等待（实际 ${elapsed}ms）`);
+  await sleep(80);
+  assert.equal(calls, callsAtStop, '停止后不得再发重试请求');
+});
+
+await checkAsync('P1-2 手动免费引擎兜底付费后重建 session 可命中缓存且不再付费', async () => {
+  const store = new Map();
+  const settings = {
+    provider: 'google',
+    sourceLang: 'en',
+    targetLang: 'zh-CN',
+    requestTimeoutMs: 20000,
+    openaiProfiles: [],
+    autoFallbackDeepSeek: true,
+    autoPaidOrder: ['deepseek', 'siliconflow', 'openrouter', 'openai'],
+  };
+  const cacheKeyForProvider = (_videoId, trackKey, from, to, _settings, provider) =>
+    `cache:${provider}:${trackKey}:${from}:${to}`;
+  let calls = 0;
+  let savedDone = false;
+  const createSession = loadSessionFactory({
+    settings,
+    cacheKeyForProvider,
+    loadCachedEntry: async (key) => {
+      const payload = store.get(key);
+      return payload ? { at: Date.now(), value: payload } : null;
+    },
+    saveCached: async (key, payload) => {
+      store.set(key, payload);
+      savedDone = true;
+    },
+    translateTexts: async (texts) => {
+      calls += 1;
+      return { texts: texts.map((text) => `付费译:${text}`), provider: 'deepseek' };
+    },
+  });
+  const first = createSession({
+    videoId: 'video-fallback',
+    cues,
+    trackKey: 'en:manual',
+    from: 'en',
+    initialAnchorTime: 0,
+    durationSeconds: 10,
+  });
+  first.start();
+  await waitFor(() => savedDone);
+  await first.stop();
+  assert.equal(calls, 1);
+
+  let reopenedCalls = 0;
+  const progress = [];
+  const reopened = loadSessionFactory({
+    settings,
+    cacheKeyForProvider,
+    loadCachedEntry: async (key) => {
+      const payload = store.get(key);
+      return payload ? { at: Date.now(), value: payload } : null;
+    },
+    saveCached: async () => {},
+    translateTexts: async (texts) => {
+      reopenedCalls += 1;
+      return { texts, provider: 'google' };
+    },
+  })({
+    videoId: 'video-fallback',
+    cues,
+    trackKey: 'en:manual',
+    from: 'en',
+    initialAnchorTime: 0,
+    durationSeconds: 10,
+    onProgress: (value) => progress.push(value),
+  });
+  reopened.start();
+  await waitFor(() => progress.length > 0);
+  await sleep(80);
+  await reopened.stop();
+  assert.equal(reopenedCalls, 0, '重开同一视频不得再次请求付费引擎');
+  assert.equal(
+    progress[progress.length - 1].cues[0].translation,
+    '付费译:line0'
   );
 });
 

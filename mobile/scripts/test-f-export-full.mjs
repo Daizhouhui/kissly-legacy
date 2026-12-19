@@ -44,7 +44,10 @@ function loadSessionFactory({ settings, translateTexts }) {
         case '../storage':
           return { loadCachedEntry: async () => null, saveCached: async () => {} };
         case './autoOrder':
-          return { autoCacheProviders: () => ['auto', 'system', 'microsoft', 'google2'] };
+          return {
+            autoCacheProviders: () => ['auto', 'system', 'microsoft', 'google2'],
+            buildProviderChain: (settings) => [settings.provider],
+          };
         case './batching':
           return batching;
         case './cacheKey':

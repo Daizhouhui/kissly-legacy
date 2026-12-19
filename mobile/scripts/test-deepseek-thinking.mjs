@@ -52,6 +52,9 @@ vm.runInNewContext(compiled, {
     if (id === './requestGate') {
       return { withProviderGate: async (_provider, fn) => fn() };
     }
+    if (id === './openaiProfiles') {
+      return { openaiBaseUrlError: () => null };
+    }
       if (id === '../i18n' || id === './i18n') return { tr: (s, vars) => !vars ? s : s.replace(/\{(\w+)\}/g, (m, k) => vars[k] === undefined ? m : String(vars[k])), trIn: (_l, s, vars) => !vars ? s : s.replace(/\{(\w+)\}/g, (m, k) => vars[k] === undefined ? m : String(vars[k])) };
     throw new Error(`Unexpected import: ${id}`);
   },

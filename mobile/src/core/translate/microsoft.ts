@@ -86,11 +86,9 @@ export async function microsoftTranslate(
         lastError = error;
         const status = (error as { status?: unknown })?.status;
         const nonRetryable =
-          typeof status === 'number' &&
-          status >= 400 &&
-          status < 500 &&
-          status !== 429;
-        if (attempt === 0 && !nonRetryable) {
+          typeof status === 'number' && status >= 400 && status < 500;
+        if (nonRetryable) break;
+        if (attempt === 0) {
           await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
         }
       }

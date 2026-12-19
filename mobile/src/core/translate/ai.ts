@@ -2,6 +2,7 @@ import { httpText } from '../http';
 import { tr } from '../i18n';
 import type { ProviderId } from '../types';
 import { withProviderGate } from './requestGate';
+import { openaiBaseUrlError } from './openaiProfiles';
 
 export type AiConfig = {
   id: string;
@@ -380,6 +381,8 @@ export function openaiConfig(
   // Clearing the field falls back to the same defaults shown as placeholders;
   // otherwise the request becomes a relative "/chat/completions" URL.
   const base = normalized || 'https://api.openai.com/v1';
+  const baseUrlError = openaiBaseUrlError(base, tr);
+  if (baseUrlError) throw new Error(baseUrlError);
   return {
     id: 'OpenAI',
     provider: 'openai',
