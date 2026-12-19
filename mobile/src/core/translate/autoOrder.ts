@@ -92,6 +92,21 @@ export function resolveWordDetailProviderOrder(
 }
 
 /**
+ * True when the engine is a paid fallback rather than the user's explicit
+ * provider choice. The UI asks once before the first paid fallback call.
+ */
+export function isPaidFallbackProvider(
+  settings: Pick<Settings, 'provider' | 'autoFallbackDeepSeek'>,
+  provider: ProviderId
+): boolean {
+  return (
+    settings.autoFallbackDeepSeek &&
+    !isPaidAiProvider(settings.provider) &&
+    isPaidAiProvider(provider)
+  );
+}
+
+/**
  * Auto mode checks every provider's cached cue list, not only engines in the
  * current chain. This makes a manual trial translation reusable later for free.
  */

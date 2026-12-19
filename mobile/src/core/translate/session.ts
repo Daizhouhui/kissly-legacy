@@ -68,6 +68,7 @@ export type SubtitleSessionOptions = {
   durationSeconds?: number;
   onProgress?: (progress: SubtitleProgress) => void;
   onError?: (error: unknown, scope: 'window' | 'auto-fill') => void;
+  confirmPaidFallback?: (provider: ProviderId) => Promise<boolean>;
 };
 
 export type SubtitleTranslationSession = {
@@ -444,6 +445,7 @@ export function createSubtitleSession(
           to,
           contextTitle: options.contextTitle,
           shouldStop: () => stopped,
+          confirmPaidFallback: options.confirmPaidFallback,
         });
       } catch (error) {
         if (stopped || !retryableBatchError(error)) throw error;
@@ -454,6 +456,7 @@ export function createSubtitleSession(
           to,
           contextTitle: options.contextTitle,
           shouldStop: () => stopped,
+          confirmPaidFallback: options.confirmPaidFallback,
         });
       }
       // stop() 只停止后续调度，已发出的请求仍算付费结果：照常写回内存与缓存，

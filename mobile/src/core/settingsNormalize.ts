@@ -164,6 +164,7 @@ export function normalizeSettings(settings: Settings): Settings {
     ),
     requestTimeoutMs: normalizeRequestTimeoutMs(settings.requestTimeoutMs),
     wordAiDetailConfirmed: settings.wordAiDetailConfirmed === true,
+    paidFallbackConfirmed: settings.paidFallbackConfirmed === true,
     deepseekModel: deepseekModelOf(settings.deepseekModel),
     // Only a real `true` turns thinking on; corrupted strings fall back to off.
     deepseekThinking: settings.deepseekThinking === true,

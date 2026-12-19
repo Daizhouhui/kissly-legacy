@@ -54,6 +54,7 @@ function loadTranslate({ googleTranslate, saveCached }) {
         return {
           autoCacheProviders: () => ['google'],
           buildProviderChain: () => ['google'],
+          isPaidFallbackProvider: () => false,
         };
       }
       if (id === './ai') {

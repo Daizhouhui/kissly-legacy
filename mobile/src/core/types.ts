@@ -167,6 +167,8 @@ export type Settings = {
   requestTimeoutMs: number;
   /** 用户已确认过 AI 详解会调用付费引擎（首次点击时弹确认）。 */
   wordAiDetailConfirmed: boolean;
+  /** 用户已确认过免费引擎失败时允许自动兜底到付费引擎（首次兜底时弹确认）。 */
+  paidFallbackConfirmed: boolean;
 };
 
 export type Subscription = {

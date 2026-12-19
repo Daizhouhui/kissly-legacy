@@ -92,6 +92,7 @@ function createHarness(options = {}) {
           return {
             autoCacheProviders: () => [],
             buildProviderChain: (settings) => order(settings),
+            isPaidFallbackProvider: () => false,
           };
         }
         case './ai':

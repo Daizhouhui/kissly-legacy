@@ -52,6 +52,7 @@ import {
 } from '@/src/core/translate/ai';
 import { getActiveOpenAiKey } from '@/src/core/translate/credentials';
 import { providerDisplayName, translateCueList } from '@/src/core/translate';
+import { confirmPaidFallback } from '@/src/ui/paid-fallback';
 import { consumeProviderFallbackNotice } from '@/src/core/translate/engineHealth';
 import { normalizeWord, vocabularyKey } from '@/src/core/vocabulary';
 import {
@@ -1181,6 +1182,8 @@ export default function PlayerScreen() {
               from,
               shouldStop: () => cancelled,
               ignoreCache,
+              confirmPaidFallback: (provider) =>
+                confirmPaidFallback(providerDisplayName(provider)),
               anchorTime: startAtRef.current,
               getAnchorTime: () => progressRef.current.current,
             },
@@ -1230,6 +1233,8 @@ export default function PlayerScreen() {
         ignoreCache,
         initialAnchorTime: progressRef.current.current || startAtRef.current,
         durationSeconds: progressRef.current.duration || undefined,
+        confirmPaidFallback: (provider) =>
+          confirmPaidFallback(providerDisplayName(provider)),
         onProgress: (progress) => {
           if (cancelled) return;
           setTranslatedCues(progress.cues);

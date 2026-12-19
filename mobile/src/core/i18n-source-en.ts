@@ -1076,5 +1076,8 @@ export const SOURCE_EN: Record<string, string> = {
   "设置文件格式不正确": "Settings file format is invalid",
   "将用此文件覆盖当前应用设置（API Key 与 WebDAV 密码不会被修改）。": "This file will overwrite current app settings (API keys and WebDAV password will not be changed).",
   "导入": "Import",
-  "设置已导入": "Settings imported"
+  "设置已导入": "Settings imported",
+  "免费引擎失败，即将使用付费引擎": "Free engine failed; using a paid engine",
+  "将尝试付费引擎「{provider}」，可能产生 API 费用。是否继续？": "Will try paid engine “{provider}”, which may incur API charges. Continue?",
+  "已取消付费引擎兜底": "Paid engine fallback cancelled"
 };

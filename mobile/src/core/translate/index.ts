@@ -16,6 +16,7 @@ import { hashString } from '../utils';
 import {
   autoCacheProviders,
   buildProviderChain,
+  isPaidFallbackProvider,
 } from './autoOrder';
 import { aiTranslate, deepseekConfig, openaiConfig, openrouterConfig, siliconflowConfig } from './ai';
 import { cueCacheKeyForProvider, titleCacheKey } from './cacheKey';
@@ -48,6 +49,11 @@ export type TranslateOptions = {
   anchorTime?: number;
   /** Read the current playback position for dynamic re-prioritization. */
   getAnchorTime?: () => number;
+  /**
+   * Called before the first paid fallback attempt after a free engine fails.
+   * Resolve false to cancel the paid fallback for this call.
+   */
+  confirmPaidFallback?: (provider: ProviderId) => Promise<boolean>;
 };
 
 export type CueTranslationProgress = (
@@ -310,6 +316,7 @@ export async function translateTexts(
   }
 
   let lastError: unknown = null;
+  let paidFallbackConfirmed = settings.paidFallbackConfirmed === true;
   // F-05：记录本次链路上因冷却跳过或请求失败的引擎，成功切换后发一次降级提示。
   let coolingSkipped: ProviderId | null = null;
   let failedProvider: ProviderId | null = null;
@@ -319,6 +326,18 @@ export async function translateTexts(
       coolingSkipped ??= provider;
       lastError = lastError ?? new Error(tr('翻译引擎 {provider} 冷却中', { provider }));
       continue;
+    }
+    if (
+      !paidFallbackConfirmed &&
+      isPaidFallbackProvider(settings, provider) &&
+      options.confirmPaidFallback
+    ) {
+      const confirmed = await options.confirmPaidFallback(provider);
+      if (options.shouldStop?.()) throw stoppedError();
+      if (!confirmed) {
+        throw new Error(tr('已取消付费引擎兜底'));
+      }
+      paidFallbackConfirmed = true;
     }
     try {
       if (provider === 'deepseek') {

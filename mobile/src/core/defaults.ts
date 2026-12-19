@@ -81,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openaiModel: 'gpt-4o-mini',
   requestTimeoutMs: 20000,
   wordAiDetailConfirmed: false,
+  paidFallbackConfirmed: false,
 };
 
 export const TARGET_LANGUAGES = [
