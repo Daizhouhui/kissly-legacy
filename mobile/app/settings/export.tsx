@@ -4,7 +4,13 @@ import * as Sharing from 'expo-sharing';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppStore } from '../../src/core/store';
+import {
+  sanitizeFilename,
+  vocabularyToAnkiTsv,
+  vocabularyToCsv,
+} from '../../src/core/vocabulary';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
+import { appAlert as Alert } from '../../src/ui/app-alert';
 import { toast } from '../../src/ui/app-toast';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { NavHeader } from '../../src/ui/components';
@@ -21,17 +27,26 @@ function csvCell(value: unknown) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-async function shareText(filename: string, content: string, mimeType: string) {
+async function shareText(
+  filename: string,
+  content: string,
+  mimeType: string,
+  uti?: string
+) {
   if (!(await Sharing.isAvailableAsync())) {
     toast.info(tr("当前设备没有可用的系统分享面板"));
     return;
   }
-  const path = `${FileSystem.cacheDirectory}${filename}`;
+  const path = `${FileSystem.cacheDirectory}${sanitizeFilename(filename)}`;
   await FileSystem.writeAsStringAsync(path, content);
   await Sharing.shareAsync(path, {
     mimeType,
     dialogTitle: tr("导出 Kissly 数据"),
-    UTI: mimeType === 'text/csv' ? 'public.comma-separated-values-text' : 'public.json',
+    UTI:
+      uti ??
+      (mimeType === 'text/csv'
+        ? 'public.comma-separated-values-text'
+        : 'public.json'),
   });
 }
 
@@ -90,6 +105,8 @@ export default function ExportScreen() {
   const subscriptions = useAppStore((state) => state.subscriptions);
   const favorites = useAppStore((state) => state.favorites);
   const history = useAppStore((state) => state.history);
+  const vocabulary = useAppStore((state) => state.vocabulary);
+  const sentenceFavorites = useAppStore((state) => state.sentenceFavorites);
   const showExplainer = useShowExplainerCopy();
 
   const exportHistory = async () => {
@@ -157,6 +174,77 @@ export default function ExportScreen() {
     );
   };
 
+  const exportVocabulary = async (kind: 'csv' | 'anki') => {
+    const isCsv = kind === 'csv';
+    const content = isCsv
+      ? vocabularyToCsv(vocabulary)
+      : vocabularyToAnkiTsv(vocabulary);
+    await shareText(
+      isCsv ? 'kissly-vocabulary.csv' : 'kissly-vocabulary-anki.txt',
+      content,
+      isCsv ? 'text/csv' : 'text/tab-separated-values',
+      isCsv ? 'public.comma-separated-values-text' : 'public.plain-text'
+    );
+  };
+
+  const chooseVocabularyExport = () => {
+    if (!vocabulary.length) {
+      toast.info(tr("生词本为空，先在播放页长按单词收藏吧"));
+      return;
+    }
+    Alert.alert(tr("导出生词本"), tr("选择导出格式"), [
+      { text: tr("取消"), style: 'cancel' },
+      {
+        text: 'Anki',
+        onPress: () => {
+          exportVocabulary('anki').catch(reportExportError);
+        },
+      },
+      {
+        text: 'CSV',
+        onPress: () => {
+          exportVocabulary('csv').catch(reportExportError);
+        },
+      },
+    ]);
+  };
+
+  const exportSentenceFavorites = async () => {
+    if (!sentenceFavorites.length) {
+      toast.info(tr("还没有收藏的句子"));
+      return;
+    }
+    const rows = [
+      [
+        'id',
+        'videoId',
+        'videoTitle',
+        'videoAuthor',
+        'start',
+        'end',
+        'text',
+        'translation',
+        'savedAt',
+      ],
+      ...sentenceFavorites.map((item) => [
+        item.id,
+        item.videoId,
+        item.videoTitle,
+        item.videoAuthor,
+        item.start,
+        item.end,
+        item.text,
+        item.translation ?? '',
+        new Date(item.savedAt).toISOString(),
+      ]),
+    ];
+    await shareText(
+      'kissly-sentence-favorites.csv',
+      '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n'),
+      'text/csv'
+    );
+  };
+
   const exportSettings = async () => {
     const safe = JSON.parse(JSON.stringify(settings));
     if (safe.webdav) {
@@ -205,6 +293,20 @@ export default function ExportScreen() {
             subtitle={tr("频道 ID、名称与主页地址")}
             count={tr("{count} 个", { count: subscriptions.length })}
             onPress={() => exportSubscriptions().catch(reportExportError)}
+          />
+          <ExportRow
+            icon="book-outline"
+            title={tr("生词本")}
+            subtitle={tr("单词、释义、例句与复习进度（CSV / Anki）")}
+            count={tr("{count} 个", { count: vocabulary.length })}
+            onPress={chooseVocabularyExport}
+          />
+          <ExportRow
+            icon="chatbox-ellipses-outline"
+            title={tr("句子收藏")}
+            subtitle={tr("句子原文、译文与时间")}
+            count={tr("{count} 条", { count: sentenceFavorites.length })}
+            onPress={() => exportSentenceFavorites().catch(reportExportError)}
           />
           <ExportRow
             icon="options-outline"

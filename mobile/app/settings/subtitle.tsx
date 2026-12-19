@@ -56,6 +56,8 @@ export default function SubtitleSettingsScreen() {
   useI18n();
   const theme = useAppTheme();
   const subtitles = useAppStore((state) => state.settings.subtitle);
+  const karaokeHighlight = useAppStore((state) => state.settings.karaokeHighlight);
+  const vocabularyHighlight = useAppStore((state) => state.settings.vocabularyHighlight);
   const patchSettings = useAppStore((state) => state.patchSettings);
   const showExplainer = useShowExplainerCopy();
   const landscapePosition = normalizeLandscapePosition(
@@ -541,6 +543,18 @@ export default function SubtitleSettingsScreen() {
 
         <SectionTitle title={tr("显示内容")} />
         <Card style={{ paddingVertical: 4 }}>
+          <SettingRow
+            title={tr("逐词高亮")}
+            desc={tr("按词级时间轴着色当前词；无词级时间时整句高亮")}
+            value={karaokeHighlight}
+            onChange={(value) => patchSettings({ karaokeHighlight: value })}
+          />
+          <SettingRow
+            title={tr("生词高亮")}
+            desc={tr("字幕里标注已收藏的单词")}
+            value={vocabularyHighlight}
+            onChange={(value) => patchSettings({ vocabularyHighlight: value })}
+          />
           <SettingRow
             title={tr("在视频画面上显示字幕")}
             desc={tr("横屏全屏时叠加双语字幕")}

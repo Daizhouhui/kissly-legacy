@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CACHE_CATEGORIES, GLOBAL_CACHE_PREFIXES } from './cacheKeys';
+import { resetMemoryCaches } from './memoryCaches';
 
 /** F-04：缓存体积统计（不触碰用户数据键）。 */
 
@@ -91,6 +92,7 @@ export async function clearAllCacheCategories(): Promise<number> {
       return prefixes.some((prefix) => bare.startsWith(prefix));
     });
     if (targets.length) await AsyncStorage.multiRemove(targets);
+    await resetMemoryCaches();
     return targets.length;
   } catch {
     return 0;
@@ -108,6 +110,7 @@ export async function clearCacheCategory(id: string): Promise<number> {
       return category.prefixes.some((prefix) => bare.startsWith(prefix));
     });
     if (targets.length) await AsyncStorage.multiRemove(targets);
+    await resetMemoryCaches();
     return targets.length;
   } catch {
     return 0;

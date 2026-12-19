@@ -739,35 +739,10 @@ export default function WebdavSettingsScreen() {
           </Pressable>
         ) : null}
 
-        <SectionTitle title={tr("同步行为")} />
+        <SectionTitle title={tr("同步状态")} />
         <Card style={{ paddingVertical: 4 }}>
           <View
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              paddingVertical: 13,
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>{tr("启用自动同步")}</Text>
-              {showExplainer ? (
-                <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }}>
-                  {tr("启动 App 时自动合并，10 分钟内不重复请求；手动同步会自动开启")}</Text>
-              ) : null}
-            </View>
-            <SettingSwitch
-              value={enabled}
-              onValueChange={(value) => {
-                formEdited.current = true;
-                setEnabled(value);
-              }}
-            />
-          </View>
-          <View
-            style={{
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: theme.colors.border,
               paddingVertical: 13,
               flexDirection: 'row',
               alignItems: 'center',
@@ -793,9 +768,36 @@ export default function WebdavSettingsScreen() {
           </View>
         </Card>
 
+        <SectionTitle title={tr("同步行为")} />
+        <Card style={{ paddingVertical: 4 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              paddingVertical: 13,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>{tr("启用自动同步")}</Text>
+              {showExplainer ? (
+                <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }}>
+                  {tr("启动 App 时自动合并，10 分钟内不重复请求；手动同步会自动开启")}</Text>
+              ) : null}
+            </View>
+            <SettingSwitch
+              value={enabled}
+              onValueChange={(value) => {
+                formEdited.current = true;
+                setEnabled(value);
+              }}
+            />
+          </View>
+        </Card>
+
         {showExplainer ? (
           <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, lineHeight: 18, marginTop: 16, paddingHorizontal: 4 }}>
-            {tr("同步订阅、视频收藏、句子收藏和播放进度。模型、API Key、字幕样式与主题不上传；进度最多每 3 分钟写入一次。密码保存在系统安全存储里。")}</Text>
+            {tr("同步订阅、视频收藏、句子收藏、生词本和播放进度。模型、API Key、字幕样式与主题不上传；进度最多每 3 分钟写入一次。密码保存在系统安全存储里。")}</Text>
         ) : null}
       </ScrollView>
     </View>

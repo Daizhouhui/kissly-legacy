@@ -13,7 +13,6 @@ import {
   View,
 } from 'react-native';
 
-import { clearGlobalCaches } from '../../src/core/appCache';
 import { extractApkSha256 } from '../../src/core/sha256';
 import { useAppStore } from '../../src/core/store';
 import { verifyFileSha256 } from '../../src/core/updateIntegrity';
@@ -230,7 +229,7 @@ export default function MoreSettingsScreen() {
   const showExplainer = useShowExplainerCopy();
   const [updatePhase, setUpdatePhase] = useState<UpdatePhase>('idle');
   const [downloadProgress, setDownloadProgress] = useState(0);
-  const [maintenance, setMaintenance] = useState<'cache' | 'reset' | null>(null);
+  const [maintenance, setMaintenance] = useState<'reset' | null>(null);
 
   const openInstallSettings = () => {
     IntentLauncher.startActivityAsync(
@@ -437,41 +436,6 @@ export default function MoreSettingsScreen() {
           ? tr("正在打开安装器…")
           : undefined;
 
-  const runClearCache = async () => {
-    if (maintenance) return;
-    setMaintenance('cache');
-    try {
-      const removed = await clearGlobalCaches();
-      toast.success(tr("缓存已清除：已清理 {count} 项临时缓存", { count: removed }));
-    } catch (error) {
-      toast.error(
-        tr("清除缓存失败：{message}", {
-          message: error instanceof Error ? error.message : String(error),
-        })
-      );
-    } finally {
-      setMaintenance(null);
-    }
-  };
-
-  const confirmClearCache = () => {
-    if (maintenance) return;
-    Alert.alert(
-      tr("清除缓存？"),
-      tr("会删除字幕、翻译、订阅流、标题和视频信息的临时缓存，下次打开视频会重新加载。\n\n不会删除历史、收藏、订阅、设置或账号数据。"),
-      [
-        { text: tr("取消"), style: 'cancel' },
-        {
-          text: tr("清除缓存"),
-          style: 'destructive',
-          onPress: () => {
-            void runClearCache();
-          },
-        },
-      ]
-    );
-  };
-
   const confirmResetSettings = () => {
     if (maintenance) return;
     Alert.alert(
@@ -501,12 +465,12 @@ export default function MoreSettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title={tr("更多设置")} subtitle={tr("缓存、重置与更新")} />
+      <NavHeader title={tr("更多设置")} subtitle={tr("学习、缓存、导出与维护")} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 36 }}
         showsVerticalScrollIndicator={false}
       >
-        <SectionTitle title={tr("存储与维护")} />
+        <SectionTitle title={tr("学习")} />
         <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
           <Row
             icon="calendar-outline"
@@ -525,26 +489,29 @@ export default function MoreSettingsScreen() {
             title={tr("学习统计")}
             subtitle={tr("连续学习天数、7 日趋势与学习概览")}
             onPress={() => router.push('/learning-stats' as any)}
+            last
           />
+        </Card>
+
+        <SectionTitle title={tr("存储与数据")} />
+        <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
           <Row
             icon="pie-chart-outline"
             title={tr("缓存管理")}
-            subtitle={tr("按分类查看占用并单独清理")}
+            subtitle={tr("按分类查看占用并清理全部缓存")}
             onPress={() => router.push('/settings/cache' as any)}
-          />
-          <Row
-            icon="trash-outline"
-            title={tr("清理缓存")}
-            subtitle={tr("字幕、翻译、订阅流、视频信息临时文件")}
-            value={maintenance === 'cache' ? tr("清理中…") : undefined}
-            onPress={confirmClearCache}
           />
           <Row
             icon="download-outline"
             title={tr("导出")}
-            subtitle={tr("历史、收藏、订阅与设置")}
+            subtitle={tr("历史、收藏、订阅、生词与设置")}
             onPress={() => router.push('/settings/export' as any)}
+            last
           />
+        </Card>
+
+        <SectionTitle title={tr("重置")} />
+        <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
           <Row
             icon="refresh-outline"
             title={tr("恢复默认设置")}

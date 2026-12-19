@@ -1,8 +1,6 @@
 import { GLOBAL_CACHE_PREFIXES } from './cacheKeys';
+import { resetMemoryCaches } from './memoryCaches';
 import { removeKeysByPrefixes } from './storage';
-import { resetTranslationCacheMemory } from './translate';
-import { clearChannelVideoCache } from './youtube/channelVideos';
-import { clearFeedMemoryCache } from './youtube/rss';
 
 /**
  * Delete only disposable caches. Settings, history, favorites, subscriptions,
@@ -10,8 +8,6 @@ import { clearFeedMemoryCache } from './youtube/rss';
  */
 export async function clearGlobalCaches(): Promise<number> {
   const removed = await removeKeysByPrefixes([...GLOBAL_CACHE_PREFIXES]);
-  resetTranslationCacheMemory();
-  clearChannelVideoCache();
-  clearFeedMemoryCache();
+  await resetMemoryCaches();
   return removed;
 }

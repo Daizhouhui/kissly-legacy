@@ -257,18 +257,6 @@ export default function MeScreen() {
             title={tr("历史记录")}
             value={tr("{count} 条", { count: historyCount })}
             onPress={() => router.push('/history' as any)}
-          />
-          <MeRow
-            icon="language-outline"
-            title={tr("翻译引擎")}
-            value={providerLabel(settings.provider)}
-            onPress={() => router.push('/settings/translation' as any)}
-          />
-          <MeRow
-            icon="volume-high-outline"
-            title={tr("发音与朗读")}
-            value={speechLabel}
-            onPress={() => router.push('/settings/voice' as any)}
             last
           />
         </Group>
@@ -282,6 +270,18 @@ export default function MeScreen() {
         target: tr(targetLabel(settings.targetLang)),
       })}
             onPress={() => router.push('/settings/language' as any)}
+          />
+          <MeRow
+            icon="language-outline"
+            title={tr("翻译引擎")}
+            value={providerLabel(settings.provider)}
+            onPress={() => router.push('/settings/translation' as any)}
+          />
+          <MeRow
+            icon="volume-high-outline"
+            title={tr("发音与朗读")}
+            value={speechLabel}
+            onPress={() => router.push('/settings/voice' as any)}
           />
           <MeRow
             icon="color-palette-outline"
@@ -306,8 +306,8 @@ export default function MeScreen() {
           />
           <MeRow
             icon="tv-outline"
-            title={tr("视频画质")}
-            subtitle={tr("所有视频的固定画质要求")}
+            title={tr("播放设置")}
+            subtitle={tr("画质与播放行为")}
             value={qualityFixedOptionLabel(qualityPref)}
             onPress={() => router.push('/settings/playback' as any)}
           />
@@ -332,7 +332,7 @@ export default function MeScreen() {
           <MeRow
             icon="ellipsis-horizontal-circle-outline"
             title={tr("更多设置")}
-            subtitle={tr("导出、缓存、重置与检查更新")}
+            subtitle={tr("学习、缓存、导出与维护")}
             onPress={() => router.push('/settings/more' as any)}
             last
           />
