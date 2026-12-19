@@ -1065,5 +1065,16 @@ export const SOURCE_EN: Record<string, string> = {
   "中等": "Medium",
   "粗": "Bold",
   "更粗": "Heavy",
-  "Base64 数据包含非法字符": "Base64 data contains invalid characters"
+  "Base64 数据包含非法字符": "Base64 data contains invalid characters",
+  "导出与导入": "Export & Import",
+  "导出为 CSV / JSON，或从 JSON 备份导入设置": "Export as CSV / JSON, or restore settings from a JSON backup",
+  "导入应用设置": "Import app settings",
+  "从 kissly-settings.json 恢复，API Key 与 WebDAV 密码保持不变": "Restore from kissly-settings.json; API keys and WebDAV password stay unchanged",
+  "设置文件过大": "Settings file is too large",
+  "设置文件不是有效的 JSON": "Settings file is not valid JSON",
+  "设置文件中没有可导入的设置": "No importable settings found in this file",
+  "设置文件格式不正确": "Settings file format is invalid",
+  "将用此文件覆盖当前应用设置（API Key 与 WebDAV 密码不会被修改）。": "This file will overwrite current app settings (API keys and WebDAV password will not be changed).",
+  "导入": "Import",
+  "设置已导入": "Settings imported"
 };

@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppStore } from '../../src/core/store';
 import { cleanupTempExportFile } from '../../src/core/exportCleanup';
+import { parseSettingsImport } from '../../src/core/settingsImport';
 import {
   sanitizeFilename,
   vocabularyToAnkiTsv,
@@ -69,12 +71,14 @@ function ExportRow({
   subtitle,
   count,
   onPress,
+  trailingIcon = 'share-outline',
 }: {
   icon: any;
   title: string;
   subtitle: string;
   count: string;
   onPress: () => void;
+  trailingIcon?: any;
 }) {
   const theme = useAppTheme();
   const showExplainer = useShowExplainerCopy();
@@ -98,7 +102,7 @@ function ExportRow({
         ) : null}
       </View>
       <Text style={{ color: theme.colors.textSecondary, fontSize: 12, marginRight: 7 }}>{count}</Text>
-      <Ionicons name="share-outline" size={18} color={theme.colors.textTertiary} />
+      <Ionicons name={trailingIcon} size={18} color={theme.colors.textTertiary} />
     </Pressable>
   );
 }
@@ -107,6 +111,7 @@ export default function ExportScreen() {
   useI18n();
   const theme = useAppTheme();
   const settings = useAppStore((state) => state.settings);
+  const replaceSettings = useAppStore((state) => state.replaceSettings);
   const subscriptions = useAppStore((state) => state.subscriptions);
   const favorites = useAppStore((state) => state.favorites);
   const history = useAppStore((state) => state.history);
@@ -250,6 +255,61 @@ export default function ExportScreen() {
     );
   };
 
+  const importSettings = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', 'text/json', 'text/plain', 'application/octet-stream'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled) return;
+      const asset = result.assets?.[0];
+      if (!asset) return;
+      if (typeof asset.size === 'number' && asset.size > 2_000_000) {
+        toast.error(tr("设置文件过大"));
+        return;
+      }
+      const content = await FileSystem.readAsStringAsync(asset.uri);
+      const parsed = parseSettingsImport(content);
+      if (!parsed.ok) {
+        const message =
+          parsed.error === 'invalid-json'
+            ? tr("设置文件不是有效的 JSON")
+            : parsed.error === 'invalid-settings'
+              ? tr("设置文件中没有可导入的设置")
+              : tr("设置文件格式不正确");
+        toast.error(message);
+        return;
+      }
+      Alert.alert(
+        tr("导入应用设置"),
+        tr("将用此文件覆盖当前应用设置（API Key 与 WebDAV 密码不会被修改）。"),
+        [
+          { text: tr("取消"), style: 'cancel' },
+          {
+            text: tr("导入"),
+            onPress: () => {
+              const current = useAppStore.getState().settings;
+              replaceSettings({
+                ...parsed.settings,
+                webdav: {
+                  ...parsed.settings.webdav,
+                  password: current.webdav.password || '',
+                },
+              });
+              toast.success(tr("设置已导入"));
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      toast.error(
+        tr("导入失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
+      );
+    }
+  };
+
   const exportSettings = async () => {
     const safe = JSON.parse(JSON.stringify(settings));
     if (safe.webdav) {
@@ -272,7 +332,7 @@ export default function ExportScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title={tr("导出")} subtitle={tr("导出为 CSV / JSON，再通过系统分享保存")} />
+      <NavHeader title={tr("导出与导入")} subtitle={tr("导出为 CSV / JSON，或从 JSON 备份导入设置")} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
@@ -319,6 +379,16 @@ export default function ExportScreen() {
             subtitle={tr("不含 WebDAV 密码")}
             count="JSON"
             onPress={() => exportSettings().catch(reportExportError)}
+          />
+          <ExportRow
+            icon="cloud-download-outline"
+            title={tr("导入应用设置")}
+            subtitle={tr("从 kissly-settings.json 恢复，API Key 与 WebDAV 密码保持不变")}
+            count="JSON"
+            trailingIcon="download-outline"
+            onPress={() => {
+              importSettings().catch(() => {});
+            }}
           />
         </View>
         {showExplainer ? (
