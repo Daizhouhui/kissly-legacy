@@ -98,7 +98,8 @@ export default function RootLayout() {
     const reminderState = useAppStore.getState().settings;
     void syncDailyReminder(
       reminderState.dailyReminderEnabled,
-      reminderState.dailyReminderTime
+      reminderState.dailyReminderTime,
+      reminderState.interfaceLang
     ).catch(() => {});
   }, [hydrated]);
 

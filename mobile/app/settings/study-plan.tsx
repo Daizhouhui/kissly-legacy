@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
@@ -7,7 +7,7 @@ import {
   syncDailyReminder,
 } from '../../src/core/notifications';
 import {
-  computeDailyProgress,
+  computeTodayProgress,
   formatReminderTime,
   nextReminderAt,
   parseReminderTime,
@@ -72,16 +72,11 @@ export default function StudyPlanScreen() {
     void getDailyReminderScheduled().then(setScheduled);
   }, []);
 
-  const todayStart = useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }, []);
-  const progress = computeDailyProgress({
-    wordDone: vocabulary.filter((item) => item.createdAt >= todayStart).length,
-    sentenceDone: sentenceFavorites.filter((item) => item.savedAt >= todayStart).length,
-    wordGoal: settings.dailyWordGoal,
-    sentenceGoal: settings.dailySentenceGoal,
+  const progress = computeTodayProgress({
+    vocabulary,
+    sentenceFavorites,
+    dailyWordGoal: settings.dailyWordGoal,
+    dailySentenceGoal: settings.dailySentenceGoal,
   });
   const clock = parseReminderTime(timeText);
   const nextAt = nextReminderAt(formatReminderTime(clock));
@@ -91,7 +86,7 @@ export default function StudyPlanScreen() {
       toast.error(t('studyPlan.badTime'));
       return;
     }
-    const result = await syncDailyReminder(enabled, time);
+    const result = await syncDailyReminder(enabled, time, lang);
     if (result.status === 'scheduled') {
       setScheduled(true);
       toast.success(t('studyPlan.scheduledToast').replace('{time}', time));

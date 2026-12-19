@@ -99,6 +99,7 @@ https://app.koofr.net/dav/Koofr
 - `subscriptions.json`：订阅列表（含分组、排序与删除标记）
 - `favorites.json`：视频收藏（只存视频身份，播放位置由进度文件负责）
 - `sentences.json`：句子收藏（最多 500 条）
+- `vocabulary.json`：生词本
 - `progress.json`：播放进度（最近 60 条、30 天内，最多每 3 分钟写入一次）
 - `settings.json`：只同步语言对（源语言、目标语言、学习语言）
 

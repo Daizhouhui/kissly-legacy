@@ -324,7 +324,7 @@ export default function MeScreen() {
           <MeRow
             icon="cloud-outline"
             title={tr("WebDAV 同步")}
-            subtitle={lastSyncAt ? tr("上次同步 {time}", { time: relativeTime(lastSyncAt) }) : tr("与网盘同步订阅、收藏与进度")}
+            subtitle={lastSyncAt ? tr("上次同步 {time}", { time: relativeTime(lastSyncAt) }) : tr("与网盘同步订阅、收藏、生词本与进度")}
             keepSubtitle={Boolean(lastSyncAt)}
             value={settings.webdav.enabled ? (syncState === 'error' ? tr("异常") : tr("已开启")) : tr("未配置")}
             onPress={() => router.push('/settings/webdav' as any)}

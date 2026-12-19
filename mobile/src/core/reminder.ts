@@ -57,6 +57,37 @@ export function computeDailyProgress(input: {
   };
 }
 
+export function dayStartTimestamp(now = Date.now()): number {
+  const date = new Date(now);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+/** 每日学习目标口径：今日新增生词数 / 今日新增句子收藏数。 */
+export function computeTodayProgress(input: {
+  vocabulary: { createdAt: number }[];
+  sentenceFavorites: { savedAt: number }[];
+  dailyWordGoal: number;
+  dailySentenceGoal: number;
+  now?: number;
+}): DailyProgress {
+  const todayStart = dayStartTimestamp(input.now ?? Date.now());
+  return computeDailyProgress({
+    wordDone: input.vocabulary.filter((item) => item.createdAt >= todayStart).length,
+    sentenceDone: input.sentenceFavorites.filter((item) => item.savedAt >= todayStart).length,
+    wordGoal: input.dailyWordGoal,
+    sentenceGoal: input.dailySentenceGoal,
+  });
+}
+
+export function dailyGoalProgressCopy(progress: DailyProgress, lang = 'zh-CN'): string {
+  return t(lang, 'studyPlan.goalProgress')
+    .replace('{words}', String(progress.wordDone))
+    .replace('{wordGoal}', String(progress.wordGoal))
+    .replace('{sentences}', String(progress.sentenceDone))
+    .replace('{sentenceGoal}', String(progress.sentenceGoal));
+}
+
 export function reminderCopy(progress: DailyProgress, lang = 'zh-CN'): string {
   if (progress.completed) return t(lang, 'studyPlan.doneCopy');
   const parts: string[] = [];

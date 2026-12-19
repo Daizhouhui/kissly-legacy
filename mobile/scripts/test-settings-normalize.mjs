@@ -71,7 +71,6 @@ const dirty = {
     translationFont: 'broken',
     originalWeight: 'broken',
     translationWeight: 'broken',
-    originalTiming: 'broken',
     listeningOriginalMode: 'broken',
     listeningTranslationMode: 'broken',
     repeatCount: 0,
@@ -111,7 +110,7 @@ assert.equal(fixed.subtitle.originalFont, DEFAULT_SETTINGS.subtitle.originalFont
 assert.equal(fixed.subtitle.translationFont, DEFAULT_SETTINGS.subtitle.translationFont);
 assert.equal(fixed.subtitle.originalWeight, DEFAULT_SETTINGS.subtitle.originalWeight);
 assert.equal(fixed.subtitle.translationWeight, DEFAULT_SETTINGS.subtitle.translationWeight);
-assert.equal(fixed.subtitle.originalTiming, DEFAULT_SETTINGS.subtitle.originalTiming);
+assert.equal('originalTiming' in fixed.subtitle, false);
 assert.equal(
   fixed.subtitle.listeningOriginalMode,
   DEFAULT_SETTINGS.subtitle.listeningOriginalMode

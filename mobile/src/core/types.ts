@@ -56,8 +56,6 @@ export type SubtitleFont = 'default' | 'rounded' | 'serif' | 'geometric' | 'kai'
 
 export type SubtitleWeight = 'regular' | 'normal' | 'medium' | 'bold' | 'heavy';
 
-export type OriginalTiming = 'always' | 'after';
-
 export type ListeningOriginalMode = 'after' | 'always' | 'tap';
 
 export type ListeningTranslationMode = 'always' | 'together' | 'tap';
@@ -91,7 +89,6 @@ export type SubtitlePrefs = {
   repeatCount: number;
   /** Pause between repeats, in seconds. */
   repeatInterval: number;
-  originalTiming: OriginalTiming;
   /** When the original text appears during precision listening. */
   listeningOriginalMode: ListeningOriginalMode;
   /** When the translation appears during precision listening. */

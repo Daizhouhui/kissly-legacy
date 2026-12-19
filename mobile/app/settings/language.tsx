@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TARGET_LANGUAGES } from '../../src/core/defaults';
 import { INTERFACE_LANGUAGES, normalizeInterfaceLang } from '../../src/core/i18n';
+import { syncDailyReminder } from '../../src/core/notifications';
 import { useAppStore } from '../../src/core/store';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
 import { AppPressable } from '../../src/ui/app-pressable';
@@ -123,6 +124,13 @@ export default function LanguageSettingsScreen() {
                       setPanel(null);
                     } else {
                       patchSettings({ interfaceLang: language.code as any });
+                      if (settings.dailyReminderEnabled) {
+                        void syncDailyReminder(
+                          true,
+                          settings.dailyReminderTime,
+                          language.code
+                        ).catch(() => {});
+                      }
                       setPanel(null);
                     }
                   }}

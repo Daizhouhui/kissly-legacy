@@ -152,8 +152,8 @@ check('F-24: i18n 字典/回退/语言设置可选', () => {
   assert.match(languageSrc, /INTERFACE_LANGUAGES/);
   assert.match(languageSrc, /interfaceLang: language\.code/);
   assert.match(tabsSrc, /useI18n\(\)/);
-  assert.match(reminder.reminderCopy(reminder.computeDailyProgress({ wordDone: 0, wordGoal: 2, sentenceDone: 1, sentenceGoal: 1 }), 'en-US'), /Left today: Save 2 word/);
-  assert.equal(reminder.reminderCopy(reminder.computeDailyProgress({ wordDone: 2, wordGoal: 2, sentenceDone: 1, sentenceGoal: 1 }), 'en-US'), 'Today\'s goal is complete. Keep it up!');
+  assert.match(reminder.reminderCopy(reminder.computeDailyProgress({ wordDone: 0, wordGoal: 2, sentenceDone: 1, sentenceGoal: 1 }), 'en-US'), /Still needed today: Add 2 new word/);
+  assert.equal(reminder.reminderCopy(reminder.computeDailyProgress({ wordDone: 2, wordGoal: 2, sentenceDone: 1, sentenceGoal: 1 }), 'en-US'), 'Today\'s new goal is complete. Keep it up!');
   assert.equal(i18n.t('en-US', 'cache.title'), 'Cache management');
   assert.equal(i18n.t('zh-TW', 'cache.cat.captions'), '字幕與翻譯');
   assert.match(cacheSrc, /useI18n\(\)/);

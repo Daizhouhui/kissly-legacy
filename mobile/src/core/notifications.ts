@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { tr } from './i18n';
+import { tr, trIn } from './i18n';
 import { parseReminderTime } from './reminder';
 
 /** F-21：Expo 本地通知封装。每日定时提醒 + 应用内完成目标提示。 */
@@ -36,10 +36,12 @@ export type ReminderSyncResult =
 
 export async function syncDailyReminder(
   enabled: boolean,
-  time: string
+  time: string,
+  lang?: string
 ): Promise<ReminderSyncResult> {
+  const text = (source: string) => (lang ? trIn(lang, source) : tr(source));
   if (Platform.OS === 'web') {
-    return { status: 'unavailable', message: tr('网页版不支持本地通知') };
+    return { status: 'unavailable', message: text('网页版不支持本地通知') };
   }
   try {
     installNotificationHandler();
@@ -50,7 +52,7 @@ export async function syncDailyReminder(
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-        name: tr('学习提醒'),
+        name: text('学习提醒'),
         importance: Notifications.AndroidImportance.DEFAULT,
         vibrationPattern: [0, 200, 120, 200],
         lightColor: '#446B5B',
@@ -67,8 +69,8 @@ export async function syncDailyReminder(
     await Notifications.scheduleNotificationAsync({
       identifier: DAILY_REMINDER_ID,
       content: {
-        title: tr('Kissly 每日学习'),
-        body: tr('打开 Kissly，完成今天的生词复习和句子收藏吧'),
+        title: text('Kissly 每日学习'),
+        body: text('打开 Kissly，完成今日新增生词与句子收藏目标吧'),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,

@@ -4,6 +4,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { computeLearningStats } from '../src/core/learningStats';
 import { useAppStore } from '../src/core/store';
+import {
+  computeTodayProgress,
+  dailyGoalProgressCopy,
+  reminderCopy,
+} from '../src/core/reminder';
 import { CONTINUOUS_CORNER, RADIUS } from '../src/tokens';
 import { Card, NavHeader, SectionTitle } from '../src/ui/components';
 import { useAppTheme } from '../src/ui/theme';
@@ -12,8 +17,9 @@ import { useI18n } from '../src/ui/use-i18n';
 
 
 export default function LearningStatsScreen() {
-  useI18n();
+  const { t, lang } = useI18n();
   const theme = useAppTheme();
+  const settings = useAppStore((state) => state.settings);
   const history = useAppStore((state) => state.history);
   const vocabulary = useAppStore((state) => state.vocabulary);
   const sentenceFavorites = useAppStore((state) => state.sentenceFavorites);
@@ -28,6 +34,16 @@ export default function LearningStatsScreen() {
     [history, vocabulary, sentenceFavorites]
   );
 
+  const goalProgress = useMemo(
+    () =>
+      computeTodayProgress({
+        vocabulary,
+        sentenceFavorites: sentenceFavorites ?? [],
+        dailyWordGoal: settings.dailyWordGoal,
+        dailySentenceGoal: settings.dailySentenceGoal,
+      }),
+    [vocabulary, sentenceFavorites, settings.dailyWordGoal, settings.dailySentenceGoal]
+  );
   const maxDaily = Math.max(1, ...stats.daily.map((item) => item.count));
   const minutes = Math.round(stats.weeklyWatchSeconds / 60);
 
@@ -52,6 +68,30 @@ export default function LearningStatsScreen() {
           <StatCard label={tr("本周观看")} value={tr("{minutes} 分钟", { minutes })} icon="time-outline" />
           <StatCard label={tr("本周新词")} value={`${stats.weeklyWords}`} icon="sparkles-outline" />
         </View>
+
+        <SectionTitle title={t('studyPlan.goalCard')} />
+        <Card style={{ padding: 16 }}>
+          <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>
+            {dailyGoalProgressCopy(goalProgress, lang)}
+          </Text>
+          <Text style={{ color: theme.colors.textSecondary, fontSize: 12, marginTop: 4 }}>
+            {reminderCopy(goalProgress, lang)}
+          </Text>
+          <GoalBar
+            label={t('studyPlan.words')}
+            done={goalProgress.wordDone}
+            goal={goalProgress.wordGoal}
+            percent={goalProgress.wordPercent}
+            color={theme.colors.primary}
+          />
+          <GoalBar
+            label={t('studyPlan.sentences')}
+            done={goalProgress.sentenceDone}
+            goal={goalProgress.sentenceGoal}
+            percent={goalProgress.sentencePercent}
+            color={theme.colors.success}
+          />
+        </Card>
 
         <SectionTitle title={tr("近 7 天学习活跃度")} />
         <Card style={{ padding: 18 }}>
@@ -82,6 +122,42 @@ export default function LearningStatsScreen() {
           <RowLine label={tr("句收藏总数")} value={tr("{count} 条", { count: stats.totalSentences })} last />
         </Card>
       </ScrollView>
+    </View>
+  );
+}
+
+function GoalBar({
+  label,
+  done,
+  goal,
+  percent,
+  color,
+}: {
+  label: string;
+  done: number;
+  goal: number;
+  percent: number;
+  color: string;
+}) {
+  const theme = useAppTheme();
+  return (
+    <View style={{ marginTop: 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+        <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>{label}</Text>
+        <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>
+          {done} / {goal}
+        </Text>
+      </View>
+      <View style={{ height: 7, borderRadius: RADIUS.pill, backgroundColor: theme.colors.surfaceAlt }}>
+        <View
+          style={{
+            height: 7,
+            width: `${percent}%` as any,
+            borderRadius: RADIUS.pill,
+            backgroundColor: color,
+          }}
+        />
+      </View>
     </View>
   );
 }

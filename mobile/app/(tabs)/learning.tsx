@@ -7,6 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppStore } from '../../src/core/store';
 import { dueWordCount } from '../../src/core/srs';
+import {
+  computeTodayProgress,
+  dailyGoalProgressCopy,
+  reminderCopy,
+} from '../../src/core/reminder';
 import { favoriteToVideoItem, historyToVideoItem } from '../../src/core/videoAdapters';
 import { resumeTarget } from '../../src/core/watchProgress';
 import { useTranslatedTitles } from '../../src/hooks/useTranslatedTitles';
@@ -22,15 +27,26 @@ import { useI18n } from '../../src/ui/use-i18n';
 const Pressable = AppPressable;
 
 export default function LearningScreen() {
-  useI18n();
+  const { t, lang } = useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const showExplainer = useShowExplainerCopy();
+  const settings = useAppStore((state) => state.settings);
   const favorites = useAppStore((state) => state.favorites);
   const history = useAppStore((state) => state.history);
   const vocabulary = useAppStore((state) => state.vocabulary);
   const sentenceFavorites = useAppStore((state) => state.sentenceFavorites);
   const dueWords = useMemo(() => dueWordCount(vocabulary), [vocabulary]);
+  const goalProgress = useMemo(
+    () =>
+      computeTodayProgress({
+        vocabulary,
+        sentenceFavorites,
+        dailyWordGoal: settings.dailyWordGoal,
+        dailySentenceGoal: settings.dailySentenceGoal,
+      }),
+    [vocabulary, sentenceFavorites, settings.dailyWordGoal, settings.dailySentenceGoal]
+  );
   const lastWatched = history[0];
 
   const favoritePreview = useMemo(
@@ -143,6 +159,27 @@ export default function LearningScreen() {
             </Text>
           </Pressable>
         </View>
+
+        <Pressable
+          onPress={() => router.push('/settings/study-plan' as any)}
+          style={[
+            styles.goalCard,
+            { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '700' }}>
+              {t('studyPlan.goalCard')}
+            </Text>
+            <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '800', marginTop: 4 }}>
+              {dailyGoalProgressCopy(goalProgress, lang)}
+            </Text>
+            <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }}>
+              {reminderCopy(goalProgress, lang)}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color={theme.colors.textTertiary} />
+        </Pressable>
 
         <View style={styles.entryRow}>
           {[
@@ -326,6 +363,17 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: 13,
     borderRadius: RADIUS.pill,
+  },
+  goalCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: RADIUS.card,
+    ...CONTINUOUS_CORNER,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   entryRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   entryCard: {

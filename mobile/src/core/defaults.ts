@@ -54,7 +54,6 @@ export const DEFAULT_SETTINGS: Settings = {
     hideTitle: true,
     repeatCount: 2,
     repeatInterval: 1,
-    originalTiming: 'always',
     listeningOriginalMode: 'after',
     listeningTranslationMode: 'together',
   },

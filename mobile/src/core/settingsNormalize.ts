@@ -80,6 +80,7 @@ export function normalizeSettings(settings: Settings): Settings {
   )?.position;
   const subtitleBase = { ...subtitle };
   delete (subtitleBase as typeof subtitle & { position?: unknown }).position;
+  delete (subtitleBase as typeof subtitle & { originalTiming?: unknown }).originalTiming;
   const rawLandscapePosition =
     legacyPosition !== undefined ? legacyPosition : subtitle?.landscapePosition;
   return {
@@ -261,11 +262,6 @@ export function normalizeSettings(settings: Settings): Settings {
         subtitle?.translationWeight,
         ['regular', 'normal', 'medium', 'bold', 'heavy'] as const,
         DEFAULT_SETTINGS.subtitle.translationWeight
-      ),
-      originalTiming: oneOf(
-        subtitle?.originalTiming,
-        ['always', 'after'] as const,
-        DEFAULT_SETTINGS.subtitle.originalTiming
       ),
       listeningOriginalMode: oneOf(
         subtitle?.listeningOriginalMode,
