@@ -12,7 +12,32 @@ export type CacheCategoryStats = {
   prefixes: string[];
   keys: number;
   bytes: number;
+  /** Non-empty translated lines stored in cue caches (captions category). */
+  cachedCueLines: number;
+  /** Each cue cache entry avoids at least one translation request. */
+  estimatedSavedCalls: number;
 };
+
+function cueCacheUsage(raw: string | null | undefined): {
+  lines: number;
+  calls: number;
+} | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as
+      | { value?: { cues?: Array<{ translation?: unknown }> } }
+      | null;
+    const cues = parsed?.value?.cues;
+    if (!Array.isArray(cues)) return null;
+    const lines = cues.filter(
+      (cue) =>
+        typeof cue?.translation === 'string' && cue.translation.trim().length > 0
+    ).length;
+    return { lines, calls: 1 };
+  } catch {
+    return null;
+  }
+}
 
 export function estimateStorageBytes(raw: string | null | undefined): number {
   if (!raw) return 0;
@@ -34,6 +59,8 @@ export function summarizeCacheEntries(
     prefixes: [...category.prefixes],
     keys: 0,
     bytes: 0,
+    cachedCueLines: 0,
+    estimatedSavedCalls: 0,
   }));
   for (const [key, raw] of entries) {
     if (!key.startsWith(NS)) continue;
@@ -44,12 +71,21 @@ export function summarizeCacheEntries(
     if (index < 0) continue;
     result[index].keys += 1;
     result[index].bytes += estimateStorageBytes(raw);
+    if (bare.startsWith('cues:')) {
+      const usage = cueCacheUsage(raw);
+      if (usage) {
+        result[index].cachedCueLines += usage.lines;
+        result[index].estimatedSavedCalls += usage.calls;
+      }
+    }
   }
   return result;
 }
 
 export async function getCacheStats(): Promise<{
   totalBytes: number;
+  cachedCueLines: number;
+  estimatedSavedCalls: number;
   categories: CacheCategoryStats[];
 }> {
   try {
@@ -67,10 +103,23 @@ export async function getCacheStats(): Promise<{
     const categories = summarizeCacheEntries(entries);
     return {
       totalBytes: categories.reduce((sum, item) => sum + item.bytes, 0),
+      cachedCueLines: categories.reduce(
+        (sum, item) => sum + item.cachedCueLines,
+        0
+      ),
+      estimatedSavedCalls: categories.reduce(
+        (sum, item) => sum + item.estimatedSavedCalls,
+        0
+      ),
       categories,
     };
   } catch {
-    return { totalBytes: 0, categories: summarizeCacheEntries([]) };
+    return {
+      totalBytes: 0,
+      cachedCueLines: 0,
+      estimatedSavedCalls: 0,
+      categories: summarizeCacheEntries([]),
+    };
   }
 }
 

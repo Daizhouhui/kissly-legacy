@@ -23,8 +23,15 @@ export default function CacheSettingsScreen() {
   const theme = useAppTheme();
   const { t } = useI18n();
   const categoryLabel = (category: CacheCategoryStats) => t(`cache.cat.${category.id}`, category.label);
-  const [stats, setStats] = useState<{ totalBytes: number; categories: CacheCategoryStats[] }>({
+  const [stats, setStats] = useState<{
+    totalBytes: number;
+    cachedCueLines: number;
+    estimatedSavedCalls: number;
+    categories: CacheCategoryStats[];
+  }>({
     totalBytes: 0,
+    cachedCueLines: 0,
+    estimatedSavedCalls: 0,
     categories: [],
   });
   const [loading, setLoading] = useState(true);
@@ -95,7 +102,11 @@ export default function CacheSettingsScreen() {
             {loading ? '…' : formatBytes(stats.totalBytes)}
           </Text>
           <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 4 }}>
-            {t('cache.notCounted')}
+            {loading
+              ? '…'
+              : `${t('cache.cueUsage')
+                  .replace('{lines}', String(stats.cachedCueLines))
+                  .replace('{calls}', String(stats.estimatedSavedCalls))} · ${t('cache.notCounted')}`}
           </Text>
           <Pressable
             onPress={clearAll}
