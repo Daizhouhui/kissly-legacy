@@ -12,7 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppStore } from '../../src/core/store';
-import { SubtitleFont, SubtitleMode, SubtitlePosition } from '../../src/core/types';
+import { normalizeSubtitlePosition } from '../../src/core/settingsNormalize';
+import { SubtitleFont, SubtitleMode } from '../../src/core/types';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle, SettingSwitch } from '../../src/ui/components';
@@ -193,7 +194,7 @@ export default function SubtitleSettingsScreen() {
           <View
             style={{
               flex: 1,
-              justifyContent: subtitles.position === 'top' ? 'flex-start' : 'flex-end',
+              justifyContent: normalizeSubtitlePosition(subtitles.position) < 0.5 ? 'flex-start' : 'flex-end',
               paddingTop: previewMode === 'landscape' ? 10 : 4,
             }}
           >
@@ -400,8 +401,8 @@ export default function SubtitleSettingsScreen() {
         <SectionTitle title={tr("位置与背景")} />
         <Card style={{ paddingVertical: 4 }}>
           <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 12 }}>
-            {(['bottom', 'top'] as SubtitlePosition[]).map((position) => {
-              const active = subtitles.position === position;
+            {([1, 0] as const).map((position) => {
+              const active = Math.abs(normalizeSubtitlePosition(subtitles.position) - position) < 0.02;
               return (
                 <Pressable
                   key={position}
@@ -422,7 +423,7 @@ export default function SubtitleSettingsScreen() {
                       fontWeight: active ? '700' : '500',
                     }}
                   >
-                    {position === 'bottom' ? tr("底部") : tr("顶部")}
+                    {position === 1 ? tr("底部") : tr("顶部")}
                   </Text>
                 </Pressable>
               );
@@ -520,7 +521,7 @@ export default function SubtitleSettingsScreen() {
           <View
             style={{
               flex: 1,
-              justifyContent: subtitles.position === 'top' ? 'flex-start' : 'flex-end',
+              justifyContent: normalizeSubtitlePosition(subtitles.position) < 0.5 ? 'flex-start' : 'flex-end',
             }}
           >
             <SubtitleSample

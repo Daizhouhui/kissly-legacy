@@ -120,4 +120,15 @@ assert.equal(
 assert.equal(fixed.subtitle.repeatCount, 1);
 assert.equal(fixed.subtitle.repeatInterval, 10);
 
-console.log('settings-normalize: 31 assertions passed');
+const withPosition = (position) =>
+  normalizeSettings({
+    ...DEFAULT_SETTINGS,
+    subtitle: { ...DEFAULT_SETTINGS.subtitle, position },
+  }).subtitle.position;
+assert.equal(withPosition('top'), 0);
+assert.equal(withPosition('bottom'), 1);
+assert.equal(withPosition(0.37), 0.37);
+assert.equal(withPosition(9), 1);
+assert.equal(withPosition(-1), 0);
+
+console.log('settings-normalize: 36 assertions passed');

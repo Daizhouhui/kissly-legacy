@@ -28,6 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/store';
+import { normalizeSubtitlePosition } from '@/src/core/settingsNormalize';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
 import { getSecret } from '@/src/core/secrets';
@@ -188,6 +189,7 @@ import { PopIcon } from '@/src/ui/PopIcon';
 import { SkeletonBlock } from '@/src/ui/Skeleton';
 import { LoadTimeoutNotice } from '@/src/ui/LoadTimeoutNotice';
 import { VideoStage } from '@/src/ui/VideoStage';
+import { LandscapeSubtitlePositionControl } from '@/src/ui/LandscapeSubtitlePositionControl';
 import { TranscriptList } from '@/src/ui/TranscriptList';
 import {
   diagnoseLoadFailure,
@@ -358,7 +360,6 @@ export default function PlayerScreen() {
     | 'export'
     | 'sleep'
     | 'record'
-    | 'position'
     | 'settingsMore'
   >('main');
   const [sheetParent, setSheetParent] = useState<'main' | 'listening'>('main');
@@ -508,6 +509,8 @@ export default function PlayerScreen() {
   const visibleCueRangeRef = useRef({ first: -1, last: -1 });
   const rateTrackWidthRef = useRef(0);
   const orientationResumeTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [landSubBoxHeight, setLandSubBoxHeight] = useState(96);
+  const [landSubAdjustOpen, setLandSubAdjustOpen] = useState(false);
 
   const isFavorite = favorites.some((item) => item.videoId === videoId);
   const subtitleMode = settings.subtitle.mode;
@@ -533,7 +536,25 @@ export default function PlayerScreen() {
   const scrollMode = settings.subtitle.scrollMode;
   const showOnVideo = settings.subtitle.showOnVideo ?? true;
   const transcriptVisible = settings.subtitle.transcript ?? true;
-  const subtitlePosition = settings.subtitle.position ?? 'bottom';
+  const subtitlePosition = normalizeSubtitlePosition(settings.subtitle.position);
+  const landSubMinTop = Math.max(4, insets.top + 4);
+  const landSubBottomMargin = Math.max(4, insets.bottom + 4);
+  const landSubMaxTop = Math.max(
+    landSubMinTop,
+    windowSize.height - landSubBottomMargin - landSubBoxHeight
+  );
+  const landSubRange = landSubMaxTop - landSubMinTop;
+  const landSubTranslateY = useRef(
+    new Animated.Value(subtitlePosition * landSubRange)
+  ).current;
+  const landSubRangeRef = useRef(landSubRange);
+  landSubRangeRef.current = landSubRange;
+  useEffect(() => {
+    landSubTranslateY.setValue(subtitlePosition * landSubRange);
+  }, [landSubTranslateY, landSubRange, subtitlePosition]);
+  useEffect(() => {
+    if (!landscape) setLandSubAdjustOpen(false);
+  }, [landscape]);
   const subtitleBackground = settings.subtitle.backgroundOpacity ?? 0.55;
   const learningLang = settings.learningLang;
   const requestAudioTracks = (attempt = 0) => {
@@ -935,8 +956,7 @@ export default function PlayerScreen() {
       | 'search'
       | 'export'
       | 'sleep'
-      | 'record'
-      | 'position',
+      | 'record',
     parent: 'main' | 'listening'
   ) => {
     sheetPanelDirectionRef.current = 1;
@@ -3829,16 +3849,24 @@ export default function PlayerScreen() {
       </Animated.View>
 
       {showOnVideo && activeCue ? (
-        <View
+        <Animated.View
           style={[
             styles.landSubWrap,
-            subtitlePosition === 'top'
-              ? { top: Math.max(56, insets.top + 44) }
-              : { bottom: Math.max(24, insets.bottom + 14) },
+            {
+              top: landSubMinTop,
+              transform: [{ translateY: landSubTranslateY }],
+            },
           ]}
           pointerEvents="none"
         >
           <View
+            onLayout={(event) => {
+              const nextHeight = Math.round(event.nativeEvent.layout.height);
+              if (nextHeight <= 0) return;
+              setLandSubBoxHeight((current) =>
+                Math.abs(current - nextHeight) > 1 ? nextHeight : current
+              );
+            }}
             style={[
               styles.landSubBox,
               {
@@ -3919,7 +3947,7 @@ export default function PlayerScreen() {
               </View>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
       ) : null}
 
       {captionIssue && !activeCue ? (
@@ -3931,6 +3959,25 @@ export default function PlayerScreen() {
             onRetry={retryCaptions}
           />
         </View>
+      ) : null}
+
+      {landSubAdjustOpen ? (
+        <LandscapeSubtitlePositionControl
+          value={subtitlePosition}
+          topInset={insets.top}
+          rightInset={insets.right}
+          screenHeight={windowSize.height}
+          onChange={(next) => {
+            landSubTranslateY.setValue(next * landSubRangeRef.current);
+          }}
+          onCommit={(next) => {
+            landSubTranslateY.setValue(next * landSubRangeRef.current);
+            patchSettings({
+              subtitle: { ...settings.subtitle, position: next },
+            });
+          }}
+          onClose={() => setLandSubAdjustOpen(false)}
+        />
       ) : null}
     </View>
   ) : null;
@@ -4356,7 +4403,7 @@ export default function PlayerScreen() {
                 onPress={() => applyQualityPref(option.value)}
                 tone={active ? 'onColor' : 'surface'}
                 style={[
-                  styles.ratePreset,
+                  styles.qualityPreset,
                   {
                     backgroundColor: theme.colors.surfaceAlt,
                     borderColor: theme.colors.border,
@@ -4368,6 +4415,8 @@ export default function PlayerScreen() {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
+                  allowFontScaling={false}
                   style={{
                     color: active ? '#FFFFFF' : theme.colors.textSecondary,
                     fontSize: 12.5,
@@ -4688,7 +4737,6 @@ export default function PlayerScreen() {
       export: tr("导出字幕"),
       sleep: tr("定时关闭"),
       record: tr("跟读录音"),
-      position: tr("横屏字幕位置"),
       settingsMore: tr("字幕与手势"),
     };
     const listeningSheet =
@@ -4708,7 +4756,6 @@ export default function PlayerScreen() {
       sheetPanel === 'export' ||
       sheetPanel === 'sleep' ||
       sheetPanel === 'record' ||
-      sheetPanel === 'position' ||
       sheetPanel === 'settingsMore';
     return (
       <View
@@ -5086,8 +5133,11 @@ export default function PlayerScreen() {
                   <SheetRow
                     icon="swap-vertical-outline"
                     title={tr("横屏字幕位置")}
-                    value={subtitlePosition === 'top' ? tr("顶部") : tr("底部")}
-                    onPress={() => openSheetPanel('position', 'main')}
+                    value={`${Math.round(subtitlePosition * 100)}%`}
+                    onPress={() => {
+                      setSheet(false);
+                      setLandSubAdjustOpen(true);
+                    }}
                   />
                 </View>
 
@@ -5579,49 +5629,6 @@ export default function PlayerScreen() {
                     {exporting ? tr("正在导出…") : tr("导出并分享")}
                   </Text>
                 </Pressable>
-              </View>
-            ) : null}
-
-            {sheetPanel === 'position' ? (
-              <View>
-                <Text style={[styles.panelHint, { color: theme.colors.textSecondary, marginBottom: 10 }]}>
-                  {tr("仅横屏全屏字幕")}
-                </Text>
-                <View style={styles.optionList}>
-                  {([
-                    { id: 'bottom' as const, title: tr("底部") },
-                    { id: 'top' as const, title: tr("顶部") },
-                  ]).map((option) => {
-                    const active = subtitlePosition === option.id;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        onPress={() =>
-                          patchSettings({
-                            subtitle: { ...settings.subtitle, position: option.id },
-                          })
-                        }
-                        style={[
-                          styles.optionCard,
-                          {
-                            backgroundColor: active
-                              ? theme.colors.primarySoft
-                              : theme.colors.surfaceAlt,
-                          },
-                        ]}
-                      >
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.optionTitle, { color: theme.colors.text }]}>
-                            {option.title}
-                          </Text>
-                        </View>
-                        {active ? (
-                          <SheetCheck size={22} color={theme.colors.primary} />
-                        ) : null}
-                      </Pressable>
-                    );
-                  })}
-                </View>
               </View>
             ) : null}
 

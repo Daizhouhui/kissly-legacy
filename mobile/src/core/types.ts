@@ -21,7 +21,8 @@ export type ProviderId =
 
 export type SubtitleMode = 'bilingual' | 'original' | 'translation';
 
-export type SubtitlePosition = 'bottom' | 'top';
+/** 横屏字幕垂直位置：0 = 顶部，1 = 底部，中间为连续位置。 */
+export type SubtitlePosition = number;
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 

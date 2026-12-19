@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
     listeningFontSize: 20,
     landscapeFontSize: 24,
     mode: 'bilingual',
-    position: 'bottom',
+    position: 1,
     backgroundOpacity: 0.55,
     showOnVideo: true,
     transcript: true,

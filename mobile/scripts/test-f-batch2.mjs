@@ -114,14 +114,17 @@ check('F-11: 手势开关透传、运行期切换与横屏手势层', () => {
   assert.match(playerSrc, /<PlayerGestureLayer[\s\S]{0,700}onSeek=\{handleGestureSeek\}/);
 });
 
-check('F-18: 横屏字幕无切换动画、固定位置、纯白且可调', () => {
+check('F-18: 横屏字幕无切换动画、连续位置可调且纯白', () => {
   assert.doesNotMatch(playerSrc, /subtitleEnterStyle/);
   assert.doesNotMatch(playerSrc, /subEnterOpacity/);
   assert.doesNotMatch(playerSrc, /<Reanimated\.View/);
-  assert.match(playerSrc, /styles\.landSubWrap,[\s\S]{0,180}subtitlePosition === 'top'[\s\S]{0,120}insets\.top \+ 44/);
+  assert.match(playerSrc, /styles\.landSubWrap,[\s\S]{0,180}top: landSubMinTop/);
+  assert.match(playerSrc, /transform: \[\{ translateY: landSubTranslateY \}\]/);
   assert.doesNotMatch(playerSrc, /styles\.landSubWrap,[\s\S]{0,260}controlsVisible/);
   assert.match(playerSrc, /title=\{tr\("横屏字幕位置"\)\}/);
-  assert.match(playerSrc, /sheetPanel === 'position'/);
+  assert.match(playerSrc, /setLandSubAdjustOpen\(true\)/);
+  assert.match(playerSrc, /<LandscapeSubtitlePositionControl/);
+  assert.match(playerSrc, /onChange=\{\(next\) => \{[\s\S]{0,160}landSubTranslateY\.setValue/);
   assert.match(playerSrc, /styles\.landSubOriginal,[\s\S]{0,120}color: '#FFFFFF'/);
   assert.match(playerSrc, /styles\.landSubTranslation,[\s\S]{0,120}color: '#FFFFFF'/);
 });

@@ -218,7 +218,13 @@ export function VideoStage({
           accessibilityRole="button"
           accessibilityLabel={tr("画质 {quality}", { quality: qualityChipLabel })}
         >
-          <Text style={styles.qualityChipText}>{qualityChipLabel.toUpperCase()}</Text>
+          <Text
+            style={styles.qualityChipText}
+            numberOfLines={1}
+            allowFontScaling={false}
+          >
+            {qualityChipLabel.toUpperCase()}
+          </Text>
         </Pressable>
       ) : null}
       {!landscape &&

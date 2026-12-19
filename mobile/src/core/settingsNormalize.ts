@@ -38,6 +38,16 @@ function languageOf(value: unknown, fallback: string): string {
     : fallback;
 }
 
+/** 兼容旧的 bottom/top 存档，并归一化到 0（顶部）~ 1（底部）的连续位置。 */
+export function normalizeSubtitlePosition(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.min(1, Math.max(0, value));
+  }
+  if (value === 'top') return 0;
+  if (value === 'bottom') return 1;
+  return DEFAULT_SETTINGS.subtitle.position;
+}
+
 /**
  * `deepseek-chat` was the old default and is deprecated by the DeepSeek API;
  * only replace it when the user never picked a custom model.
@@ -212,11 +222,7 @@ export function normalizeSettings(settings: Settings): Settings {
         ['bilingual', 'original', 'translation'] as const,
         DEFAULT_SETTINGS.subtitle.mode
       ),
-      position: oneOf(
-        subtitle?.position,
-        ['bottom', 'top'] as const,
-        DEFAULT_SETTINGS.subtitle.position
-      ),
+      position: normalizeSubtitlePosition(subtitle?.position),
       backgroundOpacity: numberInRange(
         subtitle?.backgroundOpacity,
         0,
