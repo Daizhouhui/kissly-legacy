@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const player = readFileSync(new URL('../app/player.tsx', import.meta.url), 'utf8');
+const rootLayout = readFileSync(new URL('../app/_layout.tsx', import.meta.url), 'utf8');
 const appConfig = JSON.parse(
   readFileSync(new URL('../app.json', import.meta.url), 'utf8')
 );
@@ -45,7 +46,16 @@ check('播放页左上返回按钮改用 leavePlayer，避免横屏直接 pop', 
   assert.ok(!player.includes('onPress={() => router.back()}'), '播放页不应再保留裸 router.back 返回按钮');
 });
 
-check('P2-3: app.json 保持 default 仅用于播放页内锁横屏，主页由退出锁竖屏兜底', () => {
+check('P2-3: 根布局冷启动即锁竖屏，主页不随设备横屏', () => {
+  assert.match(
+    rootLayout,
+    /ScreenOrientation\.lockAsync\(ScreenOrientation\.OrientationLock\.PORTRAIT_UP\)/,
+    '根布局应在启动时锁竖屏'
+  );
+  assert.ok(
+    !/ScreenOrientation\.unlockAsync/.test(rootLayout),
+    '根布局不应调用 unlockAsync'
+  );
   assert.equal(appConfig.expo.orientation, 'default');
 });
 

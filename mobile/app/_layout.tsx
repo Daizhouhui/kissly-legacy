@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -34,6 +35,14 @@ export default function RootLayout() {
   const theme = useAppTheme();
   const hydrated = useAppStore((state) => state.hydrated);
   const bootstrapped = useRef(false);
+
+  useEffect(() => {
+    // P2-3：除播放页全屏外全局竖屏，冷启动/主页不跟随设备横屏；
+    // 播放页全屏时由 player.tsx 显式 lockAsync(LANDSCAPE) 临时覆盖。
+    if (Platform.OS !== 'web') {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     // Update APKs are kept through the installer handoff and then swept on the
