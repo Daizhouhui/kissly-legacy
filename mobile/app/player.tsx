@@ -29,7 +29,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/store';
 import { normalizeLandscapePosition } from '@/src/core/settingsNormalize';
-import { explicitSubtitleColor } from '@/src/core/subtitleTemplates';
+import { resolveSubtitleTextColor } from '@/src/core/subtitleTemplates';
 import { resolveRequestTimeoutMs } from '@/src/core/requestTimeout';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
@@ -580,14 +580,22 @@ export default function PlayerScreen() {
     if (!landscape) setLandSubAdjustOpen(false);
   }, [landscape]);
   const subtitleBackground = settings.subtitle.backgroundOpacity ?? 0.55;
-  const subtitleOriginalColor = explicitSubtitleColor(
-    settings.subtitle.originalColor
+  const subtitleOriginalColor = resolveSubtitleTextColor(
+    settings.subtitle.originalColor,
+    { surface: 'portrait', dark: theme.dark }
   );
-  const subtitleTranslationColor = explicitSubtitleColor(
-    settings.subtitle.translationColor
+  const subtitleTranslationColor = resolveSubtitleTextColor(
+    settings.subtitle.translationColor,
+    { surface: 'portrait', dark: theme.dark }
   );
-  const overlayOriginalColor = subtitleOriginalColor ?? '#FFFFFF';
-  const overlayTranslationColor = subtitleTranslationColor ?? '#FFFFFF';
+  const overlayOriginalColor =
+    resolveSubtitleTextColor(settings.subtitle.originalColor, {
+      surface: 'overlay',
+    }) ?? '#FFFFFF';
+  const overlayTranslationColor =
+    resolveSubtitleTextColor(settings.subtitle.translationColor, {
+      surface: 'overlay',
+    }) ?? '#FFFFFF';
   const learningLang = settings.learningLang;
   const requestAudioTracks = (attempt = 0) => {
     if (!webReadyRef.current || !webRef.current) return;

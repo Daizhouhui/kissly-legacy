@@ -1129,5 +1129,5 @@ export const SOURCE_EN: Record<string, string> = {
   "薄荷": "Mint",
   "天蓝": "Sky blue",
   "樱粉": "Sakura pink",
-  "「自动」沿用主题配色与当前词高亮；手动选色会覆盖基础文字颜色，生词高亮仍然保留。": "Auto follows the theme and current-word highlight. A manual color overrides the base text color while vocabulary highlights stay intact."
+  "「自动」沿用主题配色与当前词高亮；手动选色在竖屏会随深浅主题自动调整明暗、横屏保持亮色，生词高亮仍然保留。": "Auto follows the theme and current-word highlight. A manual color adapts light/dark brightness in portrait and stays bright over landscape video; vocabulary highlights stay intact."
 };

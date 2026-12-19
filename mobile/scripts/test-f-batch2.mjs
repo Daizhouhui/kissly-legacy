@@ -125,8 +125,14 @@ check('F-18: 横屏字幕无切换动画、连续位置可调，颜色可自定�
   assert.match(playerSrc, /setLandSubAdjustOpen\(true\)/);
   assert.match(playerSrc, /<LandscapeSubtitlePositionControl/);
   assert.match(playerSrc, /onChange=\{\(next\) => \{[\s\S]{0,160}landSubTranslateY\.setValue/);
-  assert.match(playerSrc, /overlayOriginalColor = subtitleOriginalColor \?\? '#FFFFFF'/);
-  assert.match(playerSrc, /overlayTranslationColor = subtitleTranslationColor \?\? '#FFFFFF'/);
+  assert.match(
+    playerSrc,
+    /overlayOriginalColor =[\s\S]{0,160}\?\? '#FFFFFF'/
+  );
+  assert.match(
+    playerSrc,
+    /overlayTranslationColor =[\s\S]{0,160}\?\? '#FFFFFF'/
+  );
   assert.match(playerSrc, /styles\.landSubOriginal,[\s\S]{0,120}color: overlayOriginalColor/);
   assert.match(playerSrc, /styles\.landSubTranslation,[\s\S]{0,120}color: overlayTranslationColor/);
 });

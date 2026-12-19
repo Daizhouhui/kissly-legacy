@@ -15,11 +15,11 @@ import { useAppStore } from '../../src/core/store';
 import { DEFAULT_SETTINGS } from '../../src/core/defaults';
 import { normalizeLandscapePosition } from '../../src/core/settingsNormalize';
 import {
-  explicitSubtitleColor,
   MAX_CUSTOM_SUBTITLE_TEMPLATES,
   matchesSubtitleTemplate,
   pickSubtitleStyle,
-  SUBTITLE_COLOR_HEX,
+  resolveSubtitleTextColor,
+  subtitleColorSwatch,
   SUBTITLE_TEMPLATES,
 } from '../../src/core/subtitleTemplates';
 import {
@@ -98,10 +98,27 @@ export default function SubtitleSettingsScreen() {
     patchSettings({ subtitle: patch });
   };
 
-  const previewOriginalColor =
-    explicitSubtitleColor(subtitles.originalColor) ?? '#FFFFFF';
-  const previewTranslationColor =
-    explicitSubtitleColor(subtitles.translationColor) ?? '#FFFFFF';
+  const previewPortrait = previewMode === 'portrait';
+  const previewOriginalColor = previewPortrait
+    ? resolveSubtitleTextColor(subtitles.originalColor, {
+        surface: 'portrait',
+        dark: theme.dark,
+      }) ?? theme.colors.text
+    : resolveSubtitleTextColor(subtitles.originalColor, { surface: 'overlay' }) ??
+      '#FFFFFF';
+  const previewTranslationColor = previewPortrait
+    ? resolveSubtitleTextColor(subtitles.translationColor, {
+        surface: 'portrait',
+        dark: theme.dark,
+      }) ?? theme.colors.textSecondary
+    : resolveSubtitleTextColor(subtitles.translationColor, { surface: 'overlay' }) ??
+      '#FFFFFF';
+  const overlayOriginalColor =
+    resolveSubtitleTextColor(subtitles.originalColor, { surface: 'overlay' }) ??
+    '#FFFFFF';
+  const overlayTranslationColor =
+    resolveSubtitleTextColor(subtitles.translationColor, { surface: 'overlay' }) ??
+    '#FFFFFF';
 
   const saveCurrentAsTemplate = () => {
     if (customTemplates.length >= MAX_CUSTOM_SUBTITLE_TEMPLATES) {
@@ -251,13 +268,21 @@ export default function SubtitleSettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <LinearGradient
-          colors={['#223129', '#0B0F0C']}
+          colors={
+            previewPortrait
+              ? [theme.colors.playerBg, theme.colors.playerBg]
+              : ['#223129', '#0B0F0C']
+          }
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[
             styles.previewCard,
+            previewPortrait
+              ? { minHeight: PREVIEW_CARD_HEIGHT }
+              : { height: PREVIEW_CARD_HEIGHT },
             {
-              height: PREVIEW_CARD_HEIGHT,
+              borderWidth: previewPortrait ? StyleSheet.hairlineWidth : 0,
+              borderColor: theme.colors.border,
             },
           ]}
         >
@@ -268,10 +293,19 @@ export default function SubtitleSettingsScreen() {
                   width: 7,
                   height: 7,
                   borderRadius: RADIUS.pill,
-                  backgroundColor: '#9DC3AC',
+                  backgroundColor: previewPortrait
+                    ? theme.colors.primary
+                    : '#9DC3AC',
                 }}
               />
-              <Text style={styles.previewLabelText}>{tr("字幕预览")}</Text>
+              <Text
+                style={[
+                  styles.previewLabelText,
+                  previewPortrait && { color: theme.colors.textSecondary },
+                ]}
+              >
+                {tr("字幕预览")}
+              </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {previewMode === 'landscape' ? (
@@ -284,7 +318,11 @@ export default function SubtitleSettingsScreen() {
                   <Text style={styles.fullPreviewText}>{tr("全屏")}</Text>
                 </AppPressable>
               ) : null}
-              <PreviewToggle value={previewMode} onChange={setPreviewMode} />
+              <PreviewToggle
+                value={previewMode}
+                onChange={setPreviewMode}
+                portrait={previewPortrait}
+              />
             </View>
           </View>
 
@@ -312,7 +350,9 @@ export default function SubtitleSettingsScreen() {
               translationFont={translationFont}
               originalColor={previewOriginalColor}
               translationColor={previewTranslationColor}
-              backgroundOpacity={subtitles.backgroundOpacity}
+              backgroundOpacity={
+                previewMode === 'landscape' ? subtitles.backgroundOpacity : 0
+              }
               horizontalPadding={
                 previewMode === 'landscape' ? 18 : 12
               }
@@ -387,11 +427,15 @@ export default function SubtitleSettingsScreen() {
             {customTemplates.map((template) => {
               const active = matchesSubtitleTemplate(subtitles, template);
               const originalDot =
-                explicitSubtitleColor(template.patch.originalColor) ??
-                theme.colors.text;
+                resolveSubtitleTextColor(template.patch.originalColor, {
+                  surface: 'portrait',
+                  dark: theme.dark,
+                }) ?? theme.colors.text;
               const translationDot =
-                explicitSubtitleColor(template.patch.translationColor) ??
-                theme.colors.textSecondary;
+                resolveSubtitleTextColor(template.patch.translationColor, {
+                  surface: 'portrait',
+                  dark: theme.dark,
+                }) ?? theme.colors.textSecondary;
               return (
                 <View key={template.id} style={{ width: '48.5%' }}>
                   <Pressable
@@ -755,7 +799,7 @@ export default function SubtitleSettingsScreen() {
               ]}
             >
               {tr(
-                "「自动」沿用主题配色与当前词高亮；手动选色会覆盖基础文字颜色，生词高亮仍然保留。"
+                "「自动」沿用主题配色与当前词高亮；手动选色在竖屏会随深浅主题自动调整明暗、横屏保持亮色，生词高亮仍然保留。"
               )}
             </Text>
           ) : null}
@@ -960,8 +1004,8 @@ export default function SubtitleSettingsScreen() {
               translationMetrics={actualLandscapeTranslation}
               originalFont={originalFont}
               translationFont={translationFont}
-              originalColor={previewOriginalColor}
-              translationColor={previewTranslationColor}
+              originalColor={overlayOriginalColor}
+              translationColor={overlayTranslationColor}
               backgroundOpacity={subtitles.backgroundOpacity}
               horizontalPadding={18}
               verticalPadding={10}
@@ -983,12 +1027,20 @@ export default function SubtitleSettingsScreen() {
 function PreviewToggle({
   value,
   onChange,
+  portrait,
 }: {
   value: PreviewMode;
   onChange: (value: PreviewMode) => void;
+  portrait: boolean;
 }) {
+  const theme = useAppTheme();
   return (
-    <View style={styles.toggleTrack}>
+    <View
+      style={[
+        styles.toggleTrack,
+        portrait && { backgroundColor: theme.colors.surfaceAlt },
+      ]}
+    >
       {(
         [
           ['portrait', tr("竖屏")],
@@ -999,11 +1051,27 @@ function PreviewToggle({
         return (
           <AppPressable
             key={id}
-            tone={active ? 'onColor' : undefined}
+            tone={active && !portrait ? 'onColor' : undefined}
             onPress={() => onChange(id)}
-            style={[styles.toggleItem, active && styles.toggleItemActive]}
+            style={[
+              styles.toggleItem,
+              active && styles.toggleItemActive,
+              portrait &&
+                active && { backgroundColor: theme.colors.card },
+            ]}
           >
-            <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
+            <Text
+              style={[
+                styles.toggleText,
+                portrait && { color: theme.colors.textSecondary },
+                active && styles.toggleTextActive,
+                portrait &&
+                  active && {
+                    color: theme.colors.primary,
+                    fontWeight: '800',
+                  },
+              ]}
+            >
               {label}
             </Text>
           </AppPressable>
@@ -1111,7 +1179,7 @@ function ColorPickerRow({
     >
       {SUBTITLE_COLOR_OPTIONS.map((option) => {
         const active = option.id === value;
-        const hex = SUBTITLE_COLOR_HEX[option.id];
+        const hex = subtitleColorSwatch(option.id, theme.dark);
         return (
           <AppPressable
             key={option.id}
