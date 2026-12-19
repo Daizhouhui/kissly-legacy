@@ -184,6 +184,8 @@ import {
   type SubtitleModeOption,
 } from '@/src/ui/playerHelpers';
 import { useAppTheme } from '@/src/ui/theme';
+import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
+import { useSheetPanelTransition } from '@/src/ui/useSheetPanelTransition';
 import { usePopoverTransition } from '@/src/ui/use-popover-transition';
 import { SHEET_TRANSITIONS, useSheetTransition, useSwitchKnob } from '@/src/ui/motion';
 import { PopIcon } from '@/src/ui/PopIcon';
@@ -360,58 +362,7 @@ export default function PlayerScreen() {
   const [ready, setReady] = useState(false);
   const [videoLoading, setVideoLoading] = useState(true);
   const [posterFailed, setPosterFailed] = useState(false);
-  const [videoBuffering, setVideoBuffering] = useState(false);
-  const videoBufferingRef = useRef(false);
-  const videoBufferingShowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const videoBufferingHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const applyVideoBuffering = (next: boolean) => {
-    if (next) {
-      if (videoBufferingHideTimerRef.current) {
-        clearTimeout(videoBufferingHideTimerRef.current);
-        videoBufferingHideTimerRef.current = null;
-      }
-      if (videoBufferingRef.current || videoBufferingShowTimerRef.current) return;
-      videoBufferingShowTimerRef.current = setTimeout(() => {
-        videoBufferingShowTimerRef.current = null;
-        videoBufferingRef.current = true;
-        setVideoBuffering(true);
-      }, 120);
-      return;
-    }
-    if (videoBufferingShowTimerRef.current) {
-      clearTimeout(videoBufferingShowTimerRef.current);
-      videoBufferingShowTimerRef.current = null;
-    }
-    if (!videoBufferingRef.current || videoBufferingHideTimerRef.current) return;
-    videoBufferingHideTimerRef.current = setTimeout(() => {
-      videoBufferingHideTimerRef.current = null;
-      videoBufferingRef.current = false;
-      setVideoBuffering(false);
-    }, 250);
-  };
-  const resetVideoBuffering = () => {
-    if (videoBufferingShowTimerRef.current) {
-      clearTimeout(videoBufferingShowTimerRef.current);
-      videoBufferingShowTimerRef.current = null;
-    }
-    if (videoBufferingHideTimerRef.current) {
-      clearTimeout(videoBufferingHideTimerRef.current);
-      videoBufferingHideTimerRef.current = null;
-    }
-    videoBufferingRef.current = false;
-    setVideoBuffering(false);
-  };
-  useEffect(
-    () => () => {
-      if (videoBufferingShowTimerRef.current) {
-        clearTimeout(videoBufferingShowTimerRef.current);
-      }
-      if (videoBufferingHideTimerRef.current) {
-        clearTimeout(videoBufferingHideTimerRef.current);
-      }
-    },
-    []
-  );
+  const { videoBuffering, applyVideoBuffering, resetVideoBuffering } = usePlayerBuffering();
   const videoLoadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 断网不用干等 10 秒：加载后 1.2 秒做一次快速探测。
   const videoFastCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -480,51 +431,8 @@ export default function PlayerScreen() {
     measureHeight: true,
     ...SHEET_TRANSITIONS.player,
   });
-  const sheetPanelOffset = useRef(new Animated.Value(0)).current;
-  const sheetPanelOpacity = useRef(new Animated.Value(1)).current;
-  const sheetPanelAnimRef = useRef<Animated.CompositeAnimation | null>(null);
-  const sheetPanelDirectionRef = useRef<1 | -1>(1);
-  const sheetPanelPrevRef = useRef<typeof sheetPanel>('main');
-
-  // 打开弹层时复位二级面板的过渡状态。
-  useEffect(() => {
-    if (!sheet) return;
-    sheetPanelPrevRef.current = sheetPanel;
-    sheetPanelAnimRef.current?.stop();
-    sheetPanelOffset.setValue(0);
-    sheetPanelOpacity.setValue(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheet]);
-
-  // 弹层内二级面板切换：按进入/返回方向做一次横向轻移 + 淡入，避免内容瞬间硬切。
-  useEffect(() => {
-    if (!sheetMounted || !sheet) return;
-    if (sheetPanelPrevRef.current === sheetPanel) return;
-    sheetPanelPrevRef.current = sheetPanel;
-    sheetPanelAnimRef.current?.stop();
-    const direction = sheetPanelDirectionRef.current;
-    sheetPanelOffset.setValue(direction * 14);
-    sheetPanelOpacity.setValue(0.72);
-    const anim = Animated.parallel([
-      Animated.timing(sheetPanelOffset, {
-        toValue: 0,
-        duration: 170,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(sheetPanelOpacity, {
-        toValue: 1,
-        duration: 150,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]);
-    sheetPanelAnimRef.current = anim;
-    anim.start();
-    return () => anim.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheetPanel, sheet, sheetMounted]);
-
+  const { sheetPanelOffset, sheetPanelOpacity, sheetPanelAnimRef, sheetPanelDirectionRef } =
+    useSheetPanelTransition(sheet, sheetPanel, sheetMounted);
   const [controlsVisible, setControlsVisible] = useState(true);
   const controlsAnim = useRef(new Animated.Value(1)).current;
 
