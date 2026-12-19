@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { decidePlayerTap } from './playerTapDecision';
 
 type PlayerGestureLayerProps = {
   width: number;
@@ -92,6 +93,9 @@ export function PlayerGestureLayer({
 
   const handleEnd = (event: any) => {
     clearLong();
+    // 先清理上一次侧区单击留下的延迟定时器，避免“侧区→中间”或第二次点击
+    // 命中双击分支后旧定时器再补发一次 onTap。
+    clearTap();
     if (longActiveRef.current) {
       longActiveRef.current = false;
       onRateHoldEnd();
@@ -103,25 +107,26 @@ export function PlayerGestureLayer({
       endX < width / 3 ? 'left' : endX > (width * 2) / 3 ? 'right' : 'center';
     const now = Date.now();
     const last = lastTapRef.current;
-    if (
-      gestureEnabled &&
-      side !== 'center' &&
-      now - last.at < 320 &&
-      last.side === side
-    ) {
+    const decision = decidePlayerTap({
+      gestureEnabled,
+      side,
+      lastAt: last.at,
+      lastSide: last.side,
+      now,
+    });
+    if (decision === 'doubleSeek') {
       lastTapRef.current = { at: 0, side: 'center' };
-      onSeek(side);
+      onSeek(side === 'right' ? 'right' : 'left');
       return;
     }
-    lastTapRef.current = { at: now, side };
+    lastTapRef.current = { at: now, side: side ?? 'center' };
     const tapEvent = {
       nativeEvent: { locationX: start.x, locationY: start.y },
     };
-    if (!gestureEnabled || side === 'center') {
+    if (decision === 'tapNow') {
       onTap(tapEvent, width, height);
       return;
     }
-    clearTap();
     tapTimerRef.current = setTimeout(() => {
       tapTimerRef.current = null;
       onTap(tapEvent, width, height);

@@ -125,9 +125,13 @@ function parsePlayerResponse(response: any): VideoMeta | null {
   };
 }
 
+export const VIDEO_META_TOTAL_TIMEOUT_MS = 25000;
+export const VIDEO_META_CLIENT_TIMEOUT_MS = 10000;
+
 async function fetchPlayerWithClient(
   videoId: string,
-  client: ClientConfig
+  client: ClientConfig,
+  timeoutMs = VIDEO_META_CLIENT_TIMEOUT_MS
 ): Promise<any | null> {
   try {
     const url = `https://www.youtube.com/youtubei/v1/player?key=${client.key}&prettyPrint=false`;
@@ -148,7 +152,7 @@ async function fetchPlayerWithClient(
     const response = await httpJson(url, {
       method: 'POST',
       body,
-      timeoutMs: 15000,
+      timeoutMs,
       headers: {
         ...BROWSER_HEADERS,
         ...client.headers,
@@ -163,11 +167,14 @@ async function fetchPlayerWithClient(
   }
 }
 
-async function fetchPlayerFromWatchPage(videoId: string): Promise<any | null> {
+async function fetchPlayerFromWatchPage(
+  videoId: string,
+  timeoutMs = 15000
+): Promise<any | null> {
   try {
     const url = `https://www.youtube.com/watch?v=${videoId}&hl=en&bpctr=9999999999&has_verified=1`;
     const response = await httpText(url, {
-      timeoutMs: 15000,
+      timeoutMs,
       headers: {
         ...BROWSER_HEADERS,
         Accept:
@@ -181,27 +188,74 @@ async function fetchPlayerFromWatchPage(videoId: string): Promise<any | null> {
   }
 }
 
-export async function getVideoMeta(videoId: string): Promise<VideoMeta> {
-  // Query one client at a time. Firing every client at once competes with the
-  // WebView's own video requests and made the first frame arrive much later.
+export type VideoMetaFetchOptions = {
+  totalTimeoutMs?: number;
+  clientTimeoutMs?: number;
+};
+
+export async function getVideoMeta(
+  videoId: string,
+  options: VideoMetaFetchOptions = {}
+): Promise<VideoMeta> {
+  const totalTimeoutMs = Math.max(50, options.totalTimeoutMs ?? VIDEO_META_TOTAL_TIMEOUT_MS);
+  const clientTimeoutMs = Math.max(50, options.clientTimeoutMs ?? VIDEO_META_CLIENT_TIMEOUT_MS);
+  const deadline = Date.now() + totalTimeoutMs;
+  const remaining = () => deadline - Date.now();
+
+  // P2-8：前两个客户端并发，其余兜底；整个流程受总 deadline 约束，弱网最坏
+  // 不再按 4×15s 串行等待，同时最多只多发一个竞争请求，避免拖慢 WebView。
   let fallback: VideoMeta | null = null;
-  for (const client of CLIENTS) {
-    const response = await fetchPlayerWithClient(videoId, client);
-    if (!response) continue;
-    const parsed = parsePlayerResponse(response);
+  const fetchClient = async (client: ClientConfig): Promise<VideoMeta | null> => {
+    const budget = Math.min(clientTimeoutMs, remaining());
+    if (budget <= 0) return null;
+    const response = await fetchPlayerWithClient(videoId, client, budget);
+    if (!response) return null;
+    return parsePlayerResponse(response);
+  };
+
+  const primary = CLIENTS.slice(0, 2);
+  const rest = CLIENTS.slice(2);
+  const primaryResults = primary.map(fetchClient);
+  let early: VideoMeta | null = null;
+  const waitForCaption = new Promise<VideoMeta | null>((resolve) => {
+    let settled = false;
+    const finish = (value: VideoMeta | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    for (const result of primaryResults) {
+      result.then((parsed) => {
+        if (!parsed) return;
+        if (!fallback) fallback = parsed;
+        if (parsed.captionTracks.length) {
+          early = parsed;
+          finish(parsed);
+        }
+      });
+    }
+    Promise.all(primaryResults).then(() => finish(early));
+  });
+  const primaryCaption = await waitForCaption;
+  if (primaryCaption) return primaryCaption;
+
+  for (const client of rest) {
+    if (remaining() <= 0) break;
+    const parsed = await fetchClient(client);
     if (!parsed) continue;
     if (!fallback) fallback = parsed;
     if (parsed.captionTracks.length) return parsed;
-    const status = response?.playabilityStatus?.status;
-    if (status && status !== 'OK' && status !== 'LOGIN_REQUIRED') {
-      // Keep looking with other clients, some expose captions where WEB does not.
-    }
   }
   if (fallback) return fallback;
 
-  const htmlResponse = await fetchPlayerFromWatchPage(videoId);
-  const parsed = parsePlayerResponse(htmlResponse);
-  if (parsed) return parsed;
+  if (remaining() > 0) {
+    const htmlResponse = await fetchPlayerFromWatchPage(
+      videoId,
+      Math.min(15000, remaining())
+    );
+    const parsed = parsePlayerResponse(htmlResponse);
+    if (parsed) return parsed;
+  }
 
   throw new Error(tr('无法读取该视频的信息，可能被限制访问'));
 }

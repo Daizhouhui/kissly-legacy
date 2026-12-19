@@ -33,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppStore } from '../src/core/store';
+import { cleanupTempExportFile } from '../src/core/exportCleanup';
 import { Subscription } from '../src/core/types';
 import { parseTakeoutCsv } from '../src/core/youtube/takeout';
 import { CONTINUOUS_CORNER, RADIUS } from '../src/tokens';
@@ -947,6 +948,7 @@ export default function SubscriptionsScreen() {
       return;
     }
     setBusy(true);
+    let path: string | null = null;
     try {
       const header = 'Channel ID,Channel Title,Channel URL,Group';
       const lines = subscriptions.map((sub) => {
@@ -958,7 +960,7 @@ export default function SubscriptionsScreen() {
           .join(',');
       });
       const csv = [header, ...lines].join('\n');
-      const path = `${FileSystem.cacheDirectory}kiss-subscriptions.csv`;
+      path = `${FileSystem.cacheDirectory}kiss-subscriptions.csv`;
       await FileSystem.writeAsStringAsync(path, csv);
       await Sharing.shareAsync(path, {
         mimeType: 'text/csv',
@@ -972,6 +974,7 @@ export default function SubscriptionsScreen() {
       })
       );
     } finally {
+      await cleanupTempExportFile(path, FileSystem.deleteAsync);
       setBusy(false);
     }
   };

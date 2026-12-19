@@ -28,8 +28,27 @@ export async function ensureUpdateCacheDirectory(): Promise<string | null> {
 }
 
 export function safeUpdateFileName(fileName: string, version: string): string {
-  const source = fileName.trim() || `kissly-${version}.apk`;
-  return source.replace(/[\\/]/g, '-');
+  const safeVersion = String(version || 'update')
+    .replace(/[^a-zA-Z0-9._-]/g, '-')
+    .replace(/\.\.+/g, '.')
+    .replace(/^\.+/, '')
+    .trim();
+  const fallback = `kissly-${safeVersion || 'update'}.apk`;
+  const raw = String(fileName ?? '')
+    .normalize('NFKC')
+    // Strip control / zero-width / bidi characters that could hide an extension.
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\ufeff]/g, '')
+    .trim();
+  if (!raw) return fallback;
+  const base = raw.split(/[\\/]/).filter(Boolean).pop() ?? '';
+  if (!base || base === '.' || base === '..') return fallback;
+  const cleaned = base
+    .replace(/\.\.+/g, '.')
+    .replace(/[^a-zA-Z0-9._-]/g, '-')
+    .replace(/^\.+/, '')
+    .trim();
+  if (!cleaned || cleaned === '.' || cleaned === '..') return fallback;
+  return cleaned;
 }
 
 /**

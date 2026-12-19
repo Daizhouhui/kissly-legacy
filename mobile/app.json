@@ -2,7 +2,6 @@
   "expo": {
     "name": "Kissly",
     "slug": "kissly",
-    "version": "1.3.17",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "kissly",

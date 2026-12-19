@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { useAppStore } from '../src/core/store';
+import { cleanupTempExportFile } from '../src/core/exportCleanup';
 import { getResponsiveLayout } from '../src/core/responsive';
 import { scheduleReview } from '../src/core/srs';
 import { resolveSpeechOptions } from '../src/core/speechOptions';
@@ -125,6 +126,7 @@ export default function VocabularyScreen() {
       toast.info(tr("生词本为空，先在播放页长按单词收藏吧"));
       return;
     }
+    let path: string | null = null;
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
@@ -134,7 +136,7 @@ export default function VocabularyScreen() {
       const content = kind === 'csv' ? vocabularyToCsv(vocabulary) : vocabularyToAnkiTsv(vocabulary);
       const filename =
         kind === 'csv' ? 'kissly-vocabulary.csv' : 'kissly-vocabulary-anki.txt';
-      const path = `${FileSystem.cacheDirectory}${sanitizeFilename(filename)}`;
+      path = `${FileSystem.cacheDirectory}${sanitizeFilename(filename)}`;
       await FileSystem.writeAsStringAsync(path, content);
       await Sharing.shareAsync(path, {
         mimeType: kind === 'csv' ? 'text/csv' : 'text/tab-separated-values',
@@ -147,6 +149,8 @@ export default function VocabularyScreen() {
           message: error instanceof Error ? error.message : String(error),
         })
       );
+    } finally {
+      await cleanupTempExportFile(path, FileSystem.deleteAsync);
     }
   };
 

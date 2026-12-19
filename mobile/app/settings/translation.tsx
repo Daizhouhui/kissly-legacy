@@ -29,6 +29,7 @@ import {
   activeOpenAiProfile,
   newOpenAiProfile,
   normalizeOpenAiProfiles,
+  openaiBaseUrlError,
 } from '../../src/core/translate/openaiProfiles';
 import { getOpenAiProfileKey } from '../../src/core/translate/credentials';
 import { listProviderHealth } from '../../src/core/translate/requestGate';
@@ -404,6 +405,13 @@ export default function TranslationSettingsScreen() {
     // Do not write the empty placeholders back over saved keys while the
     // SecureStore reads are still in flight.
     if (!secretsLoaded || saving) return false;
+    for (const profile of settings.openaiProfiles) {
+      const error = openaiBaseUrlError(profile.baseUrl, tr);
+      if (error) {
+        toast.error(error);
+        return false;
+      }
+    }
     setSaving(true);
     try {
       await Promise.all([

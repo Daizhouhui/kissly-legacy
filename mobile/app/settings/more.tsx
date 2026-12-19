@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 
-import { extractApkSha256 } from '../../src/core/sha256';
+import { extractApkSha256, normalizeSha256 } from '../../src/core/sha256';
 import { useAppStore } from '../../src/core/store';
 import { verifyFileSha256 } from '../../src/core/updateIntegrity';
 import {
@@ -245,6 +245,16 @@ export default function MoreSettingsScreen() {
   };
 
   const downloadAndInstall = async (release: AppRelease) => {
+    // P2-7：缺少有效 SHA256 时 fail-closed，绝不把无法校验的 APK 交给系统安装器。
+    const expectedSha256 = normalizeSha256(release.sha256);
+    if (!expectedSha256) {
+      Alert.alert(
+        tr("无法校验更新包"),
+        tr("本次更新缺少有效的 SHA256 校验值，为安全起见已取消下载。请前往发布页手动下载安装。"),
+        [{ text: tr("知道了"), style: 'cancel' }]
+      );
+      return;
+    }
     const updateDirectory = await ensureUpdateCacheDirectory();
     if (!updateDirectory) {
       toast.error(tr("更新失败：没有可用的缓存目录"));
@@ -276,23 +286,21 @@ export default function MoreSettingsScreen() {
       const result = await task.downloadAsync();
       if (!result?.uri) throw new Error(tr("下载没有完成，请重试。"));
 
-      if (release.sha256) {
-        setUpdatePhase('verifying');
-        setDownloadProgress(0);
-        try {
-          await verifyFileSha256(result.uri, release.sha256, {
-            onProgress: (fraction) => {
-              const percent = Math.min(99, Math.round(fraction * 100));
-              setDownloadProgress((value) => (value === percent ? value : percent));
-            },
-          });
-        } catch (error) {
-          // 校验失败或读取失败都删除安装包，绝不把可疑文件交给系统安装器。
-          await FileSystem.deleteAsync(result.uri, {
-            idempotent: true,
-          }).catch(() => {});
-          throw error;
-        }
+      setUpdatePhase('verifying');
+      setDownloadProgress(0);
+      try {
+        await verifyFileSha256(result.uri, expectedSha256, {
+          onProgress: (fraction) => {
+            const percent = Math.min(99, Math.round(fraction * 100));
+            setDownloadProgress((value) => (value === percent ? value : percent));
+          },
+        });
+      } catch (error) {
+        // 校验失败或读取失败都删除安装包，绝不把可疑文件交给系统安装器。
+        await FileSystem.deleteAsync(result.uri, {
+          idempotent: true,
+        }).catch(() => {});
+        throw error;
       }
 
       setUpdatePhase('installing');

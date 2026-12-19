@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppStore } from '../../src/core/store';
+import { cleanupTempExportFile } from '../../src/core/exportCleanup';
 import {
   sanitizeFilename,
   vocabularyToAnkiTsv,
@@ -38,16 +39,20 @@ async function shareText(
     return;
   }
   const path = `${FileSystem.cacheDirectory}${sanitizeFilename(filename)}`;
-  await FileSystem.writeAsStringAsync(path, content);
-  await Sharing.shareAsync(path, {
-    mimeType,
-    dialogTitle: tr("导出 Kissly 数据"),
-    UTI:
-      uti ??
-      (mimeType === 'text/csv'
-        ? 'public.comma-separated-values-text'
-        : 'public.json'),
-  });
+  try {
+    await FileSystem.writeAsStringAsync(path, content);
+    await Sharing.shareAsync(path, {
+      mimeType,
+      dialogTitle: tr("导出 Kissly 数据"),
+      UTI:
+        uti ??
+        (mimeType === 'text/csv'
+          ? 'public.comma-separated-values-text'
+          : 'public.json'),
+    });
+  } finally {
+    await cleanupTempExportFile(path, FileSystem.deleteAsync);
+  }
 }
 
 function reportExportError(error: unknown) {

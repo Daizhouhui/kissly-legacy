@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
 
 register('./ts-resolve.mjs', import.meta.url);
 
@@ -108,7 +110,7 @@ check('BUG-P2-4: 下载后校验、失败删包、进度展示链路存在', () 
     'utf8'
   );
   assert.ok(
-    /verifyFileSha256\(result\.uri, release\.sha256/.test(moreSource),
+    /verifyFileSha256\(result\.uri, expectedSha256/.test(moreSource),
     '下载完成后应校验 SHA256'
   );
   assert.ok(
@@ -125,6 +127,55 @@ check('BUG-P2-4: 下载后校验、失败删包、进度展示链路存在', () 
   assert.ok(
     /position,[\s\S]{0,60}?length,/.test(integritySource),
     '应分片读取文件（position/length）'
+  );
+});
+
+check('P2-7 safeUpdateFileName 拦截路径穿越、空名与不可见字符', () => {
+  const compiled = ts.transpileModule(
+    readFileSync(new URL('../src/core/updateCache.ts', import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+    }
+  ).outputText;
+  const module = { exports: {} };
+  vm.runInNewContext(compiled, {
+    module,
+    exports: module.exports,
+    require(id) {
+      if (id === 'expo-file-system/legacy') return { cacheDirectory: '/cache/' };
+      throw new Error(`Unexpected import: ${id}`);
+    },
+  });
+  const { safeUpdateFileName } = module.exports;
+  assert.equal(safeUpdateFileName('../../evil.apk', '1.0.0'), 'evil.apk');
+  assert.equal(safeUpdateFileName('..', '1.0.0'), 'kissly-1.0.0.apk');
+  assert.equal(safeUpdateFileName('.', '1.0.0'), 'kissly-1.0.0.apk');
+  assert.equal(safeUpdateFileName('', '1.0.0'), 'kissly-1.0.0.apk');
+  assert.equal(safeUpdateFileName('  \u200b\u0000 ', '1.0.0'), 'kissly-1.0.0.apk');
+  assert.equal(safeUpdateFileName('dir\\sub\\update.apk', '1.0.0'), 'update.apk');
+  assert.equal(safeUpdateFileName('bad\u202ename.apk', '1.0.0'), 'badname.apk');
+});
+
+check('P2-7 更新安装 fail-closed：缺少有效 SHA256 直接取消且始终校验', () => {
+  const moreSource = readFileSync(
+    new URL('../app/settings/more.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.ok(
+    /if \(!expectedSha256\)[\s\S]{0,400}?return;/.test(moreSource),
+    '缺少有效 SHA256 必须在下载前直接返回'
+  );
+  assert.ok(
+    !/if \(release\.sha256\)\s*\{/.test(moreSource),
+    '有效 SHA256 校验不能再放在可选 if 分支里'
+  );
+  assert.ok(
+    /verifyFileSha256\(result\.uri, expectedSha256/.test(moreSource),
+    '有效更新必须执行校验'
   );
 });
 
