@@ -87,6 +87,7 @@ export default function LearningScreen() {
           paddingTop: insets.top + 12,
           paddingHorizontal: 20,
           paddingBottom: 110,
+          flexGrow: 1,
         }}
         showsVerticalScrollIndicator={false}
       >
@@ -184,9 +185,11 @@ export default function LearningScreen() {
         {favorites.length === 0 ? (
           <View
             style={{
+              width: '100%',
+              alignSelf: 'stretch',
               alignItems: 'center',
               justifyContent: 'center',
-              minHeight: 190,
+              ...(history.length === 0 ? { flexGrow: 1 } : { minHeight: 190 }),
               paddingVertical: 32,
               paddingHorizontal: 22,
             }}
