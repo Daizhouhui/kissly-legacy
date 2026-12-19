@@ -52,7 +52,28 @@ export default function LearningScreen() {
     [history]
   );
 
-  const weekCount = favorites.filter((item) => Date.now() - item.savedAt < 7 * 86400000).length;
+  const todayRoute =
+    dueWords > 0
+      ? '/vocabulary'
+      : sentenceFavorites.length > 0
+        ? '/favorites?tab=sentence'
+        : lastWatched
+          ? `/player?videoId=${lastWatched.videoId}`
+          : '/vocabulary';
+  const todayLabel =
+    dueWords > 0
+      ? tr("去复习")
+      : sentenceFavorites.length > 0
+        ? tr("看句收藏")
+        : lastWatched
+          ? tr("继续看")
+          : tr("生词本");
+  const todayIcon =
+    dueWords > 0
+      ? 'albums-outline'
+      : sentenceFavorites.length > 0
+        ? 'chatbubble-ellipses-outline'
+        : 'play';
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -95,58 +116,6 @@ export default function LearningScreen() {
           </Pressable>
         </View>
 
-        <View
-          style={[
-            styles.statsCard,
-            {
-              backgroundColor: theme.colors.card,
-              borderColor: theme.colors.border,
-            },
-          ]}
-        >
-          <Pressable
-            onPress={() => router.push('/favorites' as any)}
-            accessibilityLabel={tr("查看全部收藏视频")}
-            radius={0}
-            style={styles.statsHalf}
-          >
-            <View style={styles.statsCopy}>
-              <Text style={{ color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>{tr("收藏视频")}</Text>
-              <Text style={{ color: theme.colors.text, fontSize: 26, fontWeight: '900', marginTop: 2 }}>{favorites.length}</Text>
-              <Text
-                style={{ color: theme.colors.textTertiary, fontSize: 10.5, marginTop: 2 }}
-                numberOfLines={1}
-              >
-                {tr("本周新增")}{weekCount} {tr("个")}</Text>
-            </View>
-            <View style={[styles.statsAction, { backgroundColor: theme.colors.primarySoft }]}>
-              <Ionicons name="bookmark" size={20} color={theme.colors.primary} />
-            </View>
-          </Pressable>
-          <View style={[styles.statsDivider, { backgroundColor: theme.colors.border }]} />
-          <Pressable
-            onPress={() => router.push('/history' as any)}
-            accessibilityLabel={tr("查看全部观看记录")}
-            radius={0}
-            style={styles.statsHalf}
-          >
-            <View style={styles.statsCopy}>
-              <Text style={{ color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>{tr("最近观看")}</Text>
-              <Text style={{ color: theme.colors.text, fontSize: 26, fontWeight: '900', marginTop: 2 }}>{history.length}</Text>
-              {showExplainer ? (
-                <Text
-                  style={{ color: theme.colors.textTertiary, fontSize: 10.5, marginTop: 2 }}
-                  numberOfLines={1}
-                >
-                  {tr("按打开时间排序")}</Text>
-              ) : null}
-            </View>
-            <View style={[styles.statsAction, { backgroundColor: theme.colors.primarySoft }]}>
-              <Ionicons name="play-circle" size={21} color={theme.colors.primary} />
-            </View>
-          </Pressable>
-        </View>
-
         <View style={[styles.todayCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '700' }}>{tr("今日待学")}</Text>
@@ -164,12 +133,12 @@ export default function LearningScreen() {
             </Text>
           </View>
           <Pressable
-            onPress={() => router.push((dueWords > 0 ? '/vocabulary' : lastWatched ? `/player?videoId=${lastWatched.videoId}` : '/vocabulary') as any)}
+            onPress={() => router.push(todayRoute as any)}
             style={[styles.todayAction, { backgroundColor: theme.colors.primary }]}
           >
-            <Ionicons name={dueWords > 0 ? 'albums-outline' : 'play'} size={15} color="#FFFFFF" />
+            <Ionicons name={todayIcon} size={15} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>
-              {dueWords > 0 ? tr("去复习") : lastWatched ? tr("继续看") : tr("生词本")}
+              {todayLabel}
             </Text>
           </Pressable>
         </View>
@@ -177,7 +146,7 @@ export default function LearningScreen() {
         <View style={styles.entryRow}>
           {[
             { icon: 'book-outline' as const, label: tr("生词本"), sub: tr("{count} 词", { count: vocabulary.length }), route: '/vocabulary' },
-            { icon: 'chatbubble-ellipses-outline' as const, label: tr("句收藏"), sub: tr("{count} 句", { count: sentenceFavorites.length }), route: '/vocabulary' },
+            { icon: 'chatbubble-ellipses-outline' as const, label: tr("句收藏"), sub: tr("{count} 句", { count: sentenceFavorites.length }), route: '/favorites?tab=sentence' },
             { icon: 'stats-chart-outline' as const, label: tr("学习统计"), sub: tr("近 7 天"), route: '/learning-stats' },
           ].map((entry) => (
             <Pressable
@@ -342,36 +311,6 @@ export default function LearningScreen() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center' },
-  statsCard: {
-    marginTop: 20,
-    borderRadius: RADIUS.card,
-    ...CONTINUOUS_CORNER,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    overflow: 'hidden',
-  },
-  statsHalf: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-  },
-  statsCopy: { flex: 1, minWidth: 0 },
-  statsAction: {
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statsDivider: {
-    width: StyleSheet.hairlineWidth,
-    marginVertical: 16,
-  },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -386,37 +325,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 9,
-    paddingRight: 12,
-    borderRadius: RADIUS.card,
-    ...CONTINUOUS_CORNER,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 10,
-  },
-  thumbWrap: { width: 132, aspectRatio: 16 / 9, borderRadius: RADIUS.control, ...CONTINUOUS_CORNER, overflow: 'hidden' },
-  playBadge: {
-    position: 'absolute',
-    left: 8,
-    bottom: 8,
-    width: 26,
-    height: 26,
-    borderRadius: RADIUS.pill,
-    backgroundColor: 'rgba(0,0,0,0.66)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardBody: { flex: 1, minWidth: 0 },
-  removeButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
-  historyThumb: { width: 100, aspectRatio: 16 / 9, borderRadius: RADIUS.control, ...CONTINUOUS_CORNER },
   todayCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 14,
+    marginTop: 20,
     padding: 14,
     borderRadius: RADIUS.card,
     ...CONTINUOUS_CORNER,

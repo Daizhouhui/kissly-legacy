@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -62,6 +62,7 @@ export default function FavoritesScreen() {
   useI18n();
   const theme = useAppTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
   const insets = useSafeAreaInsets();
   const showExplainer = useShowExplainerCopy();
   const favorites = useAppStore((state) => state.favorites);
@@ -69,9 +70,19 @@ export default function FavoritesScreen() {
   const removeFavoriteVideos = useAppStore((state) => state.removeFavorites);
   const removeSentenceFavorite = useAppStore((state) => state.removeSentenceFavorite);
   const removeSentenceFavorites = useAppStore((state) => state.removeSentenceFavorites);
-  const [tab, setTab] = useState<FavoriteTab>('video');
+  const [tab, setTab] = useState<FavoriteTab>(
+    params.tab === 'sentence' ? 'sentence' : 'video'
+  );
   const [manage, setManage] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (params.tab === 'sentence' || params.tab === 'video') {
+      setTab(params.tab);
+      setSelectedIds(new Set());
+      setManage(false);
+    }
+  }, [params.tab]);
 
   const favoriteVideoItems = useMemo(
     () => favorites.map(favoriteToVideoItem),
