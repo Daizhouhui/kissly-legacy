@@ -547,6 +547,12 @@ export default function MoreSettingsScreen() {
             }
           />
           <Row
+            icon="shield-checkmark-outline"
+            title={tr("应用自检")}
+            subtitle={tr("方向锁、登录探测、WebDAV 与更新源")}
+            onPress={() => router.push('/settings/self-check' as any)}
+          />
+          <Row
             icon="information-circle-outline"
             title={tr("关于")}
             value={`v${currentVersion}`}

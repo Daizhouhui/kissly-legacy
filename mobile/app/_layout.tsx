@@ -172,6 +172,7 @@ export default function RootLayout() {
               <Stack.Screen name="vocabulary" />
               <Stack.Screen name="learning-stats" />
               <Stack.Screen name="settings/about" />
+              <Stack.Screen name="settings/self-check" />
             </Stack>
             <YoutubeLoginProbe enabled={hydrated} />
           </ErrorBoundary>

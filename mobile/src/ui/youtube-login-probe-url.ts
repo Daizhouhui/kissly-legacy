@@ -1,3 +1,6 @@
+export const YOUTUBE_LOGIN_PROBE_URL =
+  'https://m.youtube.com/feed/channels?hl=zh-CN';
+
 const ALLOWED_HOSTS = [
   'youtube.com',
   'google.com',

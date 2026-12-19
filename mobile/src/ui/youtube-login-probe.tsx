@@ -5,10 +5,13 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { useAppStore } from '../core/store';
 import { normalizeYoutubeAvatarUrl } from './youtube-avatar-url';
-import { isAllowedYoutubeProbeUrl } from './youtube-login-probe-url';
+import {
+  isAllowedYoutubeProbeUrl,
+  YOUTUBE_LOGIN_PROBE_URL,
+} from './youtube-login-probe-url';
 import { shouldProbeYoutubeLogin } from './youtube-login-probe-path';
 
-const LOGIN_PROBE_URL = 'https://m.youtube.com/feed/channels?hl=zh-CN';
+const LOGIN_PROBE_URL = YOUTUBE_LOGIN_PROBE_URL;
 const LOGIN_PROBE_TTL_MS = 3 * 60 * 60 * 1000;
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
