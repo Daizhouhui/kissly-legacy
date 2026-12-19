@@ -186,13 +186,8 @@ export default function LearningScreen() {
             style={{
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: theme.colors.card,
-              borderRadius: RADIUS.card,
-              ...CONTINUOUS_CORNER,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: theme.colors.border,
-              minHeight: 210,
-              paddingVertical: 36,
+              minHeight: 190,
+              paddingVertical: 32,
               paddingHorizontal: 22,
             }}
           >

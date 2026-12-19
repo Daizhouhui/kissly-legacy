@@ -365,7 +365,7 @@ export default function VocabularyScreen() {
           </View>
         ) : null}
 
-        {!reviewing ? (
+        {!reviewing && filtered.length > 0 ? (
           <>
             <SectionTitle title={tr("生词（{count}）", { count: filtered.length })} />
             <View style={{ flexDirection: layout.columns === 2 ? 'row' : 'column', flexWrap: 'wrap', gap: 10 }}>

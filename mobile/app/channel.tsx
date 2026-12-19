@@ -542,7 +542,7 @@ export default function ChannelScreen() {
             ? `playlist:${(item as ChannelPlaylist).playlistId}`
             : (item as VideoItem).videoId
         }
-        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40, flexGrow: 1 }}
         ListHeaderComponent={header}
         renderItem={({ item }) => {
           if (tab === 'playlists') {
@@ -563,20 +563,22 @@ export default function ChannelScreen() {
         ListEmptyComponent={
           tab === 'playlists' ? (
             playlistLoading ? (
-              <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 26 }} />
+              <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 36 }} />
             ) : playlistError ? (
-              <Text style={{ color: theme.colors.danger, fontSize: 12, marginTop: 16 }}>
-                {playlistError}
-              </Text>
+              <ChannelEmpty icon="alert-circle-outline" text={playlistError} tone="danger" />
             ) : (
-              <Text style={{ color: theme.colors.textTertiary, fontSize: 12, marginTop: 16 }}>
-                {tr("这个频道暂时没有公开播放列表。")}</Text>
+              <ChannelEmpty
+                icon="albums-outline"
+                text={tr("这个频道暂时没有公开播放列表。")}
+              />
             )
           ) : loading ? (
-            <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 26 }} />
+            <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 36 }} />
           ) : !error ? (
-            <Text style={{ color: theme.colors.textTertiary, fontSize: 12, marginTop: 16 }}>
-              {tr("这个频道暂时没有可读取的视频。")}</Text>
+            <ChannelEmpty
+              icon="videocam-outline"
+              text={tr("这个频道暂时没有可读取的视频。")}
+            />
           ) : undefined
         }
         ListFooterComponent={
@@ -648,6 +650,7 @@ export default function ChannelScreen() {
                 onEndReached={loadMorePlaylist}
                 onEndReachedThreshold={0.5}
                 showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ flexGrow: 1 }}
                 renderItem={({ item }) => (
                   <VideoListCard
                     item={{ ...item, channelAvatar: avatar || item.channelAvatar }}
@@ -660,8 +663,11 @@ export default function ChannelScreen() {
                   />
                 )}
                 ListEmptyComponent={
-                  <Text style={{ color: theme.colors.textTertiary, fontSize: 12, marginTop: 20 }}>
-                    {tr("这个播放列表没有可读取的视频。")}</Text>
+                  <ChannelEmpty
+                    compact
+                    icon="videocam-outline"
+                    text={tr("这个播放列表没有可读取的视频。")}
+                  />
                 }
                 ListFooterComponent={
                   playlistVideosLoadingMore ? (
@@ -696,6 +702,64 @@ export default function ChannelScreen() {
           </View>
         </View>
       </Modal>
+    </View>
+  );
+}
+
+function ChannelEmpty({
+  icon,
+  text,
+  tone = 'muted',
+  compact = false,
+}: {
+  icon: any;
+  text: string;
+  tone?: 'muted' | 'danger';
+  compact?: boolean;
+}) {
+  const theme = useAppTheme();
+  const danger = tone === 'danger';
+  const iconSize = compact ? 58 : 68;
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexGrow: 1,
+        paddingVertical: compact ? 36 : 46,
+        paddingHorizontal: 20,
+        width: '100%',
+      }}
+    >
+      <View
+        style={{
+          width: iconSize,
+          height: iconSize,
+          borderRadius: RADIUS.pill,
+          backgroundColor: danger ? `${theme.colors.danger}14` : theme.colors.primarySoft,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: 14,
+        }}
+      >
+        <Ionicons
+          name={icon}
+          size={compact ? 24 : 28}
+          color={danger ? theme.colors.danger : theme.colors.primary}
+        />
+      </View>
+      <Text
+        style={{
+          color: danger ? theme.colors.danger : theme.colors.textSecondary,
+          fontSize: 14,
+          fontWeight: '700',
+          lineHeight: 20,
+          textAlign: 'center',
+          maxWidth: 270,
+        }}
+      >
+        {text}
+      </Text>
     </View>
   );
 }

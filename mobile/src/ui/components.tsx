@@ -438,7 +438,7 @@ export function EmptyState({
 }) {
   const theme = useAppTheme();
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 54, paddingHorizontal: 28 }}>
+    <View style={{ alignItems: 'center', justifyContent: 'center', flexGrow: 1, paddingVertical: 44, paddingHorizontal: 28 }}>
       <View
         style={{
           width: 72,
@@ -452,9 +452,9 @@ export function EmptyState({
       >
         <Ionicons name={icon} size={30} color={theme.colors.primary} />
       </View>
-      <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '700', marginBottom: 6 }}>{title}</Text>
+      <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '700', marginBottom: desc ? 8 : action ? 24 : 0 }}>{title}</Text>
       {desc ? (
-        <Text style={{ color: theme.colors.textSecondary, fontSize: 13, lineHeight: 20, textAlign: 'center', marginBottom: 18 }}>
+        <Text style={{ color: theme.colors.textSecondary, fontSize: 13, lineHeight: 20, textAlign: 'center', marginBottom: 24 }}>
           {desc}
         </Text>
       ) : null}

@@ -339,7 +339,7 @@ export default function PodcastScreen() {
         )}
         ListEmptyComponent={
           !loading ? (
-            <View style={{ alignItems: 'center', paddingTop: 54, paddingHorizontal: 28 }}>
+            <View style={{ alignItems: 'center', justifyContent: 'center', flexGrow: 1, paddingVertical: 36, paddingHorizontal: 28, minHeight: 280, width: '100%' }}>
               <View
                 style={{
                   width: 76,
@@ -357,7 +357,7 @@ export default function PodcastScreen() {
                 {episodes.length ? tr("该频道暂无节目") : tr("暂时没有长节目")}
               </Text>
               {showExplainer ? (
-                <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, lineHeight: 19, marginTop: 7, textAlign: 'center' }}>
+                <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, lineHeight: 19, marginTop: 8, textAlign: 'center', maxWidth: 310 }}>
                   {episodes.length
                     ? tr("切换到其他频道，或查看全部节目。")
                     : tr("订阅更多访谈、播客或课程频道，12 分钟以上的内容会自动出现在这里。")}
@@ -368,7 +368,7 @@ export default function PodcastScreen() {
                   tone="onColor"
                   onPress={() => router.push('/add-subscription' as any)}
                   style={{
-                    marginTop: 18,
+                    marginTop: 24,
                     height: 42,
                     paddingHorizontal: 18,
                     borderRadius: RADIUS.control,

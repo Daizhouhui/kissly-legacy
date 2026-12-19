@@ -1289,6 +1289,7 @@ export default function SubscriptionsScreen() {
           paddingHorizontal: 16,
           paddingBottom: manageMode ? 110 : 36,
           flexGrow: 1,
+          justifyContent: listReady && filteredSubscriptions.length === 0 ? 'center' : 'flex-start',
         }}
         renderItem={renderSubscription}
           ListEmptyComponent={
