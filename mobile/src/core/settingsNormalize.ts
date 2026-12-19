@@ -39,13 +39,13 @@ function languageOf(value: unknown, fallback: string): string {
 }
 
 /** 兼容旧的 bottom/top 存档，并归一化到 0（顶部）~ 1（底部）的连续位置。 */
-export function normalizeSubtitlePosition(value: unknown): number {
+export function normalizeLandscapePosition(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return Math.min(1, Math.max(0, value));
   }
   if (value === 'top') return 0;
   if (value === 'bottom') return 1;
-  return DEFAULT_SETTINGS.subtitle.position;
+  return DEFAULT_SETTINGS.subtitle.landscapePosition;
 }
 
 /**
@@ -74,6 +74,13 @@ export function normalizeSettings(settings: Settings): Settings {
     openaiProfiles.find((profile) => profile.id === openaiProfileId) ??
     openaiProfiles[0];
   const subtitle = settings.subtitle;
+  const legacyPosition = (
+    subtitle as (typeof subtitle & { position?: unknown }) | undefined
+  )?.position;
+  const subtitleBase = { ...subtitle };
+  delete (subtitleBase as typeof subtitle & { position?: unknown }).position;
+  const rawLandscapePosition =
+    legacyPosition !== undefined ? legacyPosition : subtitle?.landscapePosition;
   return {
     ...settings,
     sourceLang: languageOf(settings.sourceLang, DEFAULT_SETTINGS.sourceLang),
@@ -195,7 +202,7 @@ export function normalizeSettings(settings: Settings): Settings {
     openrouterModel:
       settings.openrouterModel || DEFAULT_SETTINGS.openrouterModel,
     subtitle: {
-      ...subtitle,
+      ...subtitleBase,
       fontSize: numberInRange(
         subtitle?.fontSize,
         16,
@@ -222,7 +229,7 @@ export function normalizeSettings(settings: Settings): Settings {
         ['bilingual', 'original', 'translation'] as const,
         DEFAULT_SETTINGS.subtitle.mode
       ),
-      position: normalizeSubtitlePosition(subtitle?.position),
+      landscapePosition: normalizeLandscapePosition(rawLandscapePosition),
       backgroundOpacity: numberInRange(
         subtitle?.backgroundOpacity,
         0,

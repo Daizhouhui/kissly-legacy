@@ -62,7 +62,7 @@ const dirty = {
     listeningFontSize: 999,
     landscapeFontSize: 1,
     mode: 'broken',
-    position: 'broken',
+    landscapePosition: 'broken',
     backgroundOpacity: 2,
     scrollMode: 'broken',
     sentenceMode: 'broken',
@@ -100,7 +100,8 @@ assert.equal(fixed.subtitle.fontSize, 28);
 assert.equal(fixed.subtitle.listeningFontSize, 28);
 assert.equal(fixed.subtitle.landscapeFontSize, 14);
 assert.equal(fixed.subtitle.mode, DEFAULT_SETTINGS.subtitle.mode);
-assert.equal(fixed.subtitle.position, DEFAULT_SETTINGS.subtitle.position);
+assert.equal(fixed.subtitle.landscapePosition, DEFAULT_SETTINGS.subtitle.landscapePosition);
+assert.equal('position' in fixed.subtitle, false);
 assert.equal(fixed.subtitle.backgroundOpacity, 1);
 assert.equal(fixed.subtitle.scrollMode, DEFAULT_SETTINGS.subtitle.scrollMode);
 assert.equal(fixed.subtitle.sentenceMode, DEFAULT_SETTINGS.subtitle.sentenceMode);
@@ -120,15 +121,35 @@ assert.equal(
 assert.equal(fixed.subtitle.repeatCount, 1);
 assert.equal(fixed.subtitle.repeatInterval, 10);
 
-const withPosition = (position) =>
+const withLandscapePosition = (landscapePosition) =>
   normalizeSettings({
     ...DEFAULT_SETTINGS,
-    subtitle: { ...DEFAULT_SETTINGS.subtitle, position },
-  }).subtitle.position;
-assert.equal(withPosition('top'), 0);
-assert.equal(withPosition('bottom'), 1);
-assert.equal(withPosition(0.37), 0.37);
-assert.equal(withPosition(9), 1);
-assert.equal(withPosition(-1), 0);
+    subtitle: { ...DEFAULT_SETTINGS.subtitle, landscapePosition },
+  }).subtitle.landscapePosition;
+assert.equal(withLandscapePosition(0), 0);
+assert.equal(withLandscapePosition(1), 1);
+assert.equal(withLandscapePosition(0.37), 0.37);
+assert.equal(withLandscapePosition(9), 1);
+assert.equal(withLandscapePosition(-1), 0);
+assert.equal(withLandscapePosition('top'), 0);
+assert.equal(withLandscapePosition('bottom'), 1);
 
-console.log('settings-normalize: 36 assertions passed');
+// 旧版 subtitle.position（连续值或 top/bottom）迁移到 landscapePosition。
+const legacySubtitle = { ...DEFAULT_SETTINGS.subtitle, position: 0.42 };
+delete legacySubtitle.landscapePosition;
+const migrated = normalizeSettings({
+  ...DEFAULT_SETTINGS,
+  subtitle: legacySubtitle,
+}).subtitle;
+assert.equal(migrated.landscapePosition, 0.42);
+assert.equal('position' in migrated, false);
+// deepMerge(DEFAULT_SETTINGS, saved) 会先注入新的默认 landscapePosition，
+// 旧存档里的 position 仍必须优先作为迁移来源。
+const legacyAfterDefaultMerge = normalizeSettings({
+  ...DEFAULT_SETTINGS,
+  subtitle: { ...DEFAULT_SETTINGS.subtitle, position: 'top' },
+}).subtitle;
+assert.equal(legacyAfterDefaultMerge.landscapePosition, 0);
+assert.equal('position' in legacyAfterDefaultMerge, false);
+
+console.log('settings-normalize: 43 assertions passed');

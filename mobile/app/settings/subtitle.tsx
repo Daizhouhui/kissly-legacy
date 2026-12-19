@@ -12,11 +12,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppStore } from '../../src/core/store';
-import { normalizeSubtitlePosition } from '../../src/core/settingsNormalize';
+import { DEFAULT_SETTINGS } from '../../src/core/defaults';
+import { normalizeLandscapePosition } from '../../src/core/settingsNormalize';
 import { SubtitleFont, SubtitleMode } from '../../src/core/types';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle, SettingSwitch } from '../../src/ui/components';
+import { SubtitlePositionSlider } from '../../src/ui/SubtitlePositionSlider';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import {
   ORIGINAL_FONT_OPTIONS,
@@ -56,6 +58,9 @@ export default function SubtitleSettingsScreen() {
   const subtitles = useAppStore((state) => state.settings.subtitle);
   const patchSettings = useAppStore((state) => state.patchSettings);
   const showExplainer = useShowExplainerCopy();
+  const landscapePosition = normalizeLandscapePosition(
+    subtitles.landscapePosition
+  );
   const [previewMode, setPreviewMode] = useState<PreviewMode>('portrait');
   const [fullPreview, setFullPreview] = useState(false);
   const insets = useSafeAreaInsets();
@@ -194,10 +199,13 @@ export default function SubtitleSettingsScreen() {
           <View
             style={{
               flex: 1,
-              justifyContent: normalizeSubtitlePosition(subtitles.position) < 0.5 ? 'flex-start' : 'flex-end',
+              justifyContent: 'flex-end',
               paddingTop: previewMode === 'landscape' ? 10 : 4,
             }}
           >
+            {previewMode === 'landscape' ? (
+              <View style={{ flex: landscapePosition }} />
+            ) : null}
             <SubtitleSample
               mode={subtitles.mode}
               source={SAMPLE_SOURCE}
@@ -219,6 +227,9 @@ export default function SubtitleSettingsScreen() {
               borderRadius={previewMode === 'landscape' ? RADIUS.control : 0}
               maxWidth={previewMode === 'landscape' ? '88%' : '100%'}
             />
+            {previewMode === 'landscape' ? (
+              <View style={{ flex: 1 - landscapePosition }} />
+            ) : null}
           </View>
         </LinearGradient>
 
@@ -398,15 +409,76 @@ export default function SubtitleSettingsScreen() {
           </View>
         </Card>
 
-        <SectionTitle title={tr("位置与背景")} />
-        <Card style={{ paddingVertical: 4 }}>
-          <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 12 }}>
-            {([1, 0] as const).map((position) => {
-              const active = Math.abs(normalizeSubtitlePosition(subtitles.position) - position) < 0.02;
+        <SectionTitle title={tr("字幕位置")} />
+        <Card style={{ paddingVertical: 14, paddingHorizontal: 12 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text
+                style={{
+                  color: theme.colors.text,
+                  fontSize: 13,
+                  fontWeight: '600',
+                }}
+              >
+                {tr("横屏字幕位置")}
+              </Text>
+              <Text
+                style={[
+                  styles.fieldHint,
+                  { color: theme.colors.textTertiary, marginTop: 3 },
+                ]}
+              >
+                {tr("仅影响横屏 / 全屏播放时的字幕垂直位置")}
+              </Text>
+            </View>
+            <AppPressable
+              tone="surface"
+              onPress={() =>
+                setSubtitle({
+                  landscapePosition:
+                    DEFAULT_SETTINGS.subtitle.landscapePosition,
+                })
+              }
+              style={{
+                paddingHorizontal: 10,
+                height: 28,
+                borderRadius: RADIUS.control,
+                backgroundColor: theme.colors.surfaceAlt,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text
+                style={{
+                  color: theme.colors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: '600',
+                }}
+              >
+                {tr("恢复默认")}
+              </Text>
+            </AppPressable>
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <SubtitlePositionSlider
+              value={landscapePosition}
+              onChange={(value) => setSubtitle({ landscapePosition: value })}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            {([0, 1] as const).map((position) => {
+              const active = Math.abs(landscapePosition - position) < 0.02;
               return (
                 <Pressable
                   key={position}
-                  onPress={() => setSubtitle({ position })}
+                  onPress={() => setSubtitle({ landscapePosition: position })}
                   style={{
                     flex: 1,
                     height: 40,
@@ -429,45 +501,41 @@ export default function SubtitleSettingsScreen() {
               );
             })}
           </View>
-          <View
-            style={{
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: theme.colors.border,
-              paddingVertical: 14,
-            }}
-          >
-            <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '600', marginBottom: 9 }}>
-              {tr("背景不透明度")}</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[0, 0.3, 0.55, 0.8].map((opacity) => {
-                const active = Math.abs(subtitles.backgroundOpacity - opacity) < 0.01;
-                return (
-                  <Pressable
-                    key={opacity}
-                    tone={active ? 'onColor' : 'surface'}
-                    onPress={() => setSubtitle({ backgroundOpacity: opacity })}
+        </Card>
+
+        <SectionTitle title={tr("字幕背景")} />
+        <Card style={{ paddingVertical: 14, paddingHorizontal: 12 }}>
+          <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '600', marginBottom: 9 }}>
+            {tr("背景不透明度")}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {[0, 0.3, 0.55, 0.8].map((opacity) => {
+              const active = Math.abs(subtitles.backgroundOpacity - opacity) < 0.01;
+              return (
+                <Pressable
+                  key={opacity}
+                  tone={active ? 'onColor' : 'surface'}
+                  onPress={() => setSubtitle({ backgroundOpacity: opacity })}
+                  style={{
+                    flex: 1,
+                    height: 34,
+                    borderRadius: RADIUS.control,
+                    backgroundColor: active ? theme.colors.primary : theme.colors.surfaceAlt,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text
                     style={{
-                      flex: 1,
-                      height: 34,
-                      borderRadius: RADIUS.control,
-                      backgroundColor: active ? theme.colors.primary : theme.colors.surfaceAlt,
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      color: active ? '#fff' : theme.colors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: active ? '700' : '500',
                     }}
                   >
-                    <Text
-                      style={{
-                        color: active ? '#fff' : theme.colors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: active ? '700' : '500',
-                      }}
-                    >
-                      {opacity === 0 ? tr("无") : `${Math.round(opacity * 100)}%`}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                    {opacity === 0 ? tr("无") : `${Math.round(opacity * 100)}%`}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </Card>
 
@@ -518,12 +586,8 @@ export default function SubtitleSettingsScreen() {
           >
             <Ionicons name="close" size={22} color="#FFFFFF" />
           </AppPressable>
-          <View
-            style={{
-              flex: 1,
-              justifyContent: normalizeSubtitlePosition(subtitles.position) < 0.5 ? 'flex-start' : 'flex-end',
-            }}
-          >
+          <View style={{ flex: 1 }}>
+            <View style={{ flex: landscapePosition }} />
             <SubtitleSample
               mode={subtitles.mode}
               source={SAMPLE_SOURCE}
@@ -539,6 +603,7 @@ export default function SubtitleSettingsScreen() {
               borderRadius={RADIUS.control}
               maxWidth="88%"
             />
+            <View style={{ flex: 1 - landscapePosition }} />
           </View>
           {showExplainer ? (
             <Text style={styles.fullScreenHint}>{tr("1:1 真实横屏字号 · 关闭后恢复竖屏")}</Text>

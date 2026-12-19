@@ -28,7 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/store';
-import { normalizeSubtitlePosition } from '@/src/core/settingsNormalize';
+import { normalizeLandscapePosition } from '@/src/core/settingsNormalize';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
 import { resolveSpeechOptions } from '@/src/core/speechOptions';
@@ -556,7 +556,9 @@ export default function PlayerScreen() {
   const scrollMode = settings.subtitle.scrollMode;
   const showOnVideo = settings.subtitle.showOnVideo ?? true;
   const transcriptVisible = settings.subtitle.transcript ?? true;
-  const subtitlePosition = normalizeSubtitlePosition(settings.subtitle.position);
+  const subtitlePosition = normalizeLandscapePosition(
+    settings.subtitle.landscapePosition
+  );
   const landSubMinTop = Math.max(4, insets.top + 4);
   const landSubBottomMargin = Math.max(4, insets.bottom + 4);
   const landSubMaxTop = Math.max(
@@ -4003,7 +4005,7 @@ export default function PlayerScreen() {
           onCommit={(next) => {
             landSubTranslateY.setValue(next * landSubRangeRef.current);
             patchSettings({
-              subtitle: { ...settings.subtitle, position: next },
+              subtitle: { ...settings.subtitle, landscapePosition: next },
             });
           }}
           onClose={() => setLandSubAdjustOpen(false)}
