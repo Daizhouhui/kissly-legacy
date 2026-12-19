@@ -3485,15 +3485,18 @@ export default function PlayerScreen() {
 
   const transport = (
     <View style={styles.transport}>
-      <Pressable
-        onPress={openRateSheet}
-        hitSlop={8}
-        style={styles.speedButton}
-        accessibilityLabel={tr("播放速度 {rate}", { rate: rateLabel })}
-      >
-        <SpeedIcon color={theme.colors.text} size={27} />
+      <View style={styles.speedButtonWrap}>
+        <Pressable
+          onPress={openRateSheet}
+          hitSlop={8}
+          style={styles.speedButton}
+          accessibilityLabel={tr("播放速度 {rate}", { rate: rateLabel })}
+        >
+          <SpeedIcon color={theme.colors.text} size={27} />
+        </Pressable>
         {!defaultRate ? (
           <View
+            pointerEvents="none"
             style={[
               styles.speedBadge,
               { backgroundColor: theme.colors.primary },
@@ -3502,7 +3505,7 @@ export default function PlayerScreen() {
             <Text style={styles.speedBadgeText}>{rateLabel}</Text>
           </View>
         ) : null}
-      </Pressable>
+      </View>
       <RipplePressable
         onPress={() => (blindMode ? jumpPrecisionCue(-1) : jumpCue(-1))}
         hitSlop={10}
