@@ -25,12 +25,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Reanimated, {
-  Easing as ReanimatedEasing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/store';
@@ -364,6 +358,7 @@ export default function PlayerScreen() {
     | 'export'
     | 'sleep'
     | 'record'
+    | 'position'
     | 'settingsMore'
   >('main');
   const [sheetParent, setSheetParent] = useState<'main' | 'listening'>('main');
@@ -780,27 +775,6 @@ export default function PlayerScreen() {
 
   const activeCue = activeIndex >= 0 ? cues[activeIndex] : null;
 
-  // F-18：当前字幕句切换时做一次轻量淡入 + 上移（worklet 在 UI 线程运行）。
-  const subEnterOpacity = useSharedValue(1);
-  const subEnterShift = useSharedValue(0);
-  const activeCueStart = activeCue?.start ?? -1;
-  useEffect(() => {
-    if (activeCueStart < 0) return;
-    subEnterOpacity.value = 0;
-    subEnterShift.value = 6;
-    subEnterOpacity.value = withTiming(1, {
-      duration: 180,
-      easing: ReanimatedEasing.out(ReanimatedEasing.quad),
-    });
-    subEnterShift.value = withTiming(0, {
-      duration: 180,
-      easing: ReanimatedEasing.out(ReanimatedEasing.quad),
-    });
-  }, [activeCueStart, subEnterOpacity, subEnterShift]);
-  const subtitleEnterStyle = useAnimatedStyle(() => ({
-    opacity: subEnterOpacity.value,
-    transform: [{ translateY: subEnterShift.value }],
-  }));
   const precisionCue =
     (precisionCueIndex >= 0 ? cues[precisionCueIndex] : null) ?? activeCue;
   const precisionTargetIndex =
@@ -961,7 +935,8 @@ export default function PlayerScreen() {
       | 'search'
       | 'export'
       | 'sleep'
-      | 'record',
+      | 'record'
+      | 'position',
     parent: 'main' | 'listening'
   ) => {
     sheetPanelDirectionRef.current = 1;
@@ -3858,20 +3833,12 @@ export default function PlayerScreen() {
           style={[
             styles.landSubWrap,
             subtitlePosition === 'top'
-              ? {
-                  top: controlsVisible
-                    ? Math.max(56, insets.top + 44)
-                    : Math.max(18, insets.top + 12),
-                }
-              : {
-                  bottom: controlsVisible
-                    ? Math.max(28, insets.bottom + 18)
-                    : Math.max(20, insets.bottom + 12),
-                },
+              ? { top: Math.max(56, insets.top + 44) }
+              : { bottom: Math.max(24, insets.bottom + 14) },
           ]}
           pointerEvents="none"
         >
-          <Reanimated.View
+          <View
             style={[
               styles.landSubBox,
               {
@@ -3880,7 +3847,6 @@ export default function PlayerScreen() {
                     ? `rgba(16,13,24,${subtitleBackground})`
                     : 'transparent',
               },
-              subtitleEnterStyle,
             ]}
           >
             {showOriginal ? (
@@ -3888,6 +3854,7 @@ export default function PlayerScreen() {
                 style={[
                   styles.landSubOriginal,
                   {
+                    color: '#FFFFFF',
                     fontSize: landscapeOriginalStyle.fontSize,
                     fontFamily: originalFont,
                     fontWeight: landscapeOriginalStyle.fontWeight,
@@ -3905,6 +3872,7 @@ export default function PlayerScreen() {
                 style={[
                   styles.landSubTranslation,
                   {
+                    color: '#FFFFFF',
                     fontSize: landscapeTranslationStyle.fontSize,
                     fontFamily: translationFont,
                     fontWeight: landscapeTranslationStyle.fontWeight,
@@ -3950,7 +3918,7 @@ export default function PlayerScreen() {
                 ) : null}
               </View>
             ) : null}
-          </Reanimated.View>
+          </View>
         </View>
       ) : null}
 
@@ -4720,6 +4688,7 @@ export default function PlayerScreen() {
       export: tr("导出字幕"),
       sleep: tr("定时关闭"),
       record: tr("跟读录音"),
+      position: tr("横屏字幕位置"),
       settingsMore: tr("字幕与手势"),
     };
     const listeningSheet =
@@ -4739,6 +4708,7 @@ export default function PlayerScreen() {
       sheetPanel === 'export' ||
       sheetPanel === 'sleep' ||
       sheetPanel === 'record' ||
+      sheetPanel === 'position' ||
       sheetPanel === 'settingsMore';
     return (
       <View
@@ -5112,6 +5082,12 @@ export default function PlayerScreen() {
                     subtitle={tr("仅横屏全屏字幕")}
                     value={`${landscapeFontSize}px`}
                     onPress={() => openSheetPanel('fontSize', 'main')}
+                  />
+                  <SheetRow
+                    icon="swap-vertical-outline"
+                    title={tr("横屏字幕位置")}
+                    value={subtitlePosition === 'top' ? tr("顶部") : tr("底部")}
+                    onPress={() => openSheetPanel('position', 'main')}
                   />
                 </View>
 
@@ -5603,6 +5579,49 @@ export default function PlayerScreen() {
                     {exporting ? tr("正在导出…") : tr("导出并分享")}
                   </Text>
                 </Pressable>
+              </View>
+            ) : null}
+
+            {sheetPanel === 'position' ? (
+              <View>
+                <Text style={[styles.panelHint, { color: theme.colors.textSecondary, marginBottom: 10 }]}>
+                  {tr("仅横屏全屏字幕")}
+                </Text>
+                <View style={styles.optionList}>
+                  {([
+                    { id: 'bottom' as const, title: tr("底部") },
+                    { id: 'top' as const, title: tr("顶部") },
+                  ]).map((option) => {
+                    const active = subtitlePosition === option.id;
+                    return (
+                      <Pressable
+                        key={option.id}
+                        onPress={() =>
+                          patchSettings({
+                            subtitle: { ...settings.subtitle, position: option.id },
+                          })
+                        }
+                        style={[
+                          styles.optionCard,
+                          {
+                            backgroundColor: active
+                              ? theme.colors.primarySoft
+                              : theme.colors.surfaceAlt,
+                          },
+                        ]}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.optionTitle, { color: theme.colors.text }]}>
+                            {option.title}
+                          </Text>
+                        </View>
+                        {active ? (
+                          <SheetCheck size={22} color={theme.colors.primary} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
             ) : null}
 

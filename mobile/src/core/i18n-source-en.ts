@@ -569,6 +569,7 @@ export const SOURCE_EN: Record<string, string> = {
   "位置与背景": "Position & background",
   "底部": "Bottom",
   "顶部": "Top",
+  "横屏字幕位置": "Landscape subtitle position",
   "背景不透明度": "Background opacity",
   "无": "None",
   "显示内容": "Visible content",
