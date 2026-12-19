@@ -186,6 +186,21 @@ import {
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
 import { useSheetPanelTransition } from '@/src/ui/useSheetPanelTransition';
+import {
+  AnyWebView,
+  CONTROLS_HIDE_DELAY_MS,
+  PLAYER_GUTTER,
+  PLAYER_VIDEO_RADIUS,
+  Pressable,
+  SEEK_CONFIRM_TIMEOUT_MS,
+  SEEK_GRAB_RADIUS,
+  TRANSCRIPT_CONTENT_PADDING_TOP,
+  WATCH_ALLOWED_HOSTS,
+  WATCH_ORIGIN_WHITELIST,
+  WATCH_UA,
+  allowedWatchHost,
+  radiusStyle,
+} from '@/src/ui/playerRuntime';
 import { usePopoverTransition } from '@/src/ui/use-popover-transition';
 import { SHEET_TRANSITIONS, useSheetTransition, useSwitchKnob } from '@/src/ui/motion';
 import { PopIcon } from '@/src/ui/PopIcon';
@@ -200,59 +215,6 @@ import { useI18n } from '../src/ui/use-i18n';
 
 
 
-const PlayerPressable = forwardRef<any, AppPressableProps>((props, ref) => (
-  <AppPressable {...props} pressableRef={ref} tone={props.tone ?? 'surface'} />
-));
-PlayerPressable.displayName = 'PlayerPressable';
-const Pressable = PlayerPressable;
-
-
-const radiusStyle = (radius: number) => ({
-  borderRadius: radius,
-  ...CONTINUOUS_CORNER,
-});
-
-// Portrait player gutter: keeps the back arrow, video, timestamps,
-// transcript text and progress bar on one left edge.
-const PLAYER_GUTTER = 20;
-// The player surface sits inside its own dark stage; 16 keeps the video
-// visibly rounded without making the picture feel like a small card.
-const PLAYER_VIDEO_RADIUS = 14;
-const TRANSCRIPT_CONTENT_PADDING_TOP = 0;
-const CONTROLS_HIDE_DELAY_MS = 3000;
-const SEEK_GRAB_RADIUS = 22;
-const SEEK_CONFIRM_TIMEOUT_MS = 900;
-
-
-const AnyWebView: any = WebView;
-
-const WATCH_UA =
-  Platform.OS === 'ios'
-    ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
-    : 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
-
-// 观看页 WebView 只允许停留在 YouTube 播放/登录相关域名，避免被广告或跳转带离。
-const WATCH_ALLOWED_HOSTS = [
-  'www.youtube.com',
-  'youtube.com',
-  'm.youtube.com',
-  'consent.youtube.com',
-  'accounts.youtube.com',
-  'accounts.google.com',
-  'www.google.com',
-  'google.com',
-  'consent.google.com',
-];
-const WATCH_ALLOWED_HOST_SET: ReadonlySet<string> = new Set(WATCH_ALLOWED_HOSTS);
-const WATCH_ORIGIN_WHITELIST = WATCH_ALLOWED_HOSTS.map((host) => `https://${host}`);
-
-// 取白名单内的 https 主机名（小写、去端口）；非 https、非法地址或不在白名单返回空串。
-function allowedWatchHost(url: string): string {
-  const match = /^https:\/\/([^/?#]+)/i.exec(String(url || ''));
-  if (!match) return '';
-  const host = match[1].toLowerCase().replace(/:\d+$/, '');
-  return WATCH_ALLOWED_HOST_SET.has(host) ? host : '';
-}
 
 
 

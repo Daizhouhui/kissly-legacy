@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(
-  new URL('../app/player.tsx', import.meta.url),
-  'utf8'
-);
+const source =
+  readFileSync(new URL('../src/ui/playerRuntime.tsx', import.meta.url), 'utf8') +
+  '\n' +
+  readFileSync(new URL('../app/player.tsx', import.meta.url), 'utf8');
 
 let count = 0;
 function check(name, fn) {
@@ -24,6 +24,7 @@ function loadWhitelist() {
   // 仅剥离两处 TS 类型标注，其余逻辑原样执行。
   const js = source
     .slice(start, fnEnd + 3)
+    .replace(/^export /gm, '')
     .replace(': ReadonlySet<string> =', ' =')
     .replace('function allowedWatchHost(url: string): string {', 'function allowedWatchHost(url) {');
   const code = js + '\n({ WATCH_ALLOWED_HOSTS, WATCH_ALLOWED_HOST_SET, WATCH_ORIGIN_WHITELIST, allowedWatchHost });';
