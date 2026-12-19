@@ -56,6 +56,8 @@ export type SubtitleFont = 'default' | 'rounded' | 'serif' | 'geometric' | 'kai'
 
 export type SubtitleWeight = 'regular' | 'normal' | 'medium' | 'bold' | 'heavy';
 
+export type SubtitleColorId = 'auto' | 'white' | 'yellow' | 'mint' | 'cyan' | 'pink';
+
 export type ListeningOriginalMode = 'after' | 'always' | 'tap';
 
 export type ListeningTranslationMode = 'always' | 'together' | 'tap';
@@ -79,6 +81,10 @@ export type SubtitlePrefs = {
   translationFont: SubtitleFont;
   originalWeight: SubtitleWeight;
   translationWeight: SubtitleWeight;
+  /** 原文字幕颜色；auto 沿用主题 / 高亮规则。 */
+  originalColor: SubtitleColorId;
+  /** 译文字幕颜色；auto 沿用主题规则。 */
+  translationColor: SubtitleColorId;
   /** Blind-listening mode advances to the next sentence automatically. */
   autoNext: boolean;
   /** Listening mode hides the video and uses the whole screen for subtitles. */
@@ -93,6 +99,27 @@ export type SubtitlePrefs = {
   listeningOriginalMode: ListeningOriginalMode;
   /** When the translation appears during precision listening. */
   listeningTranslationMode: ListeningTranslationMode;
+};
+
+export type SubtitleStylePatch = Pick<
+  SubtitlePrefs,
+  | 'fontSize'
+  | 'landscapeFontSize'
+  | 'mode'
+  | 'backgroundOpacity'
+  | 'originalFont'
+  | 'translationFont'
+  | 'originalWeight'
+  | 'translationWeight'
+  | 'landscapePosition'
+  | 'originalColor'
+  | 'translationColor'
+>;
+
+export type SubtitleCustomTemplate = {
+  id: string;
+  name: string;
+  patch: SubtitleStylePatch;
 };
 
 export type WebDavConfig = {
@@ -153,6 +180,8 @@ export type Settings = {
   /** HH:MM 24 小时制。 */
   dailyReminderTime: string;
   subtitle: SubtitlePrefs;
+  /** 用户保存的字幕样式模板（本地样式，不随 WebDAV 设置同步）。 */
+  customSubtitleTemplates: SubtitleCustomTemplate[];
   webdav: WebDavConfig;
   deepseekModel: string;
   /** DeepSeek 思考模式；默认关闭，避免字幕翻译先写思维链导致变慢、变贵。 */

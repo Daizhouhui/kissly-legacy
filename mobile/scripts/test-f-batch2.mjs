@@ -114,7 +114,7 @@ check('F-11: 手势开关透传、运行期切换与横屏手势层', () => {
   assert.match(playerSrc, /<PlayerGestureLayer[\s\S]{0,700}onSeek=\{handleGestureSeek\}/);
 });
 
-check('F-18: 横屏字幕无切换动画、连续位置可调且纯白', () => {
+check('F-18: 横屏字幕无切换动画、连续位置可调，颜色可自定义且默认纯白', () => {
   assert.doesNotMatch(playerSrc, /subtitleEnterStyle/);
   assert.doesNotMatch(playerSrc, /subEnterOpacity/);
   assert.doesNotMatch(playerSrc, /<Reanimated\.View/);
@@ -125,8 +125,10 @@ check('F-18: 横屏字幕无切换动画、连续位置可调且纯白', () => {
   assert.match(playerSrc, /setLandSubAdjustOpen\(true\)/);
   assert.match(playerSrc, /<LandscapeSubtitlePositionControl/);
   assert.match(playerSrc, /onChange=\{\(next\) => \{[\s\S]{0,160}landSubTranslateY\.setValue/);
-  assert.match(playerSrc, /styles\.landSubOriginal,[\s\S]{0,120}color: '#FFFFFF'/);
-  assert.match(playerSrc, /styles\.landSubTranslation,[\s\S]{0,120}color: '#FFFFFF'/);
+  assert.match(playerSrc, /overlayOriginalColor = subtitleOriginalColor \?\? '#FFFFFF'/);
+  assert.match(playerSrc, /overlayTranslationColor = subtitleTranslationColor \?\? '#FFFFFF'/);
+  assert.match(playerSrc, /styles\.landSubOriginal,[\s\S]{0,120}color: overlayOriginalColor/);
+  assert.match(playerSrc, /styles\.landSubTranslation,[\s\S]{0,120}color: overlayTranslationColor/);
 });
 
 check('F-23: 响应式布局纯函数', () => {

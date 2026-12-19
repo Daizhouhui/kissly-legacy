@@ -32,6 +32,7 @@ function OriginalTokens({
   rateRef,
   lastTimeReportAtRef,
   current,
+  subtitleOriginalColor,
 }: Record<string, any>) {
   const tokens = useMemo(() => cueWordTokens(cue), [cue]);
   const karaokeEnabled =
@@ -54,8 +55,12 @@ function OriginalTokens({
     return tokenKaraokeState(tokens, liveTime, false);
   }, [karaokeEnabled, cue.start, cue.end, tokens, liveTime]);
   const hasTimed = states.length > 0;
+  const explicitOriginalColor = subtitleOriginalColor as string | undefined;
+  const highlightColor = explicitOriginalColor ?? theme.colors.primary;
   const activeUntimedColor =
-    active && !hasTimed ? theme.colors.primary : theme.colors.text;
+    explicitOriginalColor ??
+    (active && !hasTimed ? theme.colors.primary : theme.colors.text);
+  const inactiveColor = explicitOriginalColor ?? theme.colors.text;
   const baseTextStyle = {
     fontSize: transcriptOriginalStyle.fontSize,
     lineHeight: transcriptOriginalStyle.lineHeight,
@@ -84,7 +89,7 @@ function OriginalTokens({
           return (
             <Text
               key={`cue-token-${index}`}
-              style={[baseTextStyle, { color: hasTimed ? theme.colors.text : activeUntimedColor }]}
+              style={[baseTextStyle, { color: hasTimed ? inactiveColor : activeUntimedColor }]}
             >
               {token.text}
             </Text>
@@ -108,12 +113,12 @@ function OriginalTokens({
               {
                 color: hasTimed
                   ? state === 'past' || state === 'current'
-                    ? theme.colors.primary
-                    : theme.colors.text
+                    ? highlightColor
+                    : inactiveColor
                   : activeUntimedColor,
               },
               state === 'current' && {
-                color: theme.colors.primary,
+                color: highlightColor,
                 backgroundColor: theme.colors.primarySoft,
                 borderRadius: 5,
                 paddingHorizontal: 3,
@@ -157,6 +162,8 @@ export function TranscriptList(props: TranscriptListProps) {
     originalFont,
     handleWordLongPress,
     vocabularyWordSet,
+    subtitleOriginalColor,
+    subtitleTranslationColor,
     toggleCueFavorite,
     theme,
     translationPlaceholder,
@@ -298,6 +305,7 @@ export function TranscriptList(props: TranscriptListProps) {
                 transcriptOriginalStyle={transcriptOriginalStyle}
                 cueSourceLinesRef={cueSourceLinesRef}
                 vocabularyWordSet={vocabularyWordSet}
+                subtitleOriginalColor={subtitleOriginalColor}
                 handleWordLongPress={handleWordLongPress}
                 playing={playing}
                 progressRef={progressRef}
@@ -320,17 +328,18 @@ export function TranscriptList(props: TranscriptListProps) {
                     style={[
                       styles.cueTranslation,
                       {
-                        color: theme.colors.textSecondary,
+                        color: subtitleTranslationColor ?? theme.colors.textSecondary,
                         fontSize: translationFontSize,
                         lineHeight: transcriptTranslationStyle.lineHeight,
                         fontFamily: translationFont,
                         fontWeight: transcriptTranslationStyle.fontWeight,
                       },
-                      active && {
-                        color: showOriginal
-                          ? theme.colors.text
-                          : theme.colors.primary,
-                      },
+                      active &&
+                        !subtitleTranslationColor && {
+                          color: showOriginal
+                            ? theme.colors.text
+                            : theme.colors.primary,
+                        },
                     ]}
                   >
                     {cue.translation}
@@ -365,7 +374,7 @@ export function TranscriptList(props: TranscriptListProps) {
         // Keep the viewable range out of extraData: it is derived from this
         // list itself, so feeding it back made VirtualizedList reset its
         // viewability cache on every callback and loop during font changes.
-        extraData={`${activeIndex}|${playing}|${fontSize}|${subtitleMode}|${settings.subtitle.originalWeight}|${settings.subtitle.translationWeight}|${settings.targetLang}`}
+        extraData={`${activeIndex}|${playing}|${fontSize}|${subtitleMode}|${settings.subtitle.originalWeight}|${settings.subtitle.translationWeight}|${settings.subtitle.originalColor}|${settings.subtitle.translationColor}|${settings.targetLang}`}
         getItemLayout={getTranscriptItemLayout}
         initialNumToRender={12}
         maxToRenderPerBatch={10}

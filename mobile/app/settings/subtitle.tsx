@@ -15,11 +15,22 @@ import { useAppStore } from '../../src/core/store';
 import { DEFAULT_SETTINGS } from '../../src/core/defaults';
 import { normalizeLandscapePosition } from '../../src/core/settingsNormalize';
 import {
+  explicitSubtitleColor,
+  MAX_CUSTOM_SUBTITLE_TEMPLATES,
   matchesSubtitleTemplate,
+  pickSubtitleStyle,
+  SUBTITLE_COLOR_HEX,
   SUBTITLE_TEMPLATES,
 } from '../../src/core/subtitleTemplates';
-import { SubtitleFont, SubtitleMode } from '../../src/core/types';
+import {
+  SubtitleColorId,
+  SubtitleCustomTemplate,
+  SubtitleFont,
+  SubtitleMode,
+} from '../../src/core/types';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
+import { appAlert as Alert } from '../../src/ui/app-alert';
+import { toast } from '../../src/ui/app-toast';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle, SettingSwitch } from '../../src/ui/components';
 import { SubtitlePositionSlider } from '../../src/ui/SubtitlePositionSlider';
@@ -48,6 +59,15 @@ const MODES: { value: SubtitleMode; label: string; hint: string }[] = [
   { value: 'translation', label: '仅译文', hint: '只看译文' },
 ];
 
+const SUBTITLE_COLOR_OPTIONS: { id: SubtitleColorId; label: string }[] = [
+  { id: 'auto', label: '自动' },
+  { id: 'white', label: '白色' },
+  { id: 'yellow', label: '暖黄' },
+  { id: 'mint', label: '薄荷' },
+  { id: 'cyan', label: '天蓝' },
+  { id: 'pink', label: '樱粉' },
+];
+
 const SAMPLE_SOURCE = 'To have another language is to possess a second soul.';
 const SAMPLE_TRANSLATION = '掌握另一种语言，就是拥有第二个灵魂。';
 const PREVIEW_CARD_HEIGHT = 190;
@@ -60,6 +80,9 @@ export default function SubtitleSettingsScreen() {
   useI18n();
   const theme = useAppTheme();
   const subtitles = useAppStore((state) => state.settings.subtitle);
+  const customTemplates = useAppStore(
+    (state) => state.settings.customSubtitleTemplates
+  );
   const karaokeHighlight = useAppStore((state) => state.settings.karaokeHighlight);
   const vocabularyHighlight = useAppStore((state) => state.settings.vocabularyHighlight);
   const patchSettings = useAppStore((state) => state.patchSettings);
@@ -73,6 +96,69 @@ export default function SubtitleSettingsScreen() {
 
   const setSubtitle = (patch: Partial<typeof subtitles>) => {
     patchSettings({ subtitle: patch });
+  };
+
+  const previewOriginalColor =
+    explicitSubtitleColor(subtitles.originalColor) ?? '#FFFFFF';
+  const previewTranslationColor =
+    explicitSubtitleColor(subtitles.translationColor) ?? '#FFFFFF';
+
+  const saveCurrentAsTemplate = () => {
+    if (customTemplates.length >= MAX_CUSTOM_SUBTITLE_TEMPLATES) {
+      toast.info(
+        tr("最多保存 {n} 个自定义模板", {
+          n: MAX_CUSTOM_SUBTITLE_TEMPLATES,
+        })
+      );
+      return;
+    }
+    const patch = pickSubtitleStyle(subtitles);
+    if (
+      customTemplates.some((template) =>
+        matchesSubtitleTemplate(patch, template)
+      )
+    ) {
+      toast.info(tr("当前样式与已有自定义模板相同"));
+      return;
+    }
+    let index = 1;
+    while (
+      customTemplates.some(
+        (template) => template.name === tr("我的模板 {n}", { n: index })
+      )
+    ) {
+      index += 1;
+    }
+    const template: SubtitleCustomTemplate = {
+      id: `custom-${Date.now().toString(36)}`,
+      name: tr("我的模板 {n}", { n: index }),
+      patch,
+    };
+    patchSettings({ customSubtitleTemplates: [...customTemplates, template] });
+    toast.success(tr("已保存为自定义模板"));
+  };
+
+  const deleteCustomTemplate = (template: SubtitleCustomTemplate) => {
+    Alert.alert(
+      tr("删除自定义模板？"),
+      tr("将删除「{name}」，不会改变当前字幕样式。", { name: template.name }),
+      [
+        { text: tr("取消"), style: 'cancel' },
+        {
+          text: tr("删除"),
+          style: 'destructive',
+          onPress: () => {
+            const remaining = useAppStore
+              .getState()
+              .settings.customSubtitleTemplates.filter(
+                (item) => item.id !== template.id
+              );
+            patchSettings({ customSubtitleTemplates: remaining });
+            toast.success(tr("已删除自定义模板"));
+          },
+        },
+      ]
+    );
   };
 
   const setPortraitSize = (value: number) => {
@@ -224,6 +310,8 @@ export default function SubtitleSettingsScreen() {
               }
               originalFont={originalFont}
               translationFont={translationFont}
+              originalColor={previewOriginalColor}
+              translationColor={previewTranslationColor}
               backgroundOpacity={subtitles.backgroundOpacity}
               horizontalPadding={
                 previewMode === 'landscape' ? 18 : 12
@@ -285,6 +373,167 @@ export default function SubtitleSettingsScreen() {
             );
           })}
         </View>
+
+        <SectionTitle title={tr("自定义模板")} />
+        {customTemplates.length > 0 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginBottom: 8,
+            }}
+          >
+            {customTemplates.map((template) => {
+              const active = matchesSubtitleTemplate(subtitles, template);
+              const originalDot =
+                explicitSubtitleColor(template.patch.originalColor) ??
+                theme.colors.text;
+              const translationDot =
+                explicitSubtitleColor(template.patch.translationColor) ??
+                theme.colors.textSecondary;
+              return (
+                <View key={template.id} style={{ width: '48.5%' }}>
+                  <Pressable
+                    tone={active ? 'surface' : undefined}
+                    onPress={() => setSubtitle(template.patch)}
+                    accessibilityLabel={template.name}
+                    style={{
+                      width: '100%',
+                      paddingVertical: 11,
+                      paddingLeft: 12,
+                      paddingRight: 34,
+                      borderRadius: RADIUS.control,
+                      borderWidth: 1,
+                      borderColor: active
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                      backgroundColor: active
+                        ? theme.colors.primarySoft
+                        : theme.colors.card,
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: active
+                          ? theme.colors.primary
+                          : theme.colors.text,
+                        fontSize: 13.5,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {template.name}
+                    </Text>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                        marginTop: 4,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: RADIUS.pill,
+                          backgroundColor: originalDot,
+                          borderWidth: StyleSheet.hairlineWidth,
+                          borderColor: theme.colors.border,
+                        }}
+                      />
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: RADIUS.pill,
+                          backgroundColor: translationDot,
+                          borderWidth: StyleSheet.hairlineWidth,
+                          borderColor: theme.colors.border,
+                        }}
+                      />
+                      <Text
+                        style={{
+                          color: theme.colors.textTertiary,
+                          fontSize: 11,
+                        }}
+                      >
+                        {tr("已保存的样式")}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <AppPressable
+                    onPress={() => deleteCustomTemplate(template)}
+                    accessibilityLabel={tr("删除自定义模板 {name}", {
+                      name: template.name,
+                    })}
+                    hitSlop={6}
+                    style={{
+                      position: 'absolute',
+                      top: 6,
+                      right: 6,
+                      width: 28,
+                      height: 28,
+                      borderRadius: RADIUS.pill,
+                      backgroundColor: theme.colors.surfaceAlt,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={14}
+                      color={theme.colors.textTertiary}
+                    />
+                  </AppPressable>
+                </View>
+              );
+            })}
+          </View>
+        ) : (
+          <Text
+            style={{
+              color: theme.colors.textTertiary,
+              fontSize: 12,
+              lineHeight: 18,
+              marginBottom: 8,
+            }}
+          >
+            {tr("把当前调好的样式保存下来，之后可一键套用。")}
+          </Text>
+        )}
+        <Pressable
+          tone="surface"
+          onPress={saveCurrentAsTemplate}
+          accessibilityLabel={tr("保存当前样式为模板")}
+          style={{
+            height: 42,
+            borderRadius: RADIUS.control,
+            borderWidth: 1,
+            borderColor: theme.colors.primary,
+            backgroundColor: theme.colors.primarySoft,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+        >
+          <Ionicons
+            name="bookmark-outline"
+            size={16}
+            color={theme.colors.primary}
+          />
+          <Text
+            style={{
+              color: theme.colors.primary,
+              fontSize: 13,
+              fontWeight: '800',
+            }}
+          >
+            {tr("保存当前样式为模板")}
+          </Text>
+        </Pressable>
 
         <SectionTitle title={tr("显示模式")} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -460,6 +709,56 @@ export default function SubtitleSettingsScreen() {
               onChange={(value) => setSubtitle({ translationWeight: value })}
             />
           </View>
+        </Card>
+
+        <SectionTitle title={tr("字幕颜色")} />
+        <Card style={{ gap: 14 }}>
+          <View>
+            <Text
+              style={[
+                styles.fieldLabel,
+                { color: theme.colors.textSecondary },
+              ]}
+            >
+              {tr("原文字幕颜色")}
+            </Text>
+            <ColorPickerRow
+              value={subtitles.originalColor}
+              onChange={(value) => setSubtitle({ originalColor: value })}
+            />
+          </View>
+          <View
+            style={{
+              height: StyleSheet.hairlineWidth,
+              backgroundColor: theme.colors.border,
+            }}
+          />
+          <View>
+            <Text
+              style={[
+                styles.fieldLabel,
+                { color: theme.colors.textSecondary },
+              ]}
+            >
+              {tr("译文字幕颜色")}
+            </Text>
+            <ColorPickerRow
+              value={subtitles.translationColor}
+              onChange={(value) => setSubtitle({ translationColor: value })}
+            />
+          </View>
+          {showExplainer ? (
+            <Text
+              style={[
+                styles.fieldHint,
+                { color: theme.colors.textTertiary },
+              ]}
+            >
+              {tr(
+                "「自动」沿用主题配色与当前词高亮；手动选色会覆盖基础文字颜色，生词高亮仍然保留。"
+              )}
+            </Text>
+          ) : null}
         </Card>
 
         <SectionTitle title={tr("字幕位置")} />
@@ -661,6 +960,8 @@ export default function SubtitleSettingsScreen() {
               translationMetrics={actualLandscapeTranslation}
               originalFont={originalFont}
               translationFont={translationFont}
+              originalColor={previewOriginalColor}
+              translationColor={previewTranslationColor}
               backgroundOpacity={subtitles.backgroundOpacity}
               horizontalPadding={18}
               verticalPadding={10}
@@ -720,6 +1021,8 @@ function SubtitleSample({
   translationMetrics,
   originalFont,
   translationFont,
+  originalColor,
+  translationColor,
   backgroundOpacity,
   horizontalPadding,
   verticalPadding,
@@ -734,6 +1037,8 @@ function SubtitleSample({
   translationMetrics: SubtitleTextMetrics;
   originalFont?: string;
   translationFont?: string;
+  originalColor: string;
+  translationColor: string;
   backgroundOpacity: number;
   horizontalPadding: number;
   verticalPadding: number;
@@ -756,7 +1061,7 @@ function SubtitleSample({
         <Text
           numberOfLines={3}
           style={{
-            color: '#FFFFFF',
+            color: originalColor,
             fontSize: originalMetrics.fontSize,
             lineHeight: originalMetrics.lineHeight,
             fontWeight: originalMetrics.fontWeight,
@@ -771,7 +1076,7 @@ function SubtitleSample({
         <Text
           numberOfLines={3}
           style={{
-            color: '#FFFFFF',
+            color: translationColor,
             fontSize: translationMetrics.fontSize,
             lineHeight: translationMetrics.lineHeight,
             fontWeight: translationMetrics.fontWeight,
@@ -783,6 +1088,84 @@ function SubtitleSample({
           {target}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+function ColorPickerRow({
+  value,
+  onChange,
+}: {
+  value: SubtitleColorId;
+  onChange: (value: SubtitleColorId) => void;
+}) {
+  const theme = useAppTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginTop: 8,
+      }}
+    >
+      {SUBTITLE_COLOR_OPTIONS.map((option) => {
+        const active = option.id === value;
+        const hex = SUBTITLE_COLOR_HEX[option.id];
+        return (
+          <AppPressable
+            key={option.id}
+            onPress={() => onChange(option.id)}
+            accessibilityLabel={tr(option.label)}
+            style={{
+              width: 46,
+              alignItems: 'center',
+              paddingVertical: 6,
+              borderRadius: RADIUS.control,
+              borderWidth: 1,
+              borderColor: active ? theme.colors.primary : 'transparent',
+              backgroundColor: active
+                ? theme.colors.primarySoft
+                : 'transparent',
+            }}
+          >
+            <View
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: RADIUS.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: hex ?? theme.colors.surfaceAlt,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: active
+                  ? theme.colors.primary
+                  : theme.colors.border,
+              }}
+            >
+              {option.id === 'auto' ? (
+                <Ionicons
+                  name="color-palette-outline"
+                  size={14}
+                  color={theme.colors.textSecondary}
+                />
+              ) : null}
+            </View>
+            <Text
+              style={{
+                marginTop: 4,
+                color: active
+                  ? theme.colors.primary
+                  : theme.colors.textSecondary,
+                fontSize: 10.5,
+                fontWeight: active ? '700' : '500',
+              }}
+            >
+              {tr(option.label)}
+            </Text>
+          </AppPressable>
+        );
+      })}
     </View>
   );
 }

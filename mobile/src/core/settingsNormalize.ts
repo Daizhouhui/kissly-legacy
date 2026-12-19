@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS, TARGET_LANGUAGES } from './defaults';
 import { normalizeInterfaceLang } from './i18n';
 import { normalizeRequestTimeoutMs } from './requestTimeout';
+import { normalizeCustomSubtitleTemplates } from './subtitleTemplates';
 import {
   normalizeAutoFreeOrder,
   normalizeAutoPaidOrder,
@@ -199,6 +200,9 @@ export function normalizeSettings(settings: Settings): Settings {
       settings.siliconflowModel || DEFAULT_SETTINGS.siliconflowModel,
     openrouterModel:
       settings.openrouterModel || DEFAULT_SETTINGS.openrouterModel,
+    customSubtitleTemplates: normalizeCustomSubtitleTemplates(
+      settings.customSubtitleTemplates
+    ),
     subtitle: {
       ...subtitleBase,
       fontSize: numberInRange(
@@ -263,6 +267,16 @@ export function normalizeSettings(settings: Settings): Settings {
         subtitle?.translationWeight,
         ['regular', 'normal', 'medium', 'bold', 'heavy'] as const,
         DEFAULT_SETTINGS.subtitle.translationWeight
+      ),
+      originalColor: oneOf(
+        subtitle?.originalColor,
+        ['auto', 'white', 'yellow', 'mint', 'cyan', 'pink'] as const,
+        DEFAULT_SETTINGS.subtitle.originalColor
+      ),
+      translationColor: oneOf(
+        subtitle?.translationColor,
+        ['auto', 'white', 'yellow', 'mint', 'cyan', 'pink'] as const,
+        DEFAULT_SETTINGS.subtitle.translationColor
       ),
       listeningOriginalMode: oneOf(
         subtitle?.listeningOriginalMode,

@@ -49,6 +49,8 @@ export const DEFAULT_SETTINGS: Settings = {
     translationFont: 'default',
     originalWeight: 'bold',
     translationWeight: 'normal',
+    originalColor: 'auto',
+    translationColor: 'auto',
     autoNext: false,
     hideVideo: false,
     hideTitle: true,
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
     listeningOriginalMode: 'after',
     listeningTranslationMode: 'together',
   },
+  customSubtitleTemplates: [],
   webdav: {
     url: KOOFIR_WEBDAV_URL,
     username: '',

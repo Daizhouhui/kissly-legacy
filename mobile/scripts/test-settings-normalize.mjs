@@ -57,6 +57,15 @@ const dirty = {
   wordAiDetailConfirmed: 'yes',
   deepseekModel: '',
   deepseekThinking: 'yes',
+  customSubtitleTemplates: [
+    {
+      id: 'dup',
+      name: ' 我的样式 ',
+      patch: { ...DEFAULT_SETTINGS.subtitle, originalColor: 'pink' },
+    },
+    { id: 'dup', name: '', patch: { fontSize: 'oops' } },
+    'bad',
+  ],
   subtitle: {
     ...DEFAULT_SETTINGS.subtitle,
     fontSize: 999,
@@ -71,6 +80,8 @@ const dirty = {
     translationFont: 'broken',
     originalWeight: 'broken',
     translationWeight: 'broken',
+    originalColor: 'broken',
+    translationColor: 'broken',
     listeningOriginalMode: 'broken',
     listeningTranslationMode: 'broken',
     repeatCount: 0,
@@ -110,6 +121,24 @@ assert.equal(fixed.subtitle.originalFont, DEFAULT_SETTINGS.subtitle.originalFont
 assert.equal(fixed.subtitle.translationFont, DEFAULT_SETTINGS.subtitle.translationFont);
 assert.equal(fixed.subtitle.originalWeight, DEFAULT_SETTINGS.subtitle.originalWeight);
 assert.equal(fixed.subtitle.translationWeight, DEFAULT_SETTINGS.subtitle.translationWeight);
+assert.equal(fixed.subtitle.originalColor, 'auto');
+assert.equal(fixed.subtitle.translationColor, 'auto');
+assert.equal(fixed.customSubtitleTemplates.length, 2);
+assert.equal(fixed.customSubtitleTemplates[0].name, '我的样式');
+assert.equal(fixed.customSubtitleTemplates[0].patch.originalColor, 'pink');
+assert.notEqual(
+  fixed.customSubtitleTemplates[1].id,
+  fixed.customSubtitleTemplates[0].id
+);
+assert.equal(fixed.customSubtitleTemplates[1].name, '自定义模板 2');
+assert.equal(fixed.customSubtitleTemplates[1].patch.fontSize, 20);
+assert.equal(
+  normalizeSettings({
+    ...DEFAULT_SETTINGS,
+    customSubtitleTemplates: undefined,
+  }).customSubtitleTemplates.length,
+  0
+);
 assert.equal('originalTiming' in fixed.subtitle, false);
 assert.equal(
   fixed.subtitle.listeningOriginalMode,
@@ -153,4 +182,4 @@ const legacyAfterDefaultMerge = normalizeSettings({
 assert.equal(legacyAfterDefaultMerge.landscapePosition, 0);
 assert.equal('position' in legacyAfterDefaultMerge, false);
 
-console.log('settings-normalize: 44 assertions passed');
+console.log('settings-normalize: 53 assertions passed');

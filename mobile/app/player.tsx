@@ -29,6 +29,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/store';
 import { normalizeLandscapePosition } from '@/src/core/settingsNormalize';
+import { explicitSubtitleColor } from '@/src/core/subtitleTemplates';
 import { resolveRequestTimeoutMs } from '@/src/core/requestTimeout';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
@@ -579,6 +580,14 @@ export default function PlayerScreen() {
     if (!landscape) setLandSubAdjustOpen(false);
   }, [landscape]);
   const subtitleBackground = settings.subtitle.backgroundOpacity ?? 0.55;
+  const subtitleOriginalColor = explicitSubtitleColor(
+    settings.subtitle.originalColor
+  );
+  const subtitleTranslationColor = explicitSubtitleColor(
+    settings.subtitle.translationColor
+  );
+  const overlayOriginalColor = subtitleOriginalColor ?? '#FFFFFF';
+  const overlayTranslationColor = subtitleTranslationColor ?? '#FFFFFF';
   const learningLang = settings.learningLang;
   const requestAudioTracks = (attempt = 0) => {
     if (!webReadyRef.current || !webRef.current) return;
@@ -3863,7 +3872,7 @@ export default function PlayerScreen() {
                 style={[
                   styles.landSubOriginal,
                   {
-                    color: '#FFFFFF',
+                    color: overlayOriginalColor,
                     fontSize: landscapeOriginalStyle.fontSize,
                     fontFamily: originalFont,
                     fontWeight: landscapeOriginalStyle.fontWeight,
@@ -3881,7 +3890,7 @@ export default function PlayerScreen() {
                 style={[
                   styles.landSubTranslation,
                   {
-                    color: '#FFFFFF',
+                    color: overlayTranslationColor,
                     fontSize: landscapeTranslationStyle.fontSize,
                     fontFamily: translationFont,
                     fontWeight: landscapeTranslationStyle.fontWeight,
@@ -3982,7 +3991,7 @@ export default function PlayerScreen() {
         <Text
           key={`overlay-token-${index}`}
           style={{
-            color: '#FFFFFF',
+            color: overlayOriginalColor,
             ...(state === 'current'
               ? {
                   backgroundColor: 'rgba(255,255,255,0.24)',
@@ -4025,6 +4034,8 @@ export default function PlayerScreen() {
       originalFont={originalFont}
       handleWordLongPress={handleWordLongPress}
       vocabularyWordSet={vocabularyWordSet}
+      subtitleOriginalColor={subtitleOriginalColor}
+      subtitleTranslationColor={subtitleTranslationColor}
       toggleCueFavorite={toggleCueFavorite}
       theme={theme}
       translationPlaceholder={translationPlaceholder}
@@ -4130,7 +4141,7 @@ export default function PlayerScreen() {
             {blindReveal ? (
               <Text
                 style={{
-                  color: theme.colors.text,
+                  color: subtitleOriginalColor ?? theme.colors.text,
                   fontSize: listeningOriginalStyle.fontSize,
                   lineHeight: listeningOriginalStyle.lineHeight,
                   fontFamily: originalFont,
@@ -4182,7 +4193,8 @@ export default function PlayerScreen() {
             {precisionTranslationVisible && precisionCue.translation ? (
               <Text
                 style={{
-                  color: theme.colors.textSecondary,
+                  color:
+                    subtitleTranslationColor ?? theme.colors.textSecondary,
                   fontSize: listeningTranslationStyle.fontSize,
                   lineHeight: listeningTranslationStyle.lineHeight,
                   marginTop: blindReveal ? 14 : 24,
