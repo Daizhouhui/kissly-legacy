@@ -5,6 +5,8 @@ import vm from 'node:vm';
 const source =
   readFileSync(new URL('../src/ui/playerRuntime.tsx', import.meta.url), 'utf8') +
   '\n' +
+  readFileSync(new URL('../src/ui/VideoStage.tsx', import.meta.url), 'utf8') +
+  '\n' +
   readFileSync(new URL('../app/player.tsx', import.meta.url), 'utf8');
 
 let count = 0;
@@ -68,11 +70,15 @@ check('BUG-P2-5: handleMessage 校验 nativeEvent.url 来源主机', () => {
 });
 
 check('BUG-P2-5: onShouldStartLoadWithRequest 复用同一白名单', () => {
-  const start = source.indexOf('onShouldStartLoadWithRequest=');
-  const end = source.indexOf('/>', start);
+  const start = source.indexOf('const handleShouldStartLoadWithRequest =');
+  const end = source.indexOf('\n  };', start);
   const block = source.slice(start, end);
-  assert.ok(block.includes('allowedWatchHost(url)'), '导航拦截应复用 allowedWatchHost');
+  assert.ok(start >= 0 && block.includes('allowedWatchHost(url)'), '导航拦截应复用 allowedWatchHost');
   assert.ok(!block.includes('const allowedHosts = new Set'), '不应再维护重复的本地白名单');
+  assert.ok(
+    source.includes('onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}'),
+    'VideoStage 应把导航拦截回调交给观看页 WebView'
+  );
 });
 
 check('BUG-P2-5: allowedWatchHost 仅放行白名单 https 主机', () => {

@@ -206,6 +206,7 @@ import { SHEET_TRANSITIONS, useSheetTransition, useSwitchKnob } from '@/src/ui/m
 import { PopIcon } from '@/src/ui/PopIcon';
 import { SkeletonBlock } from '@/src/ui/Skeleton';
 import { LoadTimeoutNotice } from '@/src/ui/LoadTimeoutNotice';
+import { VideoStage } from '@/src/ui/VideoStage';
 import {
   diagnoseLoadFailure,
   type LoadFailureKind,
@@ -3492,6 +3493,54 @@ export default function PlayerScreen() {
   const showVideoBuffering =
     videoBuffering && !adShowing && !videoProblem && !videoLoadIssue;
   const webUrl = `https://m.youtube.com/watch?v=${videoId}&hl=zh-CN&autoplay=0`;
+  const handleWebViewLoadStart = () => {
+    webReadyRef.current = false;
+    setReady(false);
+    setVideoProblem('');
+    setVideoLoading(true);
+    setAvailableQualities([]);
+    // 新的一次加载：清掉上一次的超时提示并重新计时。
+    clearVideoLoadIssue();
+    setBufferedStart(0);
+    setBufferedEnd(0);
+    progressRef.current.bufferedStart = 0;
+    progressRef.current.bufferedEnd = 0;
+    armVideoLoadingFallback();
+  };
+  const handleWebViewLoadEnd = () => {
+    send(
+      playerBridgeScript(
+        startAtRef.current,
+        qualityPrefRef.current,
+        qualityOptionsRef.current
+      )
+    );
+    armVideoLoadingFallback();
+  };
+  const handleWebViewError = () => {
+    webReadyRef.current = false;
+    clearVideoLoadingTimer();
+    const token = ++videoLoadTokenRef.current;
+    videoLoadFailedRef.current = true;
+    setReady(false);
+    setVideoProblem('');
+    failVideoLoad(token);
+  };
+  const handleShouldStartLoadWithRequest = (request: any) => {
+    const url = String(request.url || '');
+    if (url.startsWith('about:')) return true;
+    const adRedirect =
+      /googlesyndication\.com|doubleclick\.net|googleadservices\.com|\/pagead\/|\/aclk|google\.com\/url\?|youtube\.com\/redirect\?/i.test(
+        url
+      );
+    if (adRedirect) return false;
+    // 与 originWhitelist / handleMessage 共用同一份白名单主机。
+    if (allowedWatchHost(url)) return true;
+    // Never hand off ad redirects (googlesyndication.com,
+    // doubleclick.net, googleadservices.com, custom schemes, etc.)
+    // to the system browser. Returning false drops the navigation.
+    return false;
+  };
 
   if (!videoId) {
     return (
@@ -3502,220 +3551,46 @@ export default function PlayerScreen() {
   }
 
   const videoBlock = (
-    <View
-      key="video-stage"
-      onLayout={(event) => {
-        const { width, height } = event.nativeEvent.layout;
-        setVideoStageSize((current) =>
-          current.width === width && current.height === height
-            ? current
-            : { width, height }
-        );
-      }}
-      style={
-        landscape
-          ? styles.landscapeVideo
-          : hideVideo
-            ? styles.videoFrameHidden
-            : [styles.videoFrame, { aspectRatio: 16 / 9 }]
-      }
-    >
-      {nativeVideo ? (
-          <AnyWebView
-            key="watch"
-            ref={webRef}
-            source={{ uri: webUrl }}
-            style={
-              hideVideo && !landscape
-                ? [
-                    styles.hiddenWebview,
-                    {
-                      width: windowSize.width,
-                      height: Math.round(windowSize.width * 9 / 16),
-                    },
-                  ]
-                : styles.webview
-            }
-            originWhitelist={WATCH_ORIGIN_WHITELIST}
-            javaScriptEnabled
-            domStorageEnabled
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            allowsFullscreenVideo={false}
-          setSupportMultipleWindows={false}
-          cacheEnabled
-          javaScriptCanOpenWindowsAutomatically={false}
-          sharedCookiesEnabled
-          thirdPartyCookiesEnabled
-          userAgent={WATCH_UA}
-          injectedJavaScript={playerBridgeScript(
-            startAtRef.current,
-            qualityPrefRef.current,
-            qualityOptionsRef.current,
-            settings.playerGestures !== false
-          )}
-          injectedJavaScriptForMainFrameOnly
-          onMessage={handleMessage}
-          onLoadStart={() => {
-            webReadyRef.current = false;
-            setReady(false);
-            setVideoProblem('');
-            setVideoLoading(true);
-            setAvailableQualities([]);
-            // 新的一次加载：清掉上一次的超时提示并重新计时。
-            clearVideoLoadIssue();
-            setBufferedStart(0);
-            setBufferedEnd(0);
-            progressRef.current.bufferedStart = 0;
-            progressRef.current.bufferedEnd = 0;
-            armVideoLoadingFallback();
-          }}
-          onLoadEnd={() => {
-            send(
-              playerBridgeScript(
-                startAtRef.current,
-                qualityPrefRef.current,
-                qualityOptionsRef.current
-              )
-            );
-            armVideoLoadingFallback();
-          }}
-          onError={() => {
-            webReadyRef.current = false;
-            clearVideoLoadingTimer();
-            const token = ++videoLoadTokenRef.current;
-            videoLoadFailedRef.current = true;
-            setReady(false);
-            setVideoProblem('');
-            failVideoLoad(token);
-          }}
-          onOpenWindow={() => {
-            // Ads frequently call window.open() for their landing page.
-            // Keep all navigation inside the watch WebView.
-          }}
-          onShouldStartLoadWithRequest={(request: any) => {
-            const url = String(request.url || '');
-            if (url.startsWith('about:')) return true;
-            const adRedirect =
-              /googlesyndication\.com|doubleclick\.net|googleadservices\.com|\/pagead\/|\/aclk|google\.com\/url\?|youtube\.com\/redirect\?/i.test(
-                url
-              );
-            if (adRedirect) return false;
-            // 与 originWhitelist / handleMessage 共用同一份白名单主机。
-            if (allowedWatchHost(url)) return true;
-            // Never hand off ad redirects (googlesyndication.com,
-            // doubleclick.net, googleadservices.com, custom schemes, etc.)
-            // to the system browser. Returning false drops the navigation.
-            return false;
-          }}
-        />
-      ) : (
-        <View style={styles.webVideoFallback}>
-          <View style={styles.webVideoFallbackIcon}>
-            <Ionicons name="videocam-off-outline" size={25} color="#D8CFEA" />
-          </View>
-          <Text style={styles.webVideoFallbackTitle}>{tr("网页预览不支持 YouTube 视频")}</Text>
-          <Text style={styles.webVideoFallbackText}>{tr("请在 Kissly 手机 App 内播放")}</Text>
-        </View>
+    <VideoStage
+      videoId={videoId}
+      landscape={landscape}
+      hideVideo={hideVideo}
+      windowSize={windowSize}
+      setVideoStageSize={setVideoStageSize}
+      nativeVideo={nativeVideo}
+      webRef={webRef}
+      webUrl={webUrl}
+      injectedJavaScript={playerBridgeScript(
+        startAtRef.current,
+        qualityPrefRef.current,
+        qualityOptionsRef.current,
+        settings.playerGestures !== false
       )}
-      {!landscape && videoTappable ? (
-        <Pressable
-          feedback="none"
-          style={[StyleSheet.absoluteFill, { zIndex: 2 }]}
-          onPress={(event) =>
-            handleVideoStageTap(event, videoStageSize.width, videoStageSize.height)
-          }
-        />
-      ) : null}
-      {videoLoading && !hideVideo && nativeVideo ? (
-        <View style={styles.videoLoading} pointerEvents="none">
-          {!posterFailed ? (
-            <View style={styles.videoLoadingPoster}>
-              <Image
-                source={{ uri: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` }}
-                style={styles.videoLoadingPosterImage}
-                resizeMode="cover"
-                fadeDuration={160}
-                onError={() => setPosterFailed(true)}
-              />
-            </View>
-          ) : null}
-          <View style={styles.videoLoadingScrim} />
-          <ActivityIndicator color={theme.colors.primary} />
-        </View>
-      ) : null}
-      {!landscape && videoTappable && (controlsVisible || showVideoBuffering) ? (
-        <Pressable
-          style={styles.centerPlay}
-          tone="onColor"
-          onPress={togglePlay}
-          accessibilityRole="button"
-          accessibilityLabel={showVideoBuffering ? tr("正在缓冲") : playing ? tr("暂停") : tr("播放")}
-        >
-          {showVideoBuffering ? (
-            <ActivityIndicator size="large" color="#FFFFFF" />
-          ) : (
-            <PlayPauseIcon playing={playing} size={34} />
-          )}
-        </Pressable>
-      ) : null}
-      {!landscape && !hideVideo && !blindMode && !adShowing && nativeVideo ? (
-        <Pressable
-          onPress={openQualitySheet}
-          hitSlop={8}
-          style={({ pressed }) => [styles.qualityChip, pressed && { opacity: 0.75 }]}
-          accessibilityRole="button"
-          accessibilityLabel={tr("画质 {quality}", { quality: qualityChipLabel })}
-        >
-          <Text style={styles.qualityChipText}>{qualityChipLabel.toUpperCase()}</Text>
-        </Pressable>
-      ) : null}
-      {!landscape &&
-      !hideVideo &&
-      !blindMode &&
-      !adShowing &&
-      !videoProblem &&
-      !videoLoadIssue &&
-      nativeVideo &&
-      controlsVisible ? (
-        <Pressable
-          onPress={handleFullscreen}
-          hitSlop={10}
-          style={styles.videoFullscreen}
-          tone="onColor"
-        >
-          <Ionicons name="resize-outline" size={20} color="#FFFFFF" />
-        </Pressable>
-      ) : null}
-      {videoProblem && !hideVideo && nativeVideo ? (
-        <View style={styles.problemOverlay}>
-          <Ionicons name="alert-circle-outline" size={30} color="#FCA5A5" />
-          <Text style={styles.problemTitle}>{tr("YouTube 未能播放这个视频")}</Text>
-          <Text style={styles.problemText}>{videoProblem}</Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            <Pressable style={styles.problemButton} tone="onColor" onPress={retry}>
-              <Text style={styles.problemButtonText}>{tr("重试")}</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.problemButton, styles.problemButtonGhost]}
-              tone="onColor"
-              onPress={() => router.push('/youtube-account' as any)}
-            >
-              <Text style={styles.problemButtonText}>{tr("登录 YouTube")}</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-      {videoIssue && !hideVideo && nativeVideo ? (
-        <LoadTimeoutNotice
-          variant="video"
-          icon={videoIssue.icon}
-          title={videoIssue.title}
-          message={videoIssue.message}
-          onRetry={retry}
-        />
-      ) : null}
-    </View>
+      handleMessage={handleMessage}
+      onLoadStart={handleWebViewLoadStart}
+      onLoadEnd={handleWebViewLoadEnd}
+      onError={handleWebViewError}
+      onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
+      videoTappable={videoTappable}
+      videoStageSize={videoStageSize}
+      handleVideoStageTap={handleVideoStageTap}
+      videoLoading={videoLoading}
+      posterFailed={posterFailed}
+      setPosterFailed={setPosterFailed}
+      controlsVisible={controlsVisible}
+      showVideoBuffering={showVideoBuffering}
+      togglePlay={togglePlay}
+      playing={playing}
+      qualityChipLabel={qualityChipLabel}
+      openQualitySheet={openQualitySheet}
+      handleFullscreen={handleFullscreen}
+      videoProblem={videoProblem}
+      retry={retry}
+      videoIssue={videoIssue}
+      blindMode={blindMode}
+      adShowing={adShowing}
+      videoLoadIssue={videoLoadIssue}
+    />
   );
 
   const bufferStartRatio = duration
