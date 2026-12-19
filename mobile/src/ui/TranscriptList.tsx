@@ -54,6 +54,8 @@ function OriginalTokens({
     return tokenKaraokeState(tokens, liveTime, false);
   }, [karaokeEnabled, cue.start, cue.end, tokens, liveTime]);
   const hasTimed = states.length > 0;
+  const activeUntimedColor =
+    active && !hasTimed ? theme.colors.primary : theme.colors.text;
   const baseTextStyle = {
     fontSize: transcriptOriginalStyle.fontSize,
     lineHeight: transcriptOriginalStyle.lineHeight,
@@ -82,7 +84,7 @@ function OriginalTokens({
           return (
             <Text
               key={`cue-token-${index}`}
-              style={[baseTextStyle, { color: theme.colors.text }]}
+              style={[baseTextStyle, { color: hasTimed ? theme.colors.text : activeUntimedColor }]}
             >
               {token.text}
             </Text>
@@ -104,10 +106,11 @@ function OriginalTokens({
             style={[
               baseTextStyle,
               {
-                color:
-                  hasTimed && (state === 'past' || state === 'current')
+                color: hasTimed
+                  ? state === 'past' || state === 'current'
                     ? theme.colors.primary
-                    : theme.colors.text,
+                    : theme.colors.text
+                  : activeUntimedColor,
               },
               state === 'current' && {
                 color: theme.colors.primary,
