@@ -11,6 +11,11 @@ import {
 } from 'react-native';
 
 import { PROVIDER_HINTS, PROVIDER_LABELS } from '../../src/core/defaults';
+import { resolveTitleTranslationState } from '../../src/core/feedPolicy';
+import {
+  REQUEST_TIMEOUT_OPTIONS,
+  resolveRequestTimeoutMs,
+} from '../../src/core/requestTimeout';
 import { getSecret, openaiProfileSecretName, setSecret } from '../../src/core/secrets';
 import { useAppStore } from '../../src/core/store';
 import {
@@ -132,6 +137,12 @@ const AI: Engine[] = [
   },
 ];
 
+const TITLE_MODE_OPTIONS = [
+  { id: 'none' as const, label: '不翻译', desc: '标题只显示原文' },
+  { id: 'bilingual' as const, label: '双语对照', desc: '原文在上，译文在下' },
+  { id: 'translation' as const, label: '仅显示译文', desc: '优先展示翻译后的标题' },
+];
+
 export default function TranslationSettingsScreen() {
   useI18n();
   const theme = useAppTheme();
@@ -151,6 +162,24 @@ export default function TranslationSettingsScreen() {
   const [secretsLoaded, setSecretsLoaded] = useState(false);
   const [gateTick, setGateTick] = useState(0);
   const activeProfile = activeOpenAiProfile(settings);
+  const titleState = resolveTitleTranslationState(settings);
+  const requestTimeoutMs = resolveRequestTimeoutMs(settings);
+
+  const toggleTranslateTitles = (value: boolean) => {
+    if (value && titleState.mode === 'none') {
+      patchSettings({ translateTitles: true, titleTranslationMode: 'bilingual' });
+      return;
+    }
+    patchSettings({ translateTitles: value });
+  };
+
+  const selectTitleMode = (mode: (typeof TITLE_MODE_OPTIONS)[number]['id']) => {
+    if (mode === 'none') {
+      patchSettings({ titleTranslationMode: 'none' });
+      return;
+    }
+    patchSettings({ translateTitles: true, titleTranslationMode: mode });
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setGateTick((value) => value + 1), 1000);
@@ -916,13 +945,117 @@ export default function TranslationSettingsScreen() {
             value={settings.autoFallbackDeepSeek}
             onChange={(value) => patchSettings({ autoFallbackDeepSeek: value })}
           />
+          <View
+            style={{
+              paddingVertical: 13,
+              gap: 10,
+              borderBottomWidth: StyleSheet.hairlineWidth,
+              borderBottomColor: theme.colors.border,
+            }}
+          >
+            <View>
+              <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>
+                {tr("请求超时时间")}
+              </Text>
+              {showExplainer ? (
+                <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }}>
+                  {tr("单次翻译或 AI 请求的最长等待时间")}
+                </Text>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {REQUEST_TIMEOUT_OPTIONS.map((ms) => {
+                const active = requestTimeoutMs === ms;
+                return (
+                  <Pressable
+                    key={ms}
+                    tone={active ? 'onColor' : 'surface'}
+                    onPress={() => patchSettings({ requestTimeoutMs: ms })}
+                    style={{
+                      flex: 1,
+                      height: 36,
+                      borderRadius: RADIUS.control,
+                      backgroundColor: active
+                        ? theme.colors.primary
+                        : theme.colors.surfaceAlt,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: active ? '#FFFFFF' : theme.colors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: active ? '700' : '500',
+                      }}
+                    >
+                      {tr("{seconds} 秒", { seconds: Math.round(ms / 1000) })}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
           <SettingRow
             title={tr("翻译视频标题")}
-            desc={tr("关闭后首页不再翻译标题；开启时按“我的”页选择双语或仅译文")}
+            desc={tr("关闭后首页不再翻译标题；开启后按下方模式显示")}
             value={settings.translateTitles}
-            onChange={(value) => patchSettings({ translateTitles: value })}
-            last
+            onChange={toggleTranslateTitles}
           />
+          <View style={{ paddingTop: 13, paddingBottom: 13, gap: 10 }}>
+            <View>
+              <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>
+                {tr("标题显示方式")}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {TITLE_MODE_OPTIONS.map((option) => {
+                const active = !titleState.effective
+                  ? option.id === 'none'
+                  : titleState.mode === option.id;
+                return (
+                  <Pressable
+                    key={option.id}
+                    tone={active ? 'onColor' : 'surface'}
+                    onPress={() => selectTitleMode(option.id)}
+                    style={{
+                      flex: 1,
+                      minHeight: 38,
+                      paddingVertical: 6,
+                      borderRadius: RADIUS.control,
+                      backgroundColor: active
+                        ? theme.colors.primary
+                        : theme.colors.surfaceAlt,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: active ? '#FFFFFF' : theme.colors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: active ? '700' : '500',
+                      }}
+                    >
+                      {tr(option.label)}
+                    </Text>
+                    {showExplainer ? (
+                      <Text
+                        style={{
+                          color: active ? 'rgba(255,255,255,0.82)' : theme.colors.textTertiary,
+                          fontSize: 10,
+                          marginTop: 2,
+                          textAlign: 'center',
+                        }}
+                      >
+                        {tr(option.desc)}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </Card>
       </ScrollView>
     </View>

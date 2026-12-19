@@ -36,6 +36,9 @@ function loadTranslate({ googleTranslate, saveCached }) {
     require(id) {
       if (id === '../cueIndex') return { findCueIndexAt };
       if (id === '../secrets') return { getSecret: async () => 'key' };
+      if (id === '../requestTimeout') {
+        return { resolveRequestTimeoutMs: (value) => value.requestTimeoutMs };
+      }
       if (id === '../store') return { getSettings: () => settings };
       if (id === '../storage') {
         return {

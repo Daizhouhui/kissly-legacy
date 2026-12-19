@@ -1,15 +1,41 @@
 import { useRef, useState } from 'react';
 
 import { tr } from '@/src/core/i18n';
+import { useAppStore } from '@/src/core/store';
 import type { Cue, WordEntry } from '@/src/core/types';
 import {
   createWordEntry,
   normalizeWord,
   vocabularyKey,
 } from '@/src/core/vocabulary';
+import {
+  explainWordWithAi,
+  hasAiWordDetailProvider,
+  hasCachedWordAiDetail,
+} from '@/src/core/wordDetail';
 import { lookupWord } from '@/src/core/wordLookup';
-import { explainWordWithAi } from '@/src/core/wordDetail';
+import { appAlert } from '@/src/ui/app-alert';
 import { playerToast } from '@/src/ui/playerHelpers';
+
+function confirmPaidAiWordDetail(): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    appAlert.alert(
+      tr("AI 详解可能产生费用"),
+      tr("将调用已配置的付费 AI 引擎，可能产生 API 费用。是否继续？"),
+      [
+        { text: tr("取消"), style: 'cancel', onPress: () => finish(false) },
+        { text: tr("继续"), onPress: () => finish(true) },
+      ],
+      { cancelable: true, onDismiss: () => finish(false) }
+    );
+  });
+}
 
 export type WordCardState = {
   cueIndex: number;
@@ -133,7 +159,32 @@ export function useWordLookup({
   const requestAiWordDetail = async () => {
     if (!wordCard || wordCard.aiLoading) return;
     const target = wordCard;
+    const seq = wordLookupSeqRef.current;
     setWordCard({ ...target, aiLoading: true, aiError: undefined });
+
+    const settings = useAppStore.getState().settings;
+    if (!settings.wordAiDetailConfirmed) {
+      const cached = await hasCachedWordAiDetail(target.word, targetLang);
+      if (seq !== wordLookupSeqRef.current) return;
+      if (!cached) {
+        const hasProvider = await hasAiWordDetailProvider();
+        if (seq !== wordLookupSeqRef.current) return;
+        if (hasProvider) {
+          const confirmed = await confirmPaidAiWordDetail();
+          if (seq !== wordLookupSeqRef.current) return;
+          if (!confirmed) {
+            setWordCard((prev) =>
+              prev && prev.word === target.word
+                ? { ...prev, aiLoading: false, aiError: undefined }
+                : prev
+            );
+            return;
+          }
+          useAppStore.getState().patchSettings({ wordAiDetailConfirmed: true });
+        }
+      }
+    }
+
     try {
       const result = await explainWordWithAi(
         target.word,
@@ -141,12 +192,14 @@ export function useWordLookup({
         target.meaning ?? '',
         { targetLang }
       );
+      if (seq !== wordLookupSeqRef.current) return;
       setWordCard((prev) =>
         prev && prev.word === target.word
           ? { ...prev, aiLoading: false, aiDetail: result.detail, aiError: undefined }
           : prev
       );
     } catch (error) {
+      if (seq !== wordLookupSeqRef.current) return;
       setWordCard((prev) =>
         prev && prev.word === target.word
           ? {

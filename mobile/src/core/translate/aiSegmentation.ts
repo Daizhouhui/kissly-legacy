@@ -1,8 +1,9 @@
 import { tr } from '../i18n';
+import { resolveRequestTimeoutMs } from '../requestTimeout';
 import { getSecret } from '../secrets';
 import { loadCached, saveCached } from '../storage';
 import { getSettings } from '../store';
-import type { Cue, ProviderId } from '../types';
+import type { Cue } from '../types';
 import { hashString } from '../utils';
 import {
   aiRawCompletion,
@@ -12,7 +13,7 @@ import {
   siliconflowConfig,
   type AiConfig,
 } from './ai';
-import { isAiProvider } from './config';
+import { resolveSegmentationProvider } from './autoOrder';
 import { getActiveOpenAiKey } from './credentials';
 
 /** Same lifetime as the source caption cache. */
@@ -50,59 +51,48 @@ function cacheKey(videoId: string, trackKey: string, cues: Cue[]): string {
   return `ai-seg:v1:${videoId}:${trackKey}:${signature}`;
 }
 
-async function availableAiConfigs(): Promise<AiConfig[]> {
+/**
+ * AI 断句只使用用户在翻译设置里明确选择的付费 AI 引擎。
+ * 未选择 AI 引擎（如 auto / 免费引擎）或缺少 Key 时返回 null，
+ * 由本地智能断句兜底，不再后台自动尝试其它付费引擎。
+ */
+async function selectedAiConfig(): Promise<AiConfig | null> {
   const settings = getSettings();
-  const timeout = Math.max(settings.requestTimeoutMs, 20000);
-  const order: ProviderId[] = [];
-  const add = (provider: string) => {
-    if (isAiProvider(provider as ProviderId)) {
-      const id = provider as ProviderId;
-      if (!order.includes(id)) order.push(id);
-    }
-  };
-
-  // Prefer the engine the user explicitly selected, then the configured paid
-  // fallback order, then every remaining AI engine that has a saved key.
-  add(settings.provider);
-  for (const provider of settings.autoPaidOrder ?? []) add(String(provider));
-  for (const provider of ['deepseek', 'siliconflow', 'openrouter', 'openai']) {
-    add(provider);
-  }
-
-  const configs: AiConfig[] = [];
-  for (const provider of order) {
+  const provider = resolveSegmentationProvider(settings);
+  if (!provider) return null;
+  const timeout = resolveRequestTimeoutMs(settings);
+  try {
     if (provider === 'openai') {
       const key = await getActiveOpenAiKey(settings);
-      if (key) {
-        configs.push(
-          openaiConfig(
+      return key
+        ? openaiConfig(
             key,
             settings.openaiBaseUrl,
             settings.openaiModel,
             timeout
           )
-        );
-      }
-      continue;
+        : null;
     }
     const key = await getSecret(provider);
-    if (!key) continue;
+    if (!key) return null;
     if (provider === 'deepseek') {
-      configs.push(
-        deepseekConfig(
-          key,
-          settings.deepseekModel,
-          timeout,
-          settings.deepseekThinking
-        )
+      return deepseekConfig(
+        key,
+        settings.deepseekModel,
+        timeout,
+        settings.deepseekThinking
       );
-    } else if (provider === 'siliconflow') {
-      configs.push(siliconflowConfig(key, settings.siliconflowModel, timeout));
-    } else if (provider === 'openrouter') {
-      configs.push(openrouterConfig(key, settings.openrouterModel, timeout));
     }
+    if (provider === 'siliconflow') {
+      return siliconflowConfig(key, settings.siliconflowModel, timeout);
+    }
+    if (provider === 'openrouter') {
+      return openrouterConfig(key, settings.openrouterModel, timeout);
+    }
+  } catch {
+    return null;
   }
-  return configs;
+  return null;
 }
 
 function parseSegmentationResponse(
@@ -241,31 +231,22 @@ export async function createAiSegmentationPlan(
   contextTitle?: string
 ): Promise<AiSegmentationPlan | null> {
   if (!cues.length) return null;
-  const configs = await availableAiConfigs();
-  if (!configs.length) return null;
+  const config = await selectedAiConfig();
+  if (!config) return null;
   const plan: AiSegmentationPlan = cues.map(() => null);
   const groups = batches(cues);
 
-  for (const config of configs) {
-    let succeeded = false;
-    try {
-      for (const group of groups) {
-        const segmented = await segmentBatch(
-          config,
-          group.texts,
-          contextTitle
-        );
-        group.indices.forEach((cueIndex, position) => {
-          plan[cueIndex] = segmented[position] ?? null;
-        });
-      }
-      succeeded = plan.some((chunks) => Array.isArray(chunks));
-    } catch {
-      succeeded = false;
+  try {
+    for (const group of groups) {
+      const segmented = await segmentBatch(config, group.texts, contextTitle);
+      group.indices.forEach((cueIndex, position) => {
+        plan[cueIndex] = segmented[position] ?? null;
+      });
     }
-    if (succeeded) return plan;
+  } catch {
+    return null;
   }
-  return null;
+  return plan.some((chunks) => Array.isArray(chunks)) ? plan : null;
 }
 
 export async function getAiSegmentationPlan(

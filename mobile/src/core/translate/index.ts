@@ -2,6 +2,7 @@ import { findCueIndexAt } from '../cueIndex';
 import { tr } from '../i18n';
 import { getSecret } from '../secrets';
 import { getSettings } from '../store';
+import { resolveRequestTimeoutMs } from '../requestTimeout';
 import { loadCachedEntry, loadJson, saveCached, saveJson } from '../storage';
 import { Cue, ProviderId } from '../types';
 import { hashString } from '../utils';
@@ -229,7 +230,7 @@ export async function translateTexts(
   const settings = getSettings();
   const from = options.from ?? settings.sourceLang;
   const to = options.to ?? settings.targetLang;
-  const timeout = settings.requestTimeoutMs;
+  const timeout = resolveRequestTimeoutMs(settings);
 
   // Auto uses the user's free order, then the paid order when fallback is
   // enabled. Manual free engines keep the same paid safety net; manual paid
@@ -702,7 +703,7 @@ export async function testTranslation(provider: ProviderId): Promise<string> {
     'en',
     settings.targetLang,
     undefined,
-    settings.requestTimeoutMs
+    resolveRequestTimeoutMs(settings)
   );
   return texts[0] ?? '';
 }

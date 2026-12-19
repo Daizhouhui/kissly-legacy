@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PROVIDER_LABELS, targetLabel } from '../../src/core/defaults';
+import { resolveTitleTranslationState } from '../../src/core/feedPolicy';
 import {
   loadQualityPref,
   qualityFixedOptionLabel,
@@ -141,12 +142,6 @@ function providerLabel(provider: string) {
   return tr(PROVIDER_LABELS[provider] ?? provider);
 }
 
-const TITLE_OPTIONS = [
-  { id: 'none' as const, label: '不翻译', desc: '标题只显示原文' },
-  { id: 'bilingual' as const, label: '双语对照', desc: '原文在上，译文在下' },
-  { id: 'translation' as const, label: '仅显示译文', desc: '优先展示翻译后的标题' },
-];
-
 const TAB_OPTIONS = [
   { id: 'video' as const, label: '视频', desc: '打开应用进入视频流' },
   { id: 'podcast' as const, label: '播客', desc: '打开应用进入长节目' },
@@ -178,7 +173,7 @@ export default function MeScreen() {
       };
     }, [])
   );
-  const [dialog, setDialog] = useState<'title' | 'tab' | null>(null);
+  const [dialog, setDialog] = useState<'tab' | null>(null);
   const version = Constants.expoConfig?.version ?? '1.2.11';
 
   const runSync = async () => {
@@ -199,10 +194,9 @@ export default function MeScreen() {
     }
   };
 
-  const titleValue =
-    TITLE_OPTIONS.find((option) => option.id === settings.titleTranslationMode)?.label
-      ? tr(TITLE_OPTIONS.find((option) => option.id === settings.titleTranslationMode)!.label)
-      : tr("不翻译");
+  const titleValue = tr(
+    resolveTitleTranslationState(settings).labelKey
+  );
   const tabValue =
     TAB_OPTIONS.find((option) => option.id === settings.defaultTab)?.label
       ? tr(TAB_OPTIONS.find((option) => option.id === settings.defaultTab)!.label)
@@ -301,7 +295,7 @@ export default function MeScreen() {
             icon="text-outline"
             title={tr("标题翻译")}
             value={titleValue}
-            onPress={() => setDialog('title')}
+            onPress={() => router.push('/settings/translation' as any)}
           />
           <MeRow
             icon="document-text-outline"
@@ -382,26 +376,17 @@ export default function MeScreen() {
             onPress={() => {}}
           >
             <Text style={{ color: theme.colors.text, fontSize: 20, fontWeight: '800', marginBottom: 18 }}>
-              {dialog === 'title' ? tr("标题翻译") : tr("默认打开页")}
+              {tr("默认打开页")}
             </Text>
-            {(dialog === 'title' ? TITLE_OPTIONS : TAB_OPTIONS).map((option) => {
-              const current =
-                dialog === 'title'
-                  ? settings.titleTranslationMode === option.id
-                  : settings.defaultTab === option.id;
+            {TAB_OPTIONS.map((option) => {
+              const current = settings.defaultTab === option.id;
               return (
                 <Pressable
                   key={option.id}
                   feedback="ripple"
                   radius={RADIUS.control}
                   onPress={() => {
-                    if (dialog === 'title') {
-                      patchSettings({
-                        titleTranslationMode: option.id as typeof settings.titleTranslationMode,
-                      });
-                    } else {
-                      patchSettings({ defaultTab: option.id as typeof settings.defaultTab });
-                    }
+                    patchSettings({ defaultTab: option.id as typeof settings.defaultTab });
                     setDialog(null);
                   }}
                   style={styles.dialogRow}

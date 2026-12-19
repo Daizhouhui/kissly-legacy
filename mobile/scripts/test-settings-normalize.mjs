@@ -54,6 +54,7 @@ const dirty = {
   speechPitch: 99,
   speechAccent: 'broken',
   requestTimeoutMs: -1,
+  wordAiDetailConfirmed: 'yes',
   deepseekModel: '',
   deepseekThinking: 'yes',
   subtitle: {
@@ -93,6 +94,7 @@ assert.equal(fixed.speechRate, DEFAULT_SETTINGS.speechRate);
 assert.equal(fixed.speechPitch, 2);
 assert.equal(fixed.speechAccent, DEFAULT_SETTINGS.speechAccent);
 assert.equal(fixed.requestTimeoutMs, 5000);
+assert.equal(fixed.wordAiDetailConfirmed, false);
 assert.equal(fixed.deepseekModel, DEFAULT_SETTINGS.deepseekModel);
 assert.equal(fixed.deepseekThinking, false);
 
@@ -152,4 +154,4 @@ const legacyAfterDefaultMerge = normalizeSettings({
 assert.equal(legacyAfterDefaultMerge.landscapePosition, 0);
 assert.equal('position' in legacyAfterDefaultMerge, false);
 
-console.log('settings-normalize: 43 assertions passed');
+console.log('settings-normalize: 44 assertions passed');

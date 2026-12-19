@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import { resolveRequestTimeoutMs } from './requestTimeout';
 import { getSecret } from './secrets';
 import { getSettings } from './store';
 import { loadCached, saveCached } from './storage';
@@ -11,7 +12,7 @@ import {
 } from './translate/ai';
 import type { AiConfig } from './translate/ai';
 import { getActiveOpenAiKey } from './translate/credentials';
-import { normalizeAutoPaidOrder } from './translate/autoOrder';
+import { resolveWordDetailProviderOrder } from './translate/autoOrder';
 import { normalizeWord } from './vocabulary';
 
 /** F-13：AI 详解单词（词根词缀 / 例句 / 搭配），复用 AI 聊天链接口与限流门。 */
@@ -54,18 +55,19 @@ export type WordDetailOptions = {
 
 async function resolveAiConfig(): Promise<AiConfig | null> {
   const settings = getSettings();
-  const order = normalizeAutoPaidOrder(settings.autoPaidOrder);
+  const timeout = resolveRequestTimeoutMs(settings);
+  const order = resolveWordDetailProviderOrder(settings);
   for (const provider of order) {
     try {
       if (provider === 'deepseek') {
         const key = await getSecret('deepseek');
-        if (key) return deepseekConfig(key, settings.deepseekModel, 20000, settings.deepseekThinking);
+        if (key) return deepseekConfig(key, settings.deepseekModel, timeout, settings.deepseekThinking);
       } else if (provider === 'siliconflow') {
         const key = await getSecret('siliconflow');
-        if (key) return siliconflowConfig(key, settings.siliconflowModel, 20000);
+        if (key) return siliconflowConfig(key, settings.siliconflowModel, timeout);
       } else if (provider === 'openrouter') {
         const key = await getSecret('openrouter');
-        if (key) return openrouterConfig(key, settings.openrouterModel, 20000);
+        if (key) return openrouterConfig(key, settings.openrouterModel, timeout);
       } else if (provider === 'openai') {
         const key = await getActiveOpenAiKey(settings);
         if (key) {
@@ -73,7 +75,7 @@ async function resolveAiConfig(): Promise<AiConfig | null> {
             key,
             settings.openaiBaseUrl,
             settings.openaiModel,
-            20000
+            timeout
           );
         }
       }
@@ -86,6 +88,19 @@ async function resolveAiConfig(): Promise<AiConfig | null> {
 
 export async function hasAiWordDetailProvider(): Promise<boolean> {
   return (await resolveAiConfig()) !== null;
+}
+
+export async function hasCachedWordAiDetail(
+  word: string,
+  targetLang = 'zh-CN'
+): Promise<boolean> {
+  const normalized = normalizeWord(word);
+  if (!normalized) return false;
+  const cached = await loadCached<{ detail?: string }>(
+    wordAiCacheKey(normalized, targetLang),
+    WORD_AI_CACHE_TTL_MS
+  );
+  return Boolean(cached?.detail);
 }
 
 export async function explainWordWithAi(

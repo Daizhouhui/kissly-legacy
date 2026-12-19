@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, TARGET_LANGUAGES } from './defaults';
 import { normalizeInterfaceLang } from './i18n';
+import { normalizeRequestTimeoutMs } from './requestTimeout';
 import {
   normalizeAutoFreeOrder,
   normalizeAutoPaidOrder,
@@ -160,13 +161,8 @@ export function normalizeSettings(settings: Settings): Settings {
       ['en-US', 'en-GB'] as const,
       DEFAULT_SETTINGS.speechAccent
     ),
-    requestTimeoutMs: numberInRange(
-      settings.requestTimeoutMs,
-      5000,
-      120000,
-      DEFAULT_SETTINGS.requestTimeoutMs,
-      true
-    ),
+    requestTimeoutMs: normalizeRequestTimeoutMs(settings.requestTimeoutMs),
+    wordAiDetailConfirmed: settings.wordAiDetailConfirmed === true,
     deepseekModel: deepseekModelOf(settings.deepseekModel),
     // Only a real `true` turns thinking on; corrupted strings fall back to off.
     deepseekThinking: settings.deepseekThinking === true,

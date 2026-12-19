@@ -168,6 +168,8 @@ export type Settings = {
   openaiBaseUrl: string;
   openaiModel: string;
   requestTimeoutMs: number;
+  /** 用户已确认过 AI 详解会调用付费引擎（首次点击时弹确认）。 */
+  wordAiDetailConfirmed: boolean;
 };
 
 export type Subscription = {

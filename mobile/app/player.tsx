@@ -29,6 +29,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/store';
 import { normalizeLandscapePosition } from '@/src/core/settingsNormalize';
+import { resolveRequestTimeoutMs } from '@/src/core/requestTimeout';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
 import { resolveSpeechOptions } from '@/src/core/speechOptions';
@@ -2966,6 +2967,7 @@ export default function PlayerScreen() {
 
   const getConfiguredAiConfig = async (): Promise<AiConfig | null> => {
     const currentSettings = getSettings();
+    const timeout = resolveRequestTimeoutMs(currentSettings);
     const [deepseekKey, siliconflowKey, openrouterKey, openaiKey] =
       await Promise.all([
         getSecret('deepseek'),
@@ -2978,7 +2980,7 @@ export default function PlayerScreen() {
         ? deepseekConfig(
             deepseekKey,
             currentSettings.deepseekModel,
-            currentSettings.requestTimeoutMs,
+            timeout,
             currentSettings.deepseekThinking
           )
         : null,
@@ -2986,14 +2988,14 @@ export default function PlayerScreen() {
         ? siliconflowConfig(
             siliconflowKey,
             currentSettings.siliconflowModel,
-            currentSettings.requestTimeoutMs
+            timeout
           )
         : null,
       currentSettings.provider === 'openrouter' && openrouterKey
         ? openrouterConfig(
             openrouterKey,
             currentSettings.openrouterModel,
-            currentSettings.requestTimeoutMs
+            timeout
           )
         : null,
       currentSettings.provider === 'openai' && openaiKey
@@ -3001,7 +3003,7 @@ export default function PlayerScreen() {
             openaiKey,
             currentSettings.openaiBaseUrl,
             currentSettings.openaiModel,
-            currentSettings.requestTimeoutMs
+            timeout
           )
         : null,
     ];

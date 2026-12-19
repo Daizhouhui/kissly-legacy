@@ -81,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openaiBaseUrl: 'https://api.openai.com/v1',
   openaiModel: 'gpt-4o-mini',
   requestTimeoutMs: 20000,
+  wordAiDetailConfirmed: false,
 };
 
 export const TARGET_LANGUAGES = [

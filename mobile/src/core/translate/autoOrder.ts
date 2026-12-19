@@ -58,6 +58,39 @@ export function normalizeAutoPaidOrder(value: unknown) {
   return result;
 }
 
+export type AutoPaidProviderId = (typeof AUTO_PAID_PROVIDERS)[number];
+
+function isPaidAiProvider(provider: ProviderId): provider is AutoPaidProviderId {
+  return (AUTO_PAID_PROVIDERS as readonly string[]).includes(provider);
+}
+
+type AiEngineSettings = Pick<Settings, 'provider' | 'autoPaidOrder'>;
+
+/**
+ * AI 断句只在用户明确选择了付费 AI 引擎时运行，不再自动遍历
+ * autoPaidOrder 或其它已保存 Key 的引擎，避免后台产生未经确认的付费调用。
+ */
+export function resolveSegmentationProvider(
+  settings: Pick<Settings, 'provider'>
+): AutoPaidProviderId | null {
+  return isPaidAiProvider(settings.provider) ? settings.provider : null;
+}
+
+/**
+ * AI 详解由用户主动点击触发：优先用其明确选择的 AI 引擎，否则按
+ * autoPaidOrder 的顺序尝试已配置的付费引擎（调用前 UI 会做首次确认）。
+ */
+export function resolveWordDetailProviderOrder(
+  settings: AiEngineSettings
+): AutoPaidProviderId[] {
+  const explicit = resolveSegmentationProvider(settings);
+  const paid = normalizeAutoPaidOrder(settings.autoPaidOrder) as AutoPaidProviderId[];
+  const order = explicit ? [explicit, ...paid] : paid;
+  return order.filter(
+    (provider, index, list) => list.indexOf(provider) === index
+  );
+}
+
 /**
  * Auto mode checks every provider's cached cue list, not only engines in the
  * current chain. This makes a manual trial translation reusable later for free.

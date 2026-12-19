@@ -37,6 +37,10 @@ function loadTranslateIndex({ settings, providers }) {
           return { findCueIndexAt: () => -1 };
         case '../secrets':
           return { getSecret: async () => 'key' };
+        case '../requestTimeout':
+          return {
+            resolveRequestTimeoutMs: (value) => value.requestTimeoutMs,
+          };
         case '../store':
           return { getSettings: () => settings };
         case '../storage':
