@@ -31,6 +31,14 @@ import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/st
 import { normalizeSubtitlePosition } from '@/src/core/settingsNormalize';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
+import {
+  captionErrorKind,
+  hidesTranslationPlaceholder,
+  isCaptionBusy,
+  makeCaptionStatus,
+  type CaptionStatusCode,
+  type CaptionStatusState,
+} from '@/src/core/captionStatus';
 import { getSecret } from '@/src/core/secrets';
 import {
   AiConfig,
@@ -390,7 +398,12 @@ export default function PlayerScreen() {
   const [metaTitle, setMetaTitle] = useState(initialTitle);
   const [metaAuthor, setMetaAuthor] = useState(initialAuthor);
   const [metaChannelId, setMetaChannelId] = useState('');
-  const [status, setStatus] = useState(tr("正在读取字幕…"));
+  const [captionStatus, setCaptionStatus] = useState<CaptionStatusState>(() =>
+    makeCaptionStatus('loading', tr("正在读取字幕…"))
+  );
+  const setStatus = useCallback((code: CaptionStatusCode, text = '') => {
+    setCaptionStatus(makeCaptionStatus(code, text));
+  }, []);
   const captionErrorToastRef = useRef('');
   const [progressWidth, setProgressWidth] = useState(0);
   const [seekPreview, setSeekPreview] = useState<number | null>(null);
@@ -677,22 +690,25 @@ export default function PlayerScreen() {
     };
   }, [videoId, trackKey, sentenceMode, sourceCues, initialTitle]);
 
-  const captionLoading = cues.length === 0 && /^正在/.test(status);
+  const captionLoading = cues.length === 0 && isCaptionBusy(captionStatus.code);
   const skeletonColor = theme.dark
     ? 'rgba(255,255,255,0.18)'
     : 'rgba(0,0,0,0.10)';
+  const captionErrorKindValue = captionErrorKind(captionStatus.code);
   const captionErrorLabel =
     captionLoadIssue
       ? tr("加载超时")
       : translationOffline
         ? tr("离线")
-      : /没有可用/.test(status)
-        ? tr("无字幕")
-        : /^(翻译失败|字幕读取失败|重新加载失败|部分字幕翻译失败)/.test(status)
-          ? tr("翻译失败")
-          : '';
+        : captionErrorKindValue === 'noCaption'
+          ? tr("无字幕")
+          : captionErrorKindValue === 'failed'
+            ? tr("翻译失败")
+            : '';
   const translationPlaceholder =
-    translationPending && !translationOffline && !/翻译失败/.test(status);
+    translationPending &&
+    !translationOffline &&
+    !hidesTranslationPlaceholder(captionStatus.code);
 
   // 原文字幕超过 5 秒还没加载出来：显示超时提示 + 重试，再探测具体原因。
   useEffect(() => {
@@ -755,14 +771,14 @@ export default function PlayerScreen() {
   }, [videoId]);
 
   useEffect(() => {
-    const feedback = captionStatusToast(status);
+    const feedback = captionStatusToast(captionStatus.code);
     if (!feedback) return;
     if (translationOffline && feedback.tone === 'error') return;
     if (captionErrorToastRef.current === feedback.message) return;
     captionErrorToastRef.current = feedback.message;
     if (feedback.tone === 'error') playerToast.error(feedback.message);
     else playerToast.info(feedback.message);
-  }, [status, translationOffline]);
+  }, [captionStatus.code, translationOffline]);
 
   const activeIndex = useMemo(() => {
     const found = findCueIndexAt(cues, current, 0.12);
@@ -867,7 +883,7 @@ export default function PlayerScreen() {
     ensureAllTranslated: async () => {
       const session = sessionRef.current;
       if (!session) return cues;
-      setStatus(tr("正在补全全文字幕…"));
+      setStatus('loading', tr("正在补全全文字幕…"));
       try {
         await session.translateAll();
         const progress = session.getProgress();
@@ -875,7 +891,7 @@ export default function PlayerScreen() {
         setTranslationPending(progress.pending);
         return progress.cues;
       } finally {
-        setStatus('');
+        setStatus('idle');
       }
     },
   });
@@ -1117,7 +1133,7 @@ export default function PlayerScreen() {
     setTranslatedCues(null);
     setTranslationPending(false);
     setProviderLabel('');
-    setStatus(tr("正在读取字幕…"));
+    setStatus('loading', tr("正在读取字幕…"));
 
     const translate = async (
       cues: Cue[],
@@ -1133,7 +1149,7 @@ export default function PlayerScreen() {
 
       if (!LAZY_TRANSLATION_ENABLED) {
         setTranslationPending(true);
-        setStatus(tr("正在翻译字幕… 0/{count}", { count: cues.length }));
+        setStatus('translating', tr("正在翻译字幕… 0/{count}", { count: cues.length }));
         try {
           const translated = await translateCueList(
             videoId,
@@ -1155,7 +1171,7 @@ export default function PlayerScreen() {
                 (count, cue) => count + (cue.translation ? 1 : 0),
                 0
               );
-              setStatus(tr("正在翻译字幕… {done}/{count}", { done, count: cues.length }));
+              setStatus('translating', tr("正在翻译字幕… {done}/{count}", { done, count: cues.length }));
             }
           );
           if (cancelled) return;
@@ -1171,10 +1187,10 @@ export default function PlayerScreen() {
               })
             );
           }
-          setStatus('');
+          setStatus('idle');
         } catch (error) {
           if (!cancelled) {
-            setStatus(tr("翻译失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
+            setStatus('translateFailed', tr("翻译失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
           }
         } finally {
           if (!cancelled) setTranslationPending(false);
@@ -1183,7 +1199,7 @@ export default function PlayerScreen() {
       }
 
       setTranslationPending(true);
-      setStatus(tr("正在翻译当前字幕…"));
+      setStatus('translating', tr("正在翻译当前字幕…"));
       const session = createSubtitleSession({
         videoId,
         cues,
@@ -1211,17 +1227,17 @@ export default function PlayerScreen() {
           }
           setTranslationPending(progress.pending);
           if (progress.pending) {
-            setStatus(tr("正在翻译当前字幕…"));
+            setStatus('translating', tr("正在翻译当前字幕…"));
           } else if (progress.phase === 'auto-fill') {
-            setStatus(tr("正在补全全文字幕… {done}/{total}", { done: progress.translated, total: progress.total }));
+            setStatus('loading', tr("正在补全全文字幕… {done}/{total}", { done: progress.translated, total: progress.total }));
           } else if (progress.translated > 0 || progress.total === 0) {
-            setStatus('');
+            setStatus('idle');
           }
         },
         onError: (_error, scope) => {
           if (cancelled) return;
           if (scope === 'window') {
-            setStatus(tr("部分字幕翻译失败，稍后会自动重试"));
+            setStatus('partialFailed', tr("部分字幕翻译失败，稍后会自动重试"));
           }
         },
       });
@@ -1283,7 +1299,7 @@ export default function PlayerScreen() {
         );
         if (!tracks.length) {
           setSourceCues([]);
-          setStatus(tr("这个视频没有可用英文字幕"));
+          setStatus('noCaption', tr("这个视频没有可用英文字幕"));
           return;
         }
         let bestTrack: CaptionTrack | null = null;
@@ -1332,7 +1348,7 @@ export default function PlayerScreen() {
           }
         }
         if (!bestTrack || !fetched.length) {
-          setStatus(tr("正在从播放器读取字幕…"));
+          setStatus('loading', tr("正在从播放器读取字幕…"));
           try {
             const webCues = await requestWebCaptions(
               videoId,
@@ -1359,12 +1375,12 @@ export default function PlayerScreen() {
             if (cancelled) return;
             if (kind !== 'slow' || isNetworkLikeError(trackError)) {
               setCaptionLoadIssue(kind);
-              setStatus(tr("正在读取字幕…"));
+              setStatus('loading', tr("正在读取字幕…"));
               if (kind === 'offline') setTranslationOffline(true);
               return;
             }
           }
-          setStatus(tr("这个视频没有可用字幕，换一个视频试试。"));
+          setStatus('noCaption', tr("这个视频没有可用字幕，换一个视频试试。"));
           return;
         }
         const key = `${bestTrack.languageCode}:${bestTrack.kind ?? 'manual'}`;
@@ -1386,11 +1402,11 @@ export default function PlayerScreen() {
         if (cancelled) return;
         if (kind === 'offline' || kind === 'blocked' || isNetworkLikeError(error)) {
           setCaptionLoadIssue(kind);
-          setStatus(tr("正在读取字幕…"));
+          setStatus('loading', tr("正在读取字幕…"));
           if (kind === 'offline') setTranslationOffline(true);
           return;
         }
-        setStatus(tr("字幕读取失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
+        setStatus('readFailed', tr("字幕读取失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
       }
     };
     load()
@@ -6123,7 +6139,7 @@ export default function PlayerScreen() {
   // 字幕加载超时后的“重试”：跳过缓存重新拉一次字幕，不删除已有缓存。
   function retryCaptions() {
     setCaptionLoadIssue(null);
-    setStatus(tr("正在读取字幕…"));
+    setStatus('loading', tr("正在读取字幕…"));
     setCaptionForceReload(true);
     setCaptionReloadToken((value) => value + 1);
   }
@@ -6133,7 +6149,7 @@ export default function PlayerScreen() {
       playerToast.info(tr("没有可重新翻译的字幕"));
       return;
     }
-    setStatus(tr("正在重新加载字幕…"));
+    setStatus('loading', tr("正在重新加载字幕…"));
     try {
       // "Retranslate" means a genuinely fresh run: drop both the cached
       // source captions and every saved batch for this video, then reload.
@@ -6147,7 +6163,7 @@ export default function PlayerScreen() {
       setCaptionForceReload(true);
       setCaptionReloadToken((value) => value + 1);
     } catch (error) {
-      setStatus(tr("重新加载失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
+      setStatus('reloadFailed', tr("重新加载失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
     }
   }
 }

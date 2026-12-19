@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 
 import type { SubtitleMode } from '@/src/core/types';
+import { captionToastKind, type CaptionStatusCode } from '@/src/core/captionStatus';
 import { toast } from '@/src/ui/app-toast';
 import { tr } from '@/src/core/i18n';
 import type { LoadFailureKind } from '@/src/core/networkDiagnose';
@@ -83,20 +84,21 @@ export const playerToast = {
 
 export type CaptionStatusToast = { tone: 'info' | 'error'; message: string };
 
-export function captionStatusToast(status: string): CaptionStatusToast | null {
-  if (/没有可用/.test(status)) {
-    return { tone: 'info', message: tr("这个视频没有字幕") };
+export function captionStatusToast(
+  code: CaptionStatusCode
+): CaptionStatusToast | null {
+  switch (captionToastKind(code)) {
+    case 'noCaption':
+      return { tone: 'info', message: tr('这个视频没有字幕') };
+    case 'readFailed':
+      return { tone: 'error', message: tr('字幕读取失败，请稍后重试') };
+    case 'partialFailed':
+      return { tone: 'error', message: tr('部分字幕翻译失败，稍后会自动重试') };
+    case 'translateFailed':
+      return { tone: 'error', message: tr('字幕翻译失败，请稍后重试') };
+    default:
+      return null;
   }
-  if (/^(字幕读取失败|重新加载失败)/.test(status)) {
-    return { tone: 'error', message: tr("字幕读取失败，请稍后重试") };
-  }
-  if (/^部分字幕翻译失败/.test(status)) {
-    return { tone: 'error', message: tr("部分字幕翻译失败，稍后会自动重试") };
-  }
-  if (/^翻译失败/.test(status)) {
-    return { tone: 'error', message: tr("字幕翻译失败，请稍后重试") };
-  }
-  return null;
 }
 
 export function sentenceModeLabel(mode: 'smart' | 'whole' | 'ai'): string {
