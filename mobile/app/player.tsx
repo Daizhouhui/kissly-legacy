@@ -1964,13 +1964,9 @@ export default function PlayerScreen() {
     return () => {
       orientationResumeTimers.current.forEach((timer) => clearTimeout(timer));
       orientationResumeTimers.current = [];
-      if (Platform.OS === 'ios') {
-        // iOS 上 unlockAsync 会让页面跟随设备物理方向；横屏退出播放页后
-        // 主页会以横屏渲染。Kissly 除播放页全屏外均为竖屏，离开时必须显式锁回竖屏。
-        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
-      } else {
-        ScreenOrientation.unlockAsync().catch(() => {});
-      }
+      // P2-3：Android 主页不保留横屏能力。双端离开播放页都显式锁回竖屏，
+      // 避免横屏/全屏退出后主页跟随系统旋转（iOS 的 unlockAsync 也会跟随物理方向）。
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
     };
   }, []);
 
@@ -2039,10 +2035,10 @@ export default function PlayerScreen() {
     } catch {}
   };
 
-  // 返回上一页：iOS 在横屏/全屏态直接离开时先把方向锁回竖屏再 pop，
+  // 返回上一页：双端在横屏/全屏态直接离开时先把方向锁回竖屏再 pop，
   // 避免主页在转场中以横屏布局渲染（卸载清理里也有一层竖屏兜底）。
   const leavePlayer = () => {
-    if (Platform.OS === 'ios' && (fullscreen || landscape)) {
+    if (fullscreen || landscape) {
       ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
         .catch(() => {})
         .finally(() => {
