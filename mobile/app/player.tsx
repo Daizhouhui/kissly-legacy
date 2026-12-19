@@ -165,6 +165,7 @@ import {
 } from '@/src/ui/playerHelpers';
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
+import { PlayerGestureLayer } from '@/src/ui/PlayerGestureLayer';
 import { usePlayerControls } from '@/src/ui/usePlayerControls';
 import { useCueSearch } from '@/src/ui/useCueSearch';
 import { hasWordTiming, useKaraokeClock } from '@/src/ui/useKaraokeClock';
@@ -3616,15 +3617,19 @@ export default function PlayerScreen() {
           <ActivityIndicator size="large" color="#FFFFFF" />
         </View>
       ) : null}
-      <Pressable
-        feedback="none"
+      <PlayerGestureLayer
+        width={windowSize.width}
+        height={windowSize.height}
         // YouTube's ad UI (including Skip Ad) lives in the WebView. Keep the
-        // full-screen tap catcher out of the way while an ad is playing.
-        pointerEvents={adShowing || videoLoadIssue ? 'none' : 'auto'}
-        style={StyleSheet.absoluteFill}
-        onPress={(event) =>
-          handleVideoStageTap(event, windowSize.width, windowSize.height)
-        }
+        // gesture layer out of the way while an ad is playing.
+        tappable={!adShowing && !videoLoadIssue}
+        gestureEnabled={videoTappable && settings.playerGestures !== false}
+        playing={playing}
+        onTap={handleVideoStageTap}
+        onSeek={handleGestureSeek}
+        onRateHoldStart={handleGestureRateHoldStart}
+        onRateHoldEnd={handleGestureRateHoldEnd}
+        style={{ zIndex: 1 }}
       />
       <Animated.View
         pointerEvents={controlsVisible && !videoLoadIssue ? 'box-none' : 'none'}
@@ -4713,7 +4718,7 @@ export default function PlayerScreen() {
       analysis: tr("AI 对话分析"),
       search: tr("搜索字幕"),
       export: tr("导出字幕"),
-      sleep: tr("睡眠定时"),
+      sleep: tr("定时关闭"),
       record: tr("跟读录音"),
       settingsMore: tr("字幕与手势"),
     };
@@ -4926,8 +4931,8 @@ export default function PlayerScreen() {
                     onPress={() => openSheetPanel('export', 'main')}
                   />
                   <SheetRow
-                    icon="moon-outline"
-                    title={tr("睡眠定时")}
+                    icon="timer-outline"
+                    title={tr("定时关闭")}
                     value={
                       sleepPreset == null
                         ? tr("关闭")

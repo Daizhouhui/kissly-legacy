@@ -106,11 +106,12 @@ check('F-21: 通知封装与提醒 UI/启动接线', () => {
   assert.match(layoutSrc, /installNotificationHandler\(\)/);
 });
 
-check('F-11: 手势开关透传与运行期切换', () => {
+check('F-11: 手势开关透传、运行期切换与横屏手势层', () => {
   assert.match(playerSrc, /window\.__kissGesturesEnabled =/);
   assert.match(playerSrc, /window\.__kissGesturesEnabled === false\) return;/);
   assert.match(playerSrc, /settings\.playerGestures !== false/);
   assert.match(playerSrc, /__kissGesturesEnabled=.*playerGestures/);
+  assert.match(playerSrc, /<PlayerGestureLayer[\s\S]{0,700}onSeek=\{handleGestureSeek\}/);
 });
 
 check('F-18: Reanimated 字幕切换淡入上移', () => {

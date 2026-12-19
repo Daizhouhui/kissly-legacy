@@ -105,6 +105,7 @@ export const SOURCE_EN: Record<string, string> = {
   "每遍间隔": "Interval per play",
   "搜索字幕": "Search captions",
   "睡眠定时": "Sleep timer",
+  "定时关闭": "Turn off timer",
   "A-B 片段循环": "A-B loop",
   "挖空听写": "Cloze dictation",
   "跟读录音": "Shadowing recorder",
