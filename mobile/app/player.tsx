@@ -79,7 +79,6 @@ import {
 import {
   formatSleepRemaining,
   shouldPauseForEndOfVideo,
-  sleepDeadline,
   sleepTimerLabel,
   type SleepTimerPreset,
 } from '@/src/core/sleepTimer';
@@ -186,6 +185,7 @@ import {
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
 import { usePlayerControls } from '@/src/ui/usePlayerControls';
+import { usePlayerSleepTimer } from '@/src/ui/usePlayerSleepTimer';
 import { useSheetPanelTransition } from '@/src/ui/useSheetPanelTransition';
 import {
   AnyWebView,
@@ -527,11 +527,6 @@ export default function PlayerScreen() {
   const [abRange, setAbRange] = useState<{ a: number; b: number } | null>(null);
   const [abStartPoint, setAbStartPoint] = useState<number | null>(null);
   const abRangeRef = useRef<{ a: number; b: number } | null>(null);
-  // F-12：睡眠定时。
-  const [sleepPreset, setSleepPreset] = useState<SleepTimerPreset | null>(null);
-  const sleepPresetRef = useRef<SleepTimerPreset | null>(null);
-  const [sleepDeadlineAt, setSleepDeadlineAt] = useState<number | null>(null);
-  const [sleepNow, setSleepNow] = useState(Date.now());
   // F-03：字幕导出。
   const [exportFormat, setExportFormat] = useState<SubtitleExportFormat>('srt');
   const [exportMode, setExportMode] = useState<SubtitleExportMode>('bilingual');
@@ -919,8 +914,6 @@ export default function PlayerScreen() {
     }
     return tokenKaraokeState(activeCueTokens, liveTime, true);
   }, [settings.karaokeHighlight, activeCue, activeCueTokens, liveTime]);
-  const sleepRemainingMs =
-    sleepDeadlineAt == null ? 0 : Math.max(0, sleepDeadlineAt - sleepNow);
 
   useEffect(() => {
     rateRef.current = rate;
@@ -928,9 +921,6 @@ export default function PlayerScreen() {
   useEffect(() => {
     abRangeRef.current = abRange;
   }, [abRange]);
-  useEffect(() => {
-    sleepPresetRef.current = sleepPreset;
-  }, [sleepPreset]);
 
   useEffect(() => {
     if (!playing || !settings.karaokeHighlight) return;
@@ -952,22 +942,6 @@ export default function PlayerScreen() {
   }, [playing, current]);
 
   useEffect(() => {
-    if (sleepDeadlineAt == null) return;
-    const timer = setInterval(() => setSleepNow(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, [sleepDeadlineAt]);
-
-  useEffect(() => {
-    if (sleepDeadlineAt == null || sleepNow < sleepDeadlineAt) return;
-    setSleepDeadlineAt(null);
-    setSleepPreset(null);
-    sleepPresetRef.current = null;
-    send('window.__kiss && window.__kiss.pause(); true;');
-    mirrorPlaying(false);
-    playerToast.info(tr("睡眠定时已到，已暂停播放"));
-  }, [sleepNow, sleepDeadlineAt]);
-
-  useEffect(() => {
     return () => {
       try {
         Speech.stop();
@@ -981,9 +955,6 @@ export default function PlayerScreen() {
     wordLookupSeqRef.current += 1;
     setAbRange(null);
     abRangeRef.current = null;
-    setSleepPreset(null);
-    sleepPresetRef.current = null;
-    setSleepDeadlineAt(null);
     setCueSearchQuery('');
     setClozeAnswers({});
     setClozeReveal({});
@@ -1059,43 +1030,6 @@ export default function PlayerScreen() {
     videoBuffering,
     controlsOverlayOpen,
   });
-  useEffect(() => {
-    if (
-      Platform.OS === 'web' ||
-      hideVideo ||
-      blindMode ||
-      adShowing ||
-      videoProblem
-    ) {
-      setControlsVisible(true);
-      return;
-    }
-    if (
-      !controlsVisible ||
-      !playing ||
-      videoLoading ||
-      videoBuffering ||
-      controlsOverlayOpen
-    ) {
-      return;
-    }
-    const timer = setTimeout(
-      () => setControlsVisible(false),
-      CONTROLS_HIDE_DELAY_MS
-    );
-    return () => clearTimeout(timer);
-  }, [
-    playing,
-    adShowing,
-    blindMode,
-    controlsVisible,
-    controlsActivity,
-    controlsOverlayOpen,
-    hideVideo,
-    videoLoading,
-    videoBuffering,
-    videoProblem,
-  ]);
 
   useEffect(() => {
     setRepeatPass(0);
@@ -2227,6 +2161,21 @@ export default function PlayerScreen() {
 
   const send = (script: string) => {
     webRef.current?.injectJavaScript(script);
+  };
+
+  const {
+    sleepPreset,
+    sleepPresetRef,
+    sleepDeadlineAt,
+    sleepRemainingMs,
+    setSleepPreset,
+    setSleepDeadlineAt,
+    startSleepTimer: armSleepTimer,
+    cancelSleepTimer,
+  } = usePlayerSleepTimer({ videoId, send, mirrorPlaying });
+  const startSleepTimer = (preset: SleepTimerPreset) => {
+    armSleepTimer(preset);
+    setSheet(false);
   };
 
   const togglePlay = () => {
@@ -3388,27 +3337,6 @@ export default function PlayerScreen() {
     setFollowingTranscript(true);
     seekTo(cue.start);
     setTimeout(() => scrollToCueIndex(index, true, 0.22), 80);
-  };
-
-  const startSleepTimer = (preset: SleepTimerPreset) => {
-    const deadline = sleepDeadline(preset, Date.now());
-    sleepPresetRef.current = preset;
-    setSleepPreset(preset);
-    setSleepDeadlineAt(deadline);
-    setSleepNow(Date.now());
-    if (preset === 'end-of-video') {
-      playerToast.success(tr("将在本集播完后自动暂停"));
-    } else {
-      playerToast.success(tr("已设置 {time} 后暂停", { time: sleepTimerLabel(preset) }));
-    }
-    setSheet(false);
-  };
-
-  const cancelSleepTimer = () => {
-    sleepPresetRef.current = null;
-    setSleepPreset(null);
-    setSleepDeadlineAt(null);
-    playerToast.info(tr("已取消睡眠定时"));
   };
 
   const markAbStart = () => {
