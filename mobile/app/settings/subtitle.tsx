@@ -14,6 +14,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '../../src/core/store';
 import { DEFAULT_SETTINGS } from '../../src/core/defaults';
 import { normalizeLandscapePosition } from '../../src/core/settingsNormalize';
+import {
+  matchesSubtitleTemplate,
+  SUBTITLE_TEMPLATES,
+} from '../../src/core/subtitleTemplates';
 import { SubtitleFont, SubtitleMode } from '../../src/core/types';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
 import { AppPressable } from '../../src/ui/app-pressable';
@@ -234,6 +238,53 @@ export default function SubtitleSettingsScreen() {
             ) : null}
           </View>
         </LinearGradient>
+
+        <SectionTitle title={tr("样式模板")} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {SUBTITLE_TEMPLATES.map((template) => {
+            const active = matchesSubtitleTemplate(subtitles, template);
+            return (
+              <Pressable
+                key={template.id}
+                tone={active ? 'surface' : undefined}
+                onPress={() => setSubtitle(template.patch)}
+                accessibilityLabel={`${tr(template.name)} ${tr(template.description)}`}
+                style={{
+                  width: '48.5%',
+                  paddingVertical: 11,
+                  paddingHorizontal: 12,
+                  borderRadius: RADIUS.control,
+                  borderWidth: 1,
+                  borderColor: active
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                  backgroundColor: active
+                    ? theme.colors.primarySoft
+                    : theme.colors.card,
+                }}
+              >
+                <Text
+                  style={{
+                    color: active ? theme.colors.primary : theme.colors.text,
+                    fontSize: 13.5,
+                    fontWeight: '800',
+                  }}
+                >
+                  {tr(template.name)}
+                </Text>
+                <Text
+                  style={{
+                    color: theme.colors.textTertiary,
+                    fontSize: 11,
+                    marginTop: 2,
+                  }}
+                >
+                  {tr(template.description)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         <SectionTitle title={tr("显示模式")} />
         <View style={{ flexDirection: 'row', gap: 8 }}>

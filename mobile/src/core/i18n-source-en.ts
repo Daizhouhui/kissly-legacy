@@ -1080,5 +1080,13 @@ export const SOURCE_EN: Record<string, string> = {
   "免费引擎失败，即将使用付费引擎": "Free engine failed; using a paid engine",
   "将尝试付费引擎「{provider}」，可能产生 API 费用。是否继续？": "Will try paid engine “{provider}”, which may incur API charges. Continue?",
   "已取消付费引擎兜底": "Paid engine fallback cancelled",
-  "已缓存字幕 {lines} 条，预计节省 {calls} 次翻译调用": "Cached subtitles: {lines} lines · est. {calls} translation calls saved"
+  "已缓存字幕 {lines} 条，预计节省 {calls} 次翻译调用": "Cached subtitles: {lines} lines · est. {calls} translation calls saved",
+  "样式模板": "Style presets",
+  "双语 + 中等字号": "Bilingual, medium size",
+  "精简": "Compact",
+  "小字号 + 轻背景": "Smaller text, light background",
+  "影院": "Cinema",
+  "大字号 + 高对比": "Larger text, high contrast",
+  "专注原文": "Original only",
+  "仅原文 + 衬线字体": "Original only, serif font"
 };
