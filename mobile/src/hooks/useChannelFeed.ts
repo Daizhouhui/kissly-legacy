@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { mergeChannelItems, takeChannelBatch, uniqueVideoItems } from '../core/feedBatches';
+import { tr } from '../core/i18n';
 import { VideoItem } from '../core/types';
 import {
   ChannelInfo,
@@ -340,7 +341,7 @@ export function useChannelFeed(channelId: string, options: ChannelFeedOptions = 
     if (generation !== generationRef.current) return;
     setLoading(false);
     if (!pageOk && !rssOk && !itemsRef.current.length) {
-      setError('频道视频加载失败，请稍后重试。');
+      setError(tr('频道视频加载失败，请稍后重试。'));
     }
   }, [backgroundRefresh, channelAvatar, channelId, channelTitle, enabled, prefetchNext]);
 

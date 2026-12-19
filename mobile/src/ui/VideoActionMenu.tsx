@@ -15,6 +15,9 @@ import { CONTINUOUS_CORNER, RADIUS } from '../tokens';
 import { AppPressable } from './app-pressable';
 import { useAppTheme } from './theme';
 import { usePopoverTransition } from './use-popover-transition';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const MENU_WIDTH = 130;
 const MENU_WIDTH_WITH_REMOVE = 196;
@@ -102,24 +105,24 @@ export function VideoActionMenu({
     danger?: boolean;
   }> = [];
   if (showPlay) {
-    items.push({ key: 'play', icon: 'play-outline', label: '立即观看', onPress: onPlay });
+    items.push({ key: 'play', icon: 'play-outline', label: tr("立即观看"), onPress: onPlay });
   }
   if (showMarkWatched) {
     items.push({
       key: 'watched',
       icon: 'checkmark-circle-outline',
-      label: '标为已看',
+      label: tr("标为已看"),
       onPress: onMarkWatched,
     });
   }
   if (showChannel) {
-    items.push({ key: 'channel', icon: 'person-circle-outline', label: '频道详情', onPress: onChannel });
+    items.push({ key: 'channel', icon: 'person-circle-outline', label: tr("频道详情"), onPress: onChannel });
   }
   if (showFavorite) {
     items.push({
       key: 'favorite',
       icon: favorited ? 'bookmark' : 'bookmark-outline',
-      label: favorited ? '取消收藏' : '收藏',
+      label: favorited ? tr("取消收藏") : tr("收藏"),
       onPress: onFavorite,
     });
   }
@@ -127,7 +130,7 @@ export function VideoActionMenu({
     items.push({
       key: 'remove-continue',
       icon: 'close-circle-outline',
-      label: '从继续观看中移除',
+      label: tr("从继续观看中移除"),
       onPress: onRemoveFromContinue,
       danger: true,
     });

@@ -4,6 +4,7 @@ import {
   systemTranslate,
 } from '../../../modules/kissly-system-translate';
 import { withTimeout } from '../http';
+import { tr } from '../i18n';
 import { getSettings } from '../store';
 import {
   assertSystemLanguageSupported,
@@ -33,12 +34,12 @@ export async function systemTranslateTexts(
   await withTimeout(
     prepareSystemTranslation(source, target),
     timeoutMs,
-    '系统翻译模型准备超时'
+    tr('系统翻译模型准备超时')
   );
   return withTimeout(
     systemTranslate(texts, source, target, timeoutMs),
     timeoutMs,
-    '系统翻译超时'
+    tr('系统翻译超时')
   );
 }
 

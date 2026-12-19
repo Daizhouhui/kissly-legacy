@@ -23,6 +23,9 @@ import { AppPressable } from '@/src/ui/app-pressable';
 import { useAppTheme } from '@/src/ui/theme';
 import { normalizeYoutubeAvatarUrl } from '@/src/ui/youtube-avatar-url';
 import { isAllowedYoutubeProbeUrl } from '@/src/ui/youtube-login-probe-url';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -399,6 +402,7 @@ function ImportAvatar({ uri, title }: { uri?: string; title: string }) {
 }
 
 export default function YoutubeAccountScreen() {
+  useI18n();
   const insets = useSafeAreaInsets();
   const theme = useAppTheme();
   const addSubscriptions = useAppStore((state) => state.addSubscriptions);
@@ -410,7 +414,7 @@ export default function YoutubeAccountScreen() {
   const progressHideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasLoadedRef = useRef(false);
   const firstLoadRef = useRef(true);
-  const [status, setStatus] = useState('请在上方网页中登录 YouTube 账号');
+  const [status, setStatus] = useState(tr("请在上方网页中登录 YouTube 账号"));
   const [progress, setProgress] = useState(0.06);
   const [progressVisible, setProgressVisible] = useState(true);
   const [extracting, setExtracting] = useState(false);
@@ -450,7 +454,7 @@ export default function YoutubeAccountScreen() {
       // behind an overlay made the previous build look "stuck forever".
       setProgressVisible(false);
       setFailed(true);
-      setStatus('页面仍在加载。可以继续等待，或点下方按钮重试/改用浏览器。');
+      setStatus(tr("页面仍在加载。可以继续等待，或点下方按钮重试/改用浏览器。"));
     }, 20000);
   };
 
@@ -463,7 +467,7 @@ export default function YoutubeAccountScreen() {
   }, []);
 
   const reload = () => {
-    setStatus('正在重新打开 YouTube…');
+    setStatus(tr("正在重新打开 YouTube…"));
     firstLoadRef.current = true;
     beginLoad();
     webRef.current?.reload();
@@ -471,7 +475,7 @@ export default function YoutubeAccountScreen() {
 
   const extract = () => {
     setExtracting(true);
-    setStatus('正在读取你的订阅频道…');
+    setStatus(tr("正在读取你的订阅频道…"));
     webRef.current?.injectJavaScript('window.__kissExtractChannels && window.__kissExtractChannels(); true;');
   };
 
@@ -485,8 +489,11 @@ export default function YoutubeAccountScreen() {
       setLastCount(0);
       setStatus(
         debug
-          ? `没有读取到频道（页面找到 ${debug.data ?? 0} 个数据项、${debug.domLinks ?? 0} 个频道链接）。请确认停在“订阅频道”页面后重试。`
-          : '没有读取到频道。请确认已登录，并停在“订阅频道”页面后重试。'
+          ? tr("没有读取到频道（页面找到 {data} 个数据项、{links} 个频道链接）。请确认停在“订阅频道”页面后重试。", {
+            data: debug.data ?? 0,
+            links: debug.domLinks ?? 0,
+          })
+          : tr("没有读取到频道。请确认已登录，并停在“订阅频道”页面后重试。")
       );
       return;
     }
@@ -509,7 +516,10 @@ export default function YoutubeAccountScreen() {
     if (pending.length) {
       let cursor = 0;
       let finished = 0;
-      setStatus(`已找到 ${raw.length} 个频道，正在解析 ${pending.length} 个账号…`);
+      setStatus(tr("已找到 {total} 个频道，正在解析 {pending} 个账号…", {
+        total: raw.length,
+        pending: pending.length,
+      }));
       const worker = async () => {
         while (true) {
           const index = cursor++;
@@ -530,7 +540,11 @@ export default function YoutubeAccountScreen() {
           finished++;
           if (finished % 5 === 0 || finished === pending.length) {
             setStatus(
-              `已找到 ${raw.length} 个频道，正在解析账号 ${finished}/${pending.length}…`
+              tr("已找到 {total} 个频道，正在解析账号 {finished}/{pending}…", {
+                total: raw.length,
+                finished,
+                pending: pending.length,
+              })
             );
           }
         }
@@ -544,11 +558,14 @@ export default function YoutubeAccountScreen() {
     const uniqueResolved = Array.from(
       new Map(resolved.map((item) => [item.channelId, item])).values()
     );
-    const suffix = failed > 0 ? `，${failed} 个未能识别账号` : '';
+    const suffix = failed > 0 ? tr("，{count} 个未能识别账号", { count: failed }) : '';
     setLastCount(uniqueResolved.length);
     if (uniqueResolved.length === 0) {
       setStatus(
-        `没有读取到有效的 Channel ID（找到 ${raw.length} 个频道项${suffix}）。请重试或改用 CSV 导入。`
+        tr("没有读取到有效的 Channel ID（找到 {count} 个频道项{suffix}）。请重试或改用 CSV 导入。", {
+          count: raw.length,
+          suffix,
+        })
       );
       return;
     }
@@ -565,7 +582,7 @@ export default function YoutubeAccountScreen() {
     );
     setReviewNote(suffix);
     setReviewOpen(true);
-    setStatus(`读取到 ${uniqueResolved.length} 个频道，请选择要导入的频道${suffix}。`);
+    setStatus(tr("读取到 {count} 个频道，请选择要导入的频道{suffix}。", { count: uniqueResolved.length, suffix }));
   };
 
   const toggleReviewItem = (channelId: string) => {
@@ -594,7 +611,7 @@ export default function YoutubeAccountScreen() {
       (item) => selectedIds.has(item.channelId) && !currentExisting.has(item.channelId)
     );
     if (!chosen.length) {
-      setStatus('还没有选择要导入的频道。');
+      setStatus(tr("还没有选择要导入的频道。"));
       return;
     }
     const before = useAppStore.getState().subscriptions.length;
@@ -603,7 +620,11 @@ export default function YoutubeAccountScreen() {
     const added = Math.max(0, after - before);
     setReviewOpen(false);
     setStatus(
-      `已导入 ${chosen.length} 个频道，新增 ${added} 个${reviewNote}。`
+      tr("已导入 {chosen} 个频道，新增 {added} 个{note}。", {
+        chosen: chosen.length,
+        added,
+        note: reviewNote,
+      })
     );
   };
 
@@ -637,7 +658,7 @@ export default function YoutubeAccountScreen() {
         clearProgressHide();
         setProgressVisible(false);
         setFailed(true);
-        setStatus('Google 拦截了应用内登录，请改用 CSV 导入订阅。');
+        setStatus(tr("Google 拦截了应用内登录，请改用 CSV 导入订阅。"));
       }
       return;
     }
@@ -670,13 +691,13 @@ export default function YoutubeAccountScreen() {
           <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: theme.colors.text }]}>YouTube 账户</Text>
+          <Text style={[styles.title, { color: theme.colors.text }]}>{tr("YouTube 账户")}</Text>
           <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]} numberOfLines={1}>
             {!loginChecked
-              ? '正在检测登录状态…'
+              ? tr("正在检测登录状态…")
               : loggedIn
-                ? '检测到:已登录'
-                : '检测到:未登录'}
+                ? tr("检测到:已登录")
+                : tr("检测到:未登录")}
           </Text>
         </View>
         <View
@@ -748,8 +769,8 @@ export default function YoutubeAccountScreen() {
             setFailed(false);
             firstLoadRef.current = false;
             setStatus((current) =>
-              current.startsWith('页面仍在加载') || current.startsWith('正在打开')
-                ? '请在上方网页中登录 YouTube 账号'
+              current.startsWith(tr("页面仍在加载")) || current.startsWith(tr("正在打开"))
+                ? tr("请在上方网页中登录 YouTube 账号")
                 : current
             );
             if (isAllowedYoutubeProbeUrl(String(event?.nativeEvent?.url || ''))) {
@@ -761,7 +782,7 @@ export default function YoutubeAccountScreen() {
             clearProgressHide();
             setProgressVisible(false);
             setFailed(true);
-            setStatus('网页加载失败，请检查网络后重试。');
+            setStatus(tr("网页加载失败，请检查网络后重试。"));
           }}
           onMessage={onMessage}
           onShouldStartLoadWithRequest={(request: any) => {
@@ -784,16 +805,15 @@ export default function YoutubeAccountScreen() {
         >
           <Ionicons name="cloud-offline-outline" size={18} color={theme.colors.primary} />
           <Text style={{ flex: 1, color: theme.colors.textSecondary, fontSize: 11.5, lineHeight: 17 }}>
-            页面加载较慢或没有出来。网页仍在下方继续加载，不会挡住登录界面。
-          </Text>
+            {tr("页面加载较慢或没有出来。网页仍在下方继续加载，不会挡住登录界面。")}</Text>
           <Pressable onPress={reload} tone="onColor" style={[styles.bannerButton, { backgroundColor: theme.colors.primary }]}>
-            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>重试</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{tr("重试")}</Text>
           </Pressable>
           <Pressable
             onPress={() => Linking.openURL(LOGIN_URL).catch(() => {})}
             style={[styles.bannerButton, { backgroundColor: theme.colors.surface }]}
           >
-            <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '700' }}>浏览器</Text>
+            <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '700' }}>{tr("浏览器")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -805,8 +825,7 @@ export default function YoutubeAccountScreen() {
           </Text>
           {lastCount !== null ? (
             <Text style={[styles.count, { color: theme.colors.textTertiary }]}>
-              上次读取 {lastCount} 个频道 · 当前共 {subscriptions.length} 个
-            </Text>
+              {tr("上次读取")}{lastCount} {tr("个频道 · 当前共")}{subscriptions.length} {tr("个")}</Text>
           ) : null}
         </View>
         <Pressable
@@ -820,7 +839,7 @@ export default function YoutubeAccountScreen() {
           ) : (
             <Ionicons name="download-outline" size={18} color="#FFFFFF" />
           )}
-          <Text style={styles.importText}>{extracting ? '读取中…' : '导入订阅'}</Text>
+          <Text style={styles.importText}>{extracting ? tr("读取中…") : tr("导入订阅")}</Text>
         </Pressable>
       </View>
 
@@ -848,11 +867,9 @@ export default function YoutubeAccountScreen() {
             <View style={styles.reviewHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.reviewTitle, { color: theme.colors.text }]}>
-                  选择要导入的频道
-                </Text>
+                  {tr("选择要导入的频道")}</Text>
                 <Text style={[styles.reviewSubtitle, { color: theme.colors.textTertiary }]}>
-                  {reviewItems.length} 个 · 已订阅 {reviewItems.length - importableItems.length} 个
-                  {reviewNote}
+                  {reviewItems.length} {tr("个 · 已订阅")}{reviewItems.length - importableItems.length} {tr("个")}{reviewNote}
                 </Text>
               </View>
               <Pressable
@@ -866,8 +883,7 @@ export default function YoutubeAccountScreen() {
 
             <View style={[styles.reviewToolbar, { borderColor: theme.colors.border }]}>
               <Text style={[styles.reviewSelected, { color: theme.colors.textSecondary }]}>
-                已选 {selectedIds.size} 个
-              </Text>
+                {tr("已选")}{selectedIds.size} {tr("个")}</Text>
               {importableItems.length ? (
                 <Pressable
                   onPress={toggleAllReviewItems}
@@ -883,13 +899,12 @@ export default function YoutubeAccountScreen() {
                   }}
                 >
                   <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>
-                    {selectedIds.size >= importableItems.length ? '取消全选' : '全选'}
+                    {selectedIds.size >= importableItems.length ? tr("取消全选") : tr("全选")}
                   </Text>
                 </Pressable>
               ) : (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 12 }}>
-                  全部已订阅
-                </Text>
+                  {tr("全部已订阅")}</Text>
               )}
             </View>
 
@@ -936,8 +951,7 @@ export default function YoutubeAccountScreen() {
                     </View>
                     {exists ? (
                       <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>
-                        已订阅
-                      </Text>
+                        {tr("已订阅")}</Text>
                     ) : (
                       <Ionicons
                         name={selected ? 'checkbox' : 'square-outline'}
@@ -956,8 +970,7 @@ export default function YoutubeAccountScreen() {
                 style={[styles.reviewCancel, { backgroundColor: theme.colors.surfaceAlt }]}
               >
                 <Text style={{ color: theme.colors.textSecondary, fontSize: 13, fontWeight: '700' }}>
-                  取消
-                </Text>
+                  {tr("取消")}</Text>
               </Pressable>
               <Pressable
                 disabled={selectedIds.size === 0}
@@ -970,7 +983,7 @@ export default function YoutubeAccountScreen() {
                 ]}
               >
                 <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
-                  {selectedIds.size ? `导入 ${selectedIds.size} 个` : '导入选中'}
+                  {selectedIds.size ? tr("导入 {count} 个", { count: selectedIds.size }) : tr("导入选中")}
                 </Text>
               </Pressable>
             </View>

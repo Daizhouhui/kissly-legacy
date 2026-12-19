@@ -25,7 +25,7 @@ const LEARNING_LANGUAGES = [
 
 export default function LanguageSettingsScreen() {
   const theme = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const settings = useAppStore((state) => state.settings);
   const patchSettings = useAppStore((state) => state.patchSettings);
   const showExplainer = useShowExplainerCopy();
@@ -59,9 +59,9 @@ export default function LanguageSettingsScreen() {
             <View style={[styles.iconBox, { backgroundColor: theme.colors.primarySoft }]}>
               <Ionicons name="school-outline" size={20} color={theme.colors.primary} />
             </View>
-            <Text style={[styles.rowTitle, { color: theme.colors.text }]}>学习中</Text>
+            <Text style={[styles.rowTitle, { color: theme.colors.text }]}>{t('settings.language.learning')}</Text>
             <Text style={[styles.rowValue, { color: theme.colors.textSecondary }]}>
-              {learning.label}
+              {tr(learning.label)}
             </Text>
             <Ionicons name="chevron-forward" size={17} color={theme.colors.textTertiary} />
           </Pressable>
@@ -69,9 +69,9 @@ export default function LanguageSettingsScreen() {
             <View style={[styles.iconBox, { backgroundColor: theme.colors.primarySoft }]}>
               <Ionicons name="language-outline" size={20} color={theme.colors.primary} />
             </View>
-            <Text style={[styles.rowTitle, { color: theme.colors.text }]}>翻译语言</Text>
+            <Text style={[styles.rowTitle, { color: theme.colors.text }]}>{t('settings.language.target')}</Text>
             <Text style={[styles.rowValue, { color: theme.colors.textSecondary }]}>
-              {target.label}
+              {tr(target.label)}
             </Text>
             <Ionicons name="chevron-forward" size={17} color={theme.colors.textTertiary} />
           </Pressable>
@@ -81,7 +81,7 @@ export default function LanguageSettingsScreen() {
             </View>
             <Text style={[styles.rowTitle, { color: theme.colors.text }]}>{t('settings.language.interface')}</Text>
             <Text style={[styles.rowValue, { color: theme.colors.textSecondary }]}>
-              {currentInterface.label}
+              {tr(currentInterface.label)}
             </Text>
             <Ionicons name="chevron-forward" size={17} color={theme.colors.textTertiary} />
           </Pressable>
@@ -133,11 +133,11 @@ export default function LanguageSettingsScreen() {
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                      {language.label}
+                      {tr(language.label)}
                     </Text>
                     {native ? (
                       <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                        {native}
+                        {tr(native)}
                       </Text>
                     ) : null}
                   </View>

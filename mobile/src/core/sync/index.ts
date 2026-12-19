@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { getSecret } from '../secrets';
 import {
   mergeSettings,
@@ -76,9 +77,9 @@ export async function getWebdavConfig(): Promise<WebDavConfig> {
 
 export async function testWebdav(config?: WebDavConfig): Promise<void> {
   const resolved = config ?? (await getWebdavConfig());
-  if (!resolved.url.trim()) throw new Error('请填写 WebDAV 地址');
-  if (!resolved.username.trim()) throw new Error('请填写 WebDAV 用户名');
-  if (!resolved.password) throw new Error('请填写 WebDAV 应用密码');
+  if (!resolved.url.trim()) throw new Error(tr('请填写 WebDAV 地址'));
+  if (!resolved.username.trim()) throw new Error(tr('请填写 WebDAV 用户名'));
+  if (!resolved.password) throw new Error(tr('请填写 WebDAV 应用密码'));
   const client = new WebdavClient(resolved);
   await client.test();
 }
@@ -492,12 +493,12 @@ export function syncNow(): Promise<string> {
 
 async function runSyncNow(): Promise<string> {
   const config = await getWebdavConfig();
-  if (!config.enabled) throw new Error('WebDAV 同步未启用');
+  if (!config.enabled) throw new Error(tr('WebDAV 同步未启用'));
   if (!config.url.trim() || !config.username.trim() || !config.password) {
-    throw new Error('请先填写完整的 WebDAV 配置');
+    throw new Error(tr('请先填写完整的 WebDAV 配置'));
   }
   const state = useAppStore.getState();
-  state.setSync('syncing', '正在同步…');
+  state.setSync('syncing', tr('正在同步…'));
 
   try {
     const client = new WebdavClient(config);
@@ -526,9 +527,14 @@ async function runSyncNow(): Promise<string> {
     await syncSettingsFile(client);
 
     const now = Date.now();
-    const summary = `同步完成 · ${subscriptions} 订阅 · ${favorites} 收藏 · ${sentences} 句子${
-      vocabulary ? ` · ${vocabulary} 生词` : ''
-    }${progress ? ` · ${progress} 条进度` : ''}`;
+    const summary =
+      tr('同步完成 · {subs} 订阅 · {favs} 收藏 · {sentences} 句子', {
+        subs: subscriptions,
+        favs: favorites,
+        sentences,
+      }) +
+      (vocabulary ? tr(' · {count} 生词', { count: vocabulary }) : '') +
+      (progress ? tr(' · {count} 条进度', { count: progress }) : '');
     useAppStore.getState().setSync('ok', summary, now);
     return summary;
   } catch (error) {

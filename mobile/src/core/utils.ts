@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+
 export function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
@@ -20,10 +22,10 @@ export function relativeTime(timestamp: number): string {
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  if (diff < minute) return '刚刚';
-  if (diff < hour) return `${Math.floor(diff / minute)} 分钟前`;
-  if (diff < day) return `${Math.floor(diff / hour)} 小时前`;
-  if (diff < 30 * day) return `${Math.floor(diff / day)} 天前`;
+  if (diff < minute) return tr('刚刚');
+  if (diff < hour) return tr('{count} 分钟前', { count: Math.floor(diff / minute) });
+  if (diff < day) return tr('{count} 小时前', { count: Math.floor(diff / hour) });
+  if (diff < 30 * day) return tr('{count} 天前', { count: Math.floor(diff / day) });
   const d = new Date(timestamp);
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 }

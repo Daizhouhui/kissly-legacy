@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { tr } from '../core/i18n';
 import { VideoItem } from '../core/types';
 import { formatTime, relativeTime } from '../core/utils';
 import { useAppStore } from '../core/store';
@@ -176,8 +177,8 @@ export function VideoCard({
           {item.viewCount ? (
             <Text style={metaTextStyle}>
               {item.viewCount >= 10000
-                ? `${(item.viewCount / 10000).toFixed(1)}万次观看`
-                : `${item.viewCount} 次观看`}
+                ? tr("{count}万次观看", { count: (item.viewCount / 10000).toFixed(1) })
+                : tr("{count} 次观看", { count: item.viewCount })}
             </Text>
           ) : null}
           <Text style={metaTextStyle}>{relativeTime(item.published)}</Text>

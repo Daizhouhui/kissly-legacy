@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 
-import { parseTakeoutCsv } from '../src/core/youtube/takeout.ts';
+import { loadTsModule } from './ts-module-loader.mjs';
+
+const { parseTakeoutCsv } = loadTsModule(
+  new URL('../src/core/youtube/takeout.ts', import.meta.url)
+);
 
 let count = 0;
 function check(name, fn) {

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import {
   ChannelSearchResult,
   searchChannelsPage,
@@ -173,7 +174,7 @@ export async function loadInitialChannelFeed(
   if (settled.every((item) => item.status === 'rejected')) {
     const first = settled[0];
     if (first && first.status === 'rejected') throw first.reason;
-    throw new Error('频道搜索失败');
+    throw new Error(tr('频道搜索失败'));
   }
   feed.exhausted = !hasRemaining(feed);
   return feed.sorted;

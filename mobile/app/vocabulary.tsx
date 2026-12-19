@@ -30,12 +30,16 @@ import { toast } from '../src/ui/app-toast';
 import { AppPressable } from '../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle } from '../src/ui/components';
 import { useAppTheme } from '../src/ui/theme';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
 type FilterId = 'all' | 'due' | 'learning' | 'known';
 
 export default function VocabularyScreen() {
+  useI18n();
   const theme = useAppTheme();
   const windowSize = useWindowDimensions();
   const layout = useMemo(
@@ -74,14 +78,14 @@ export default function VocabularyScreen() {
       Speech.stop();
       Speech.speak(word, { language: 'en-US', rate: 0.9 });
     } catch {
-      toast.info('当前设备不支持朗读');
+      toast.info(tr("当前设备不支持朗读"));
     }
   };
 
   const startReview = () => {
     const nextQueue = reviewQueue(vocabulary);
     if (!nextQueue.length) {
-      toast.info('今天没有到期生词，可以稍后再来复习');
+      toast.info(tr("今天没有到期生词，可以稍后再来复习"));
       return;
     }
     setQueue(nextQueue);
@@ -102,7 +106,7 @@ export default function VocabularyScreen() {
       setReviewing(false);
       setQueue([]);
       setQueueIndex(0);
-      toast.success('本轮复习完成');
+      toast.success(tr("本轮复习完成"));
       return;
     }
     setQueueIndex((index) => index + 1);
@@ -111,13 +115,13 @@ export default function VocabularyScreen() {
 
   const exportVocabulary = async (kind: 'csv' | 'anki') => {
     if (!vocabulary.length) {
-      toast.info('生词本为空，先在播放页长按单词收藏吧');
+      toast.info(tr("生词本为空，先在播放页长按单词收藏吧"));
       return;
     }
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        toast.info('当前设备没有可用的系统分享面板');
+        toast.info(tr("当前设备没有可用的系统分享面板"));
         return;
       }
       const content = kind === 'csv' ? vocabularyToCsv(vocabulary) : vocabularyToAnkiTsv(vocabulary);
@@ -127,19 +131,23 @@ export default function VocabularyScreen() {
       await FileSystem.writeAsStringAsync(path, content);
       await Sharing.shareAsync(path, {
         mimeType: kind === 'csv' ? 'text/csv' : 'text/tab-separated-values',
-        dialogTitle: '导出生词本',
+        dialogTitle: tr("导出生词本"),
         UTI: kind === 'csv' ? 'public.comma-separated-values-text' : 'public.plain-text',
       });
     } catch (error) {
-      toast.error(`导出失败：${error instanceof Error ? error.message : String(error)}`);
+      toast.error(
+        tr("导出失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
+      );
     }
   };
 
   const confirmRemove = (entry: WordEntry) => {
-    Alert.alert('移出生词本？', `将删除「${entry.word}」及其释义缓存。`, [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(tr("移出生词本？"), tr("将删除「{word}」及其释义缓存。", { word: entry.word }), [
+      { text: tr("取消"), style: 'cancel' },
       {
-        text: '删除',
+        text: tr("删除"),
         style: 'destructive',
         onPress: () => removeVocabulary(entry.id),
       },
@@ -151,8 +159,8 @@ export default function VocabularyScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <NavHeader
-        title="生词本"
-        subtitle="长按字幕单词收藏，按 1/3/7/15 天间隔复习"
+        title={tr("生词本")}
+        subtitle={tr("长按字幕单词收藏，按 1/3/7/15 天间隔复习")}
         right={
           <Pressable
             onPress={() => exportVocabulary('csv')}
@@ -179,10 +187,10 @@ export default function VocabularyScreen() {
           <Card style={{ padding: 18 }}>
             <View style={styles.reviewTop}>
               <Text style={{ color: theme.colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                复习 {queueIndex + 1} / {queue.length}
+                {tr("复习")}{queueIndex + 1} / {queue.length}
               </Text>
               <Pressable onPress={() => setReviewing(false)} hitSlop={8}>
-                <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>退出</Text>
+                <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>{tr("退出")}</Text>
               </Pressable>
             </View>
             <Text style={{ color: theme.colors.text, fontSize: 30, fontWeight: '900', marginTop: 14 }}>
@@ -191,7 +199,7 @@ export default function VocabularyScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
               {currentWord.lemma && currentWord.lemma !== currentWord.word ? (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 12 }}>
-                  原形 {currentWord.lemma}
+                  {tr("原形")}{currentWord.lemma}
                 </Text>
               ) : null}
               {currentWord.phoneticUs || currentWord.phoneticUk ? (
@@ -216,7 +224,7 @@ export default function VocabularyScreen() {
             {reveal ? (
               <View style={{ marginTop: 14 }}>
                 <Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '700', lineHeight: 23 }}>
-                  {currentWord.meaning || '（暂无释义）'}
+                  {currentWord.meaning || tr("（暂无释义）")}
                 </Text>
                 {currentWord.sentenceTranslation ? (
                   <Text style={{ color: theme.colors.textSecondary, fontSize: 13, lineHeight: 20, marginTop: 6 }}>
@@ -230,8 +238,7 @@ export default function VocabularyScreen() {
                 style={[styles.revealBtn, { backgroundColor: theme.colors.primarySoft }]}
               >
                 <Text style={{ color: theme.colors.primary, fontSize: 14, fontWeight: '800' }}>
-                  点击显示释义
-                </Text>
+                  {tr("点击显示释义")}</Text>
               </Pressable>
             )}
             <View style={styles.gradeRow}>
@@ -239,19 +246,19 @@ export default function VocabularyScreen() {
                 onPress={() => grade('unknown')}
                 style={[styles.gradeBtn, { backgroundColor: `${theme.colors.danger}18` }]}
               >
-                <Text style={{ color: theme.colors.danger, fontSize: 13, fontWeight: '800' }}>不认识</Text>
+                <Text style={{ color: theme.colors.danger, fontSize: 13, fontWeight: '800' }}>{tr("不认识")}</Text>
               </Pressable>
               <Pressable
                 onPress={() => grade('fuzzy')}
                 style={[styles.gradeBtn, { backgroundColor: `${theme.colors.warning}1C` }]}
               >
-                <Text style={{ color: theme.colors.warning, fontSize: 13, fontWeight: '800' }}>模糊</Text>
+                <Text style={{ color: theme.colors.warning, fontSize: 13, fontWeight: '800' }}>{tr("模糊")}</Text>
               </Pressable>
               <Pressable
                 onPress={() => grade('known')}
                 style={[styles.gradeBtn, { backgroundColor: `${theme.colors.success}1C` }]}
               >
-                <Text style={{ color: theme.colors.success, fontSize: 13, fontWeight: '800' }}>认识</Text>
+                <Text style={{ color: theme.colors.success, fontSize: 13, fontWeight: '800' }}>{tr("认识")}</Text>
               </Pressable>
             </View>
           </Card>
@@ -259,10 +266,10 @@ export default function VocabularyScreen() {
           <>
             <Card style={{ padding: 16 }}>
               <View style={styles.summaryRow}>
-                <SummaryCell label="总词数" value={summary.total} color={theme.colors.text} />
-                <SummaryCell label="待复习" value={summary.due} color={theme.colors.primary} />
-                <SummaryCell label="学习中" value={summary.learning} color={theme.colors.warning} />
-                <SummaryCell label="已掌握" value={summary.known} color={theme.colors.success} />
+                <SummaryCell label={tr("总词数")} value={summary.total} color={theme.colors.text} />
+                <SummaryCell label={tr("待复习")} value={summary.due} color={theme.colors.primary} />
+                <SummaryCell label={tr("学习中")} value={summary.learning} color={theme.colors.warning} />
+                <SummaryCell label={tr("已掌握")} value={summary.known} color={theme.colors.success} />
               </View>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                 <Pressable
@@ -271,7 +278,7 @@ export default function VocabularyScreen() {
                 >
                   <Ionicons name="albums-outline" size={16} color="#FFFFFF" />
                   <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
-                    开始复习{summary.due > 0 ? `（${summary.due}）` : ''}
+                    {tr("开始复习")}{summary.due > 0 ? `（${summary.due}）` : ''}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -291,7 +298,7 @@ export default function VocabularyScreen() {
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="搜索单词、释义或例句"
+                placeholder={tr("搜索单词、释义或例句")}
                 placeholderTextColor={theme.colors.textTertiary}
                 style={{ flex: 1, color: theme.colors.text, fontSize: 14, paddingVertical: 0 }}
                 autoCapitalize="none"
@@ -307,10 +314,10 @@ export default function VocabularyScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
               {(
                 [
-                  ['all', '全部'],
-                  ['due', '待复习'],
-                  ['learning', '学习中'],
-                  ['known', '已掌握'],
+                  ['all', tr("全部")],
+                  ['due', tr("待复习")],
+                  ['learning', tr("学习中")],
+                  ['known', tr("已掌握")],
                 ] as Array<[FilterId, string]>
               ).map(([id, label]) => {
                 const active = filter === id;
@@ -340,19 +347,19 @@ export default function VocabularyScreen() {
           <View style={{ alignItems: 'center', paddingVertical: 48 }}>
             <Ionicons name="book-outline" size={42} color={theme.colors.textTertiary} />
             <Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '800', marginTop: 12 }}>
-              {vocabulary.length ? '没有匹配的生词' : '生词本还是空的'}
+              {vocabulary.length ? tr("没有匹配的生词") : tr("生词本还是空的")}
             </Text>
             <Text style={{ color: theme.colors.textSecondary, fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 20 }}>
               {vocabulary.length
-                ? '换个关键词或筛选条件试试'
-                : '在播放页长按字幕里的英文单词，选择收藏就会出现在这里'}
+                ? tr("换个关键词或筛选条件试试")
+                : tr("在播放页长按字幕里的英文单词，选择收藏就会出现在这里")}
             </Text>
             {!vocabulary.length ? (
               <Pressable
                 onPress={() => router.back()}
                 style={[styles.primaryBtn, { backgroundColor: theme.colors.primary, marginTop: 16 }]}
               >
-                <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>去播放页试试</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{tr("去播放页试试")}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -360,7 +367,7 @@ export default function VocabularyScreen() {
 
         {!reviewing ? (
           <>
-            <SectionTitle title={`生词（${filtered.length}）`} />
+            <SectionTitle title={tr("生词（{count}）", { count: filtered.length })} />
             <View style={{ flexDirection: layout.columns === 2 ? 'row' : 'column', flexWrap: 'wrap', gap: 10 }}>
               {filtered.map((entry) => (
               <View
@@ -381,7 +388,7 @@ export default function VocabularyScreen() {
                       ) : null}
                       <View style={[styles.badge, { backgroundColor: masteryBg(theme, entry.mastery) }]}>
                         <Text style={{ color: masteryColor(theme, entry.mastery), fontSize: 10.5, fontWeight: '800' }}>
-                          {entry.mastery === 'known' ? '已掌握' : entry.mastery === 'learning' ? '学习中' : '新词'}
+                          {entry.mastery === 'known' ? tr("已掌握") : entry.mastery === 'learning' ? tr("学习中") : tr("新词")}
                         </Text>
                       </View>
                     </View>

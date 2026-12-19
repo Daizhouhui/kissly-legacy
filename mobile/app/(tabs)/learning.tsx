@@ -15,10 +15,14 @@ import { AppPressable } from '../../src/ui/app-pressable';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
 import { VideoListCard } from '../../src/ui/VideoListCard';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
 export default function LearningScreen() {
+  useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const showExplainer = useShowExplainerCopy();
@@ -67,11 +71,10 @@ export default function LearningScreen() {
       >
         <View style={styles.titleRow}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: theme.colors.text, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 }}>学习</Text>
+            <Text style={{ color: theme.colors.text, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 }}>{tr("学习")}</Text>
             {showExplainer ? (
               <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, marginTop: 4 }}>
-                把收藏的视频集中到这里，随时接着看
-              </Text>
+                {tr("把收藏的视频集中到这里，随时接着看")}</Text>
             ) : null}
           </View>
           <Pressable
@@ -103,19 +106,18 @@ export default function LearningScreen() {
         >
           <Pressable
             onPress={() => router.push('/favorites' as any)}
-            accessibilityLabel="查看全部收藏视频"
+            accessibilityLabel={tr("查看全部收藏视频")}
             radius={0}
             style={styles.statsHalf}
           >
             <View style={styles.statsCopy}>
-              <Text style={{ color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>收藏视频</Text>
+              <Text style={{ color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>{tr("收藏视频")}</Text>
               <Text style={{ color: theme.colors.text, fontSize: 26, fontWeight: '900', marginTop: 2 }}>{favorites.length}</Text>
               <Text
                 style={{ color: theme.colors.textTertiary, fontSize: 10.5, marginTop: 2 }}
                 numberOfLines={1}
               >
-                本周新增 {weekCount} 个
-              </Text>
+                {tr("本周新增")}{weekCount} {tr("个")}</Text>
             </View>
             <View style={[styles.statsAction, { backgroundColor: theme.colors.primarySoft }]}>
               <Ionicons name="bookmark" size={20} color={theme.colors.primary} />
@@ -124,20 +126,19 @@ export default function LearningScreen() {
           <View style={[styles.statsDivider, { backgroundColor: theme.colors.border }]} />
           <Pressable
             onPress={() => router.push('/history' as any)}
-            accessibilityLabel="查看全部观看记录"
+            accessibilityLabel={tr("查看全部观看记录")}
             radius={0}
             style={styles.statsHalf}
           >
             <View style={styles.statsCopy}>
-              <Text style={{ color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>最近观看</Text>
+              <Text style={{ color: theme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>{tr("最近观看")}</Text>
               <Text style={{ color: theme.colors.text, fontSize: 26, fontWeight: '900', marginTop: 2 }}>{history.length}</Text>
               {showExplainer ? (
                 <Text
                   style={{ color: theme.colors.textTertiary, fontSize: 10.5, marginTop: 2 }}
                   numberOfLines={1}
                 >
-                  按打开时间排序
-                </Text>
+                  {tr("按打开时间排序")}</Text>
               ) : null}
             </View>
             <View style={[styles.statsAction, { backgroundColor: theme.colors.primarySoft }]}>
@@ -148,14 +149,18 @@ export default function LearningScreen() {
 
         <View style={[styles.todayCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '700' }}>今日待学</Text>
+            <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '700' }}>{tr("今日待学")}</Text>
             <Text style={{ color: theme.colors.text, fontSize: 20, fontWeight: '900', marginTop: 4 }}>
-              {dueWords > 0 ? `${dueWords} 个生词待复习` : sentenceFavorites.length > 0 ? `${sentenceFavorites.length} 条句收藏` : '今天还没有学习任务'}
+              {dueWords > 0
+                ? tr("{count} 个生词待复习", { count: dueWords })
+                : sentenceFavorites.length > 0
+                  ? tr("{count} 条句收藏", { count: sentenceFavorites.length })
+                  : tr("今天还没有学习任务")}
             </Text>
             <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 4 }} numberOfLines={1}>
               {lastWatched
-                ? `上次看到：${lastWatched.title ?? '未命名视频'}`
-                : '长按字幕单词或收藏好句，这里会汇总待学内容'}
+                ? tr("上次看到：{title}", { title: lastWatched.title ?? tr("未命名视频") })
+                : tr("长按字幕单词或收藏好句，这里会汇总待学内容")}
             </Text>
           </View>
           <Pressable
@@ -164,16 +169,16 @@ export default function LearningScreen() {
           >
             <Ionicons name={dueWords > 0 ? 'albums-outline' : 'play'} size={15} color="#FFFFFF" />
             <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>
-              {dueWords > 0 ? '去复习' : lastWatched ? '继续看' : '生词本'}
+              {dueWords > 0 ? tr("去复习") : lastWatched ? tr("继续看") : tr("生词本")}
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.entryRow}>
           {[
-            { icon: 'book-outline' as const, label: '生词本', sub: `${vocabulary.length} 词`, route: '/vocabulary' },
-            { icon: 'chatbubble-ellipses-outline' as const, label: '句收藏', sub: `${sentenceFavorites.length} 句`, route: '/vocabulary' },
-            { icon: 'stats-chart-outline' as const, label: '学习统计', sub: '近 7 天', route: '/learning-stats' },
+            { icon: 'book-outline' as const, label: tr("生词本"), sub: tr("{count} 词", { count: vocabulary.length }), route: '/vocabulary' },
+            { icon: 'chatbubble-ellipses-outline' as const, label: tr("句收藏"), sub: tr("{count} 句", { count: sentenceFavorites.length }), route: '/vocabulary' },
+            { icon: 'stats-chart-outline' as const, label: tr("学习统计"), sub: tr("近 7 天"), route: '/learning-stats' },
           ].map((entry) => (
             <Pressable
               key={entry.label}
@@ -193,16 +198,16 @@ export default function LearningScreen() {
         </View>
 
         <View style={styles.sectionRow}>
-          <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>我的收藏</Text>
+          <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>{tr("我的收藏")}</Text>
           {favorites.length > 0 ? (
             <Pressable
               onPress={() => router.push('/favorites' as any)}
               hitSlop={8}
               radius={RADIUS.pill}
-              accessibilityLabel="查看全部收藏视频"
+              accessibilityLabel={tr("查看全部收藏视频")}
               style={styles.viewAll}
             >
-              <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>全部</Text>
+              <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>{tr("全部")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -233,7 +238,7 @@ export default function LearningScreen() {
             >
               <Ionicons name="bookmark-outline" size={34} color={theme.colors.primary} />
             </View>
-            <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>还没有收藏</Text>
+            <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>{tr("还没有收藏")}</Text>
             {showExplainer ? (
               <Text
                 style={{
@@ -245,8 +250,7 @@ export default function LearningScreen() {
                   marginBottom: 18,
                 }}
               >
-                在播放器里点“收藏”，视频会出现在这里；不用再翻订阅流去找。
-              </Text>
+                {tr("在播放器里点“收藏”，视频会出现在这里；不用再翻订阅流去找。")}</Text>
             ) : null}
             <Pressable
               tone="onColor"
@@ -262,7 +266,7 @@ export default function LearningScreen() {
               onPress={() => router.push('/' as any)}
             >
               <Ionicons name="play" size={16} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>去发现视频</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{tr("去发现视频")}</Text>
             </Pressable>
           </View>
         ) : (
@@ -300,9 +304,9 @@ export default function LearningScreen() {
         {history.length > 0 ? (
           <>
             <View style={styles.sectionRow}>
-              <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>最近观看</Text>
+              <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>{tr("最近观看")}</Text>
               <Pressable onPress={() => router.push('/history' as any)} radius={RADIUS.pill} style={styles.viewAll}>
-                <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>全部</Text>
+                <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>{tr("全部")}</Text>
               </Pressable>
             </View>
             {translatedHistoryPreview.map((item) => {

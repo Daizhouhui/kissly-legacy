@@ -16,10 +16,14 @@ import { RADIUS } from '../../src/tokens';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle } from '../../src/ui/components';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
 export default function PlaybackSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const [pref, setPref] = useState<QualityPref>('auto');
   const [options, setOptions] = useState<QualityOptions>(DEFAULT_QUALITY_OPTIONS);
@@ -52,11 +56,11 @@ export default function PlaybackSettingsScreen() {
   const CHECK_ITEMS: { key: keyof QualityOptions; label: string }[] = [
     {
       key: 'keepIfAlreadyHigh',
-      label: '如果已选择高清质量且首选质量也是高清，则不再更改视频质量',
+      label: tr("如果已选择高清质量且首选质量也是高清，则不再更改视频质量"),
     },
-    { key: 'changeOnce', label: '仅更改播放机的质量一次' },
-    { key: 'allowHigherQuality', label: '允许播放机提升到更高的质量' },
-    { key: 'fallbackNextBest', label: '如果首选质量不可用，选择下一个最高质量' },
+    { key: 'changeOnce', label: tr("仅更改播放机的质量一次") },
+    { key: 'allowHigherQuality', label: tr("允许播放机提升到更高的质量") },
+    { key: 'fallbackNextBest', label: tr("如果首选质量不可用，选择下一个最高质量") },
   ];
 
   const renderOption = (option: { value: QualityPref; label: string }) => {
@@ -82,7 +86,7 @@ export default function PlaybackSettingsScreen() {
             fontWeight: active ? '800' : '600',
           }}
         >
-          {option.label}
+          {tr(option.label)}
         </Text>
       </Pressable>
     );
@@ -90,31 +94,29 @@ export default function PlaybackSettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="视频画质" subtitle="所有视频的首选画质" />
+      <NavHeader title={tr("视频画质")} subtitle={tr("所有视频的首选画质")} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
-        <SectionTitle title="首选视频画质" />
+        <SectionTitle title={tr("首选视频画质")} />
         <View style={styles.optionRow}>
           {QUALITY_FIXED_OPTIONS.slice(0, 2).map(renderOption)}
         </View>
 
         <Text style={[styles.groupLabel, { color: theme.colors.textSecondary }]}>
-          高清质量
-        </Text>
+          {tr("高清质量")}</Text>
         <View style={styles.optionRow}>
           {QUALITY_FIXED_OPTIONS.slice(2, 6).map(renderOption)}
         </View>
 
         <Text style={[styles.groupLabel, { color: theme.colors.textSecondary }]}>
-          标清质量
-        </Text>
+          {tr("标清质量")}</Text>
         <View style={styles.optionRow}>
           {QUALITY_FIXED_OPTIONS.slice(6).map(renderOption)}
         </View>
 
-        <SectionTitle title="高级选项" />
+        <SectionTitle title={tr("高级选项")} />
         <Card style={{ paddingHorizontal: 14, paddingVertical: 4 }}>
           {CHECK_ITEMS.map((item, index) => {
             const checked = options[item.key];

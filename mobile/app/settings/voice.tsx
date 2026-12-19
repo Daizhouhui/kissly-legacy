@@ -10,6 +10,9 @@ import { AppPressable } from '../../src/ui/app-pressable';
 import { NavHeader } from '../../src/ui/components';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -58,6 +61,7 @@ function Stepper({
 }
 
 export default function VoiceSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const settings = useAppStore((state) => state.settings);
   const patchSettings = useAppStore((state) => state.patchSettings);
@@ -73,14 +77,16 @@ export default function VoiceSettingsScreen() {
       });
     } catch (error) {
       toast.error(
-        `无法朗读：${error instanceof Error ? error.message : String(error)}`
+        tr("无法朗读：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     }
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="发音与朗读" subtitle="系统朗读与视频音轨的英语口音" />
+      <NavHeader title={tr("发音与朗读")} subtitle={tr("系统朗读与视频音轨的英语口音")} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
@@ -97,12 +103,10 @@ export default function VoiceSettingsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                语速
-              </Text>
+                {tr("语速")}</Text>
               {showExplainer ? (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                  0.50x – 1.50x，默认 0.90x
-                </Text>
+                  {tr("0.50x – 1.50x，默认 0.90x")}</Text>
               ) : null}
             </View>
             <Stepper
@@ -120,12 +124,10 @@ export default function VoiceSettingsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                音高
-              </Text>
+                {tr("音高")}</Text>
               {showExplainer ? (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                  0.80 – 1.30，默认 1.00
-                </Text>
+                  {tr("0.80 – 1.30，默认 1.00")}</Text>
               ) : null}
             </View>
             <Stepper
@@ -150,12 +152,10 @@ export default function VoiceSettingsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                英语口音
-              </Text>
+                {tr("英语口音")}</Text>
               {showExplainer ? (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 3 }}>
-                  用于朗读和视频配音轨；有原始英语音轨时优先保留原声
-                </Text>
+                  {tr("用于朗读和视频配音轨；有原始英语音轨时优先保留原声")}</Text>
               ) : null}
             </View>
           </View>
@@ -184,7 +184,7 @@ export default function VoiceSettingsScreen() {
                       fontWeight: '800',
                     }}
                   >
-                    {accent.label}
+                    {tr(accent.label)}
                   </Text>
                   {showExplainer ? (
                     <Text
@@ -194,7 +194,7 @@ export default function VoiceSettingsScreen() {
                         marginTop: 2,
                       }}
                     >
-                      {accent.hint}
+                      {tr(accent.hint)}
                     </Text>
                   ) : null}
                   {active ? (
@@ -223,15 +223,13 @@ export default function VoiceSettingsScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                发音人
-              </Text>
+                {tr("发音人")}</Text>
               {showExplainer ? (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                  使用手机系统自带的英文语音
-                </Text>
+                  {tr("使用手机系统自带的英文语音")}</Text>
               ) : null}
             </View>
-            <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>系统默认</Text>
+            <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>{tr("系统默认")}</Text>
           </View>
         </View>
 
@@ -244,13 +242,12 @@ export default function VoiceSettingsScreen() {
           ]}
         >
           <Ionicons name="play" size={17} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>试听</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{tr("试听")}</Text>
         </Pressable>
 
         {showExplainer ? (
           <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, lineHeight: 18, marginTop: 16 }}>
-            该设置用于系统朗读试听、单词发音和视频音轨。视频本身有原始英语音轨时优先保留原声，不会强行切换成美式或英式。部分安卓机型需要在系统设置里安装对应口音的语音包。
-          </Text>
+            {tr("该设置用于系统朗读试听、单词发音和视频音轨。视频本身有原始英语音轨时优先保留原声，不会强行切换成美式或英式。部分安卓机型需要在系统设置里安装对应口音的语音包。")}</Text>
         ) : null}
       </ScrollView>
     </View>

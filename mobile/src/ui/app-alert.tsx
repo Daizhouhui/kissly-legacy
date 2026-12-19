@@ -14,6 +14,9 @@ import type { AlertButton, AlertOptions } from 'react-native';
 import { AppPressable } from './app-pressable';
 import { RADIUS } from '../tokens';
 import { useAppTheme } from './theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 type DialogConfig = {
   title: string;
@@ -27,7 +30,7 @@ let presenter: Presenter | null = null;
 
 function normalizeButtons(buttons?: AlertButton[]): AlertButton[] {
   if (buttons?.length) return buttons;
-  return [{ text: '确定', style: 'default' }];
+  return [{ text: tr("确定"), style: 'default' }];
 }
 
 /**
@@ -153,7 +156,7 @@ export function AppAlertHost() {
                     { backgroundColor: background },
                     !isSingle && styles.buttonInRow,
                   ]}
-                  accessibilityLabel={button.text ?? '确定'}
+                  accessibilityLabel={button.text ?? tr("确定")}
                 >
                   <Text
                     style={[
@@ -162,7 +165,7 @@ export function AppAlertHost() {
                       isDestructive && styles.destructiveLabel,
                     ]}
                   >
-                    {button.text ?? '确定'}
+                    {button.text ?? tr("确定")}
                   </Text>
                 </AppPressable>
               );
@@ -178,8 +181,7 @@ export function AppAlertHost() {
                 marginTop: 14,
               }}
             >
-              此操作无法撤销
-            </Text>
+              {tr("此操作无法撤销")}</Text>
           ) : null}
         </Pressable>
       </Pressable>

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { HistoryItem } from './types';
 
 /** F-08：播客页的继续收听与频道筛选纯逻辑。 */
@@ -32,7 +33,7 @@ export function podcastChannelOptions(
   for (const item of items) {
     const id = item.channelId || item.channelTitle || '';
     if (!id) continue;
-    if (!map.has(id)) map.set(id, item.channelTitle || '未知频道');
+    if (!map.has(id)) map.set(id, item.channelTitle || tr('未知频道'));
   }
   return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
 }

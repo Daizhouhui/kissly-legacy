@@ -1,4 +1,5 @@
 import { httpText } from '../http';
+import { tr } from '../i18n';
 import type { ProviderId } from '../types';
 import { withProviderGate } from './requestGate';
 
@@ -113,7 +114,7 @@ function timeoutLike(error: unknown): boolean {
   return /timeout|timed out|aborted|超时/i.test(message);
 }
 
-function timeoutError(id: string, detail = '翻译批次超时'): Error {
+function timeoutError(id: string, detail = tr('翻译批次超时')): Error {
   const error = new Error(`${id} ${detail}`) as Error & { status?: number };
   error.name = 'TimeoutError';
   error.status = 408;
@@ -122,7 +123,11 @@ function timeoutError(id: string, detail = '翻译批次超时'): Error {
 
 function countMismatchError(id: string, expected: number, received: number): Error {
   const error = new Error(
-    `${id} 返回的条数不匹配（期望 ${expected}，实际 ${received}）`
+    tr('{id} 返回的条数不匹配（期望 {expected}，实际 {received}）', {
+      id,
+      expected,
+      received,
+    })
   );
   error.name = 'AiCountMismatchError';
   return error;
@@ -208,7 +213,7 @@ async function chat(
         data?.result ??
         '';
       if (typeof content !== 'string' || !content.trim()) {
-        throw new Error(`${config.id} 返回空内容`);
+        throw new Error(tr('{id} 返回空内容', { id: config.id }));
       }
       const parsed = parseArray(content, texts.length);
       if (!parsed.values) {
@@ -308,7 +313,7 @@ export async function aiTranslate(
   to: string,
   contextTitle?: string
 ): Promise<string[]> {
-  if (!config.key) throw new Error(`${config.id} 没有填写 API Key`);
+  if (!config.key) throw new Error(tr('{id} 没有填写 API Key', { id: config.id }));
   const output: string[] = [];
   for (const batch of batches(texts)) {
     // Budget belongs to one logical AI batch, not to the whole video, so a
@@ -423,7 +428,7 @@ export async function aiRawCompletion(
   user: string,
   temperature = 0.1
 ): Promise<string> {
-  if (!config.key) throw new Error(`${config.id} 没有填写 API Key`);
+  if (!config.key) throw new Error(tr('{id} 没有填写 API Key', { id: config.id }));
   const response = await withProviderGate(config.provider ?? 'deepseek', () =>
     httpText(config.url, {
       method: 'POST',
@@ -460,7 +465,7 @@ export async function aiRawCompletion(
     data?.result ??
     '';
   if (typeof content !== 'string' || !content.trim()) {
-    throw new Error(`${config.id} 返回空内容`);
+    throw new Error(tr('{id} 返回空内容', { id: config.id }));
   }
   return stripFence(content);
 }
@@ -471,7 +476,7 @@ export async function aiAnalyzeSentence(
   translation: string,
   contextTitle?: string
 ): Promise<string> {
-  if (!config.key) throw new Error(`${config.id} 没有填写 API Key`);
+  if (!config.key) throw new Error(tr('{id} 没有填写 API Key', { id: config.id }));
   const response = await withProviderGate(config.provider ?? 'deepseek', () =>
     httpText(config.url, {
       method: 'POST',
@@ -515,7 +520,7 @@ export async function aiAnalyzeSentence(
     data?.result ??
     '';
   if (typeof content !== 'string' || !content.trim()) {
-    throw new Error(`${config.id} 返回空内容`);
+    throw new Error(tr('{id} 返回空内容', { id: config.id }));
   }
   return stripFence(content);
 }

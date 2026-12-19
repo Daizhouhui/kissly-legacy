@@ -1,4 +1,5 @@
 import { findCueIndexAt } from '../cueIndex';
+import { tr } from '../i18n';
 import { getSecret } from '../secrets';
 import { getSettings } from '../store';
 import { loadCachedEntry, loadJson, saveCached, saveJson } from '../storage';
@@ -218,7 +219,7 @@ async function translateWithProvider(
       contextTitle
     );
   }
-  throw new Error(`未知翻译引擎 ${provider}`);
+  throw new Error(tr('未知翻译引擎 {provider}', { provider }));
 }
 
 export async function translateTexts(
@@ -248,7 +249,7 @@ export async function translateTexts(
   for (const { provider } of plan.attempts) {
     if (isProviderCoolingDown(provider)) {
       coolingSkipped ??= provider;
-      lastError = lastError ?? new Error(`翻译引擎 ${provider} 冷却中`);
+      lastError = lastError ?? new Error(tr('翻译引擎 {provider} 冷却中', { provider }));
       continue;
     }
     try {
@@ -290,7 +291,7 @@ export async function translateTexts(
       lastError = error;
     }
   }
-  throw lastError ?? new Error('所有翻译引擎都不可用');
+  throw lastError ?? new Error(tr('所有翻译引擎都不可用'));
 }
 
 export async function translateOne(
@@ -709,13 +710,13 @@ export async function testTranslation(provider: ProviderId): Promise<string> {
 export function providerDisplayName(provider: ProviderId): string {
   switch (provider) {
     case 'microsoft':
-      return '微软翻译';
+      return tr('微软翻译');
     case 'system':
-      return '系统内置';
+      return tr('系统内置');
     case 'google':
-      return '谷歌翻译';
+      return tr('谷歌翻译');
     case 'google2':
-      return 'Google 备用';
+      return tr('Google 备用');
     case 'deepseek':
       return 'DeepSeek';
     case 'siliconflow':
@@ -723,8 +724,8 @@ export function providerDisplayName(provider: ProviderId): string {
     case 'openrouter':
       return 'OpenRouter';
     case 'openai':
-      return 'OpenAI 兼容';
+      return tr('OpenAI 兼容');
     default:
-      return '自动';
+      return tr('自动');
   }
 }

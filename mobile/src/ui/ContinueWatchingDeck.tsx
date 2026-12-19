@@ -24,6 +24,9 @@ import { remainingSeconds, resumeTarget, watchedFraction } from '../core/watchPr
 import { CONTINUOUS_CORNER, RADIUS } from '../tokens';
 import { AppPressable } from './app-pressable';
 import { useAppTheme } from './theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 // 与 Trancy 首页「继续观看」卡片实测对齐（1dp = 2.75px @1080 宽）。
 const CARD_HEIGHT = 96;
@@ -346,8 +349,8 @@ export function ContinueWatchingDeck({
               }}
             >
               {remaining == null
-                ? '继续观看'
-                : `${Math.max(1, Math.round(remaining / 60))}分钟`}
+                ? tr("继续观看")
+                : tr("{minutes}分钟", { minutes: Math.max(1, Math.round(remaining / 60)) })}
             </Text>
           </View>
         </View>
@@ -381,7 +384,7 @@ export function ContinueWatchingDeck({
         delayLongPress={180}
         feedback="none"
         radius={CARD_RADIUS}
-        accessibilityLabel={interactive ? `继续观看 ${item.title}` : undefined}
+        accessibilityLabel={interactive ? tr("继续观看 {title}", { title: item.title }) : undefined}
         style={[
           styles.card,
           styles.topCard,

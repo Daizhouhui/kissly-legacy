@@ -29,6 +29,9 @@ import { CONTINUOUS_CORNER, RADIUS } from '../src/tokens';
 import { AppPressable } from '../src/ui/app-pressable';
 import { RecommendationListSkeleton } from '../src/ui/ChannelListSkeleton';
 import { useAppTheme } from '../src/ui/theme';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -463,7 +466,7 @@ function buildCategories(learningLang: string): Category[] {
 function requestErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   if (/failed to fetch|network request failed|load failed/i.test(raw)) {
-    return '网络请求失败：请检查本机代理是否可用，或稍后重试。';
+    return tr("网络请求失败：请检查本机代理是否可用，或稍后重试。");
   }
   return raw;
 }
@@ -520,6 +523,7 @@ function ChannelAvatar({
 }
 
 export default function SearchChannelsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -559,7 +563,7 @@ export default function SearchChannelsScreen() {
       setRecommended(cached.sorted);
       setHasMore(!cached.exhausted);
       setLoadingMore(false);
-      setMessage(cached.sorted.length ? '' : '推荐暂时没有加载出来，可以直接输入频道名搜索。');
+      setMessage(cached.sorted.length ? '' : tr("推荐暂时没有加载出来，可以直接输入频道名搜索。"));
       setLoading(false);
       return;
     }
@@ -592,7 +596,7 @@ export default function SearchChannelsScreen() {
       feedRef.current = feed;
       setRecommended(found);
       setHasMore(!feed.exhausted);
-      if (!found.length) setMessage('推荐暂时没有加载出来，可以直接输入频道名搜索。');
+      if (!found.length) setMessage(tr("推荐暂时没有加载出来，可以直接输入频道名搜索。"));
     } catch (error) {
       if (requestId !== requestRef.current) return;
       feedRef.current = null;
@@ -649,7 +653,7 @@ export default function SearchChannelsScreen() {
       });
       if (requestId !== requestRef.current) return;
       setResults(found);
-      setMessage(found.length ? '' : '没有找到匹配的频道，换个关键词试试。');
+      setMessage(found.length ? '' : tr("没有找到匹配的频道，换个关键词试试。"));
     } catch (error) {
       if (requestId !== requestRef.current) return;
       setResults([]);
@@ -825,7 +829,7 @@ export default function SearchChannelsScreen() {
                 value={query}
                 onChangeText={setQuery}
                 onFocus={() => setHistoryOpen(false)}
-                placeholder="搜索 YouTube"
+                placeholder={tr("搜索 YouTube")}
                 placeholderTextColor={theme.colors.textTertiary}
                 autoFocus={!initialQuery}
                 autoCapitalize="none"
@@ -846,7 +850,7 @@ export default function SearchChannelsScreen() {
                   onPress={() => setQuery('')}
                   hitSlop={8}
                   radius={RADIUS.pill}
-                  accessibilityLabel="清空搜索内容"
+                  accessibilityLabel={tr("清空搜索内容")}
                   style={{ width: 28, height: 28, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Ionicons name="close-circle" size={18} color={theme.colors.textTertiary} />
@@ -858,7 +862,7 @@ export default function SearchChannelsScreen() {
                 Keyboard.dismiss();
                 setHistoryOpen((value) => !value);
               }}
-              accessibilityLabel="搜索历史"
+              accessibilityLabel={tr("搜索历史")}
               hitSlop={8}
               radius={RADIUS.pill}
               style={{
@@ -901,8 +905,7 @@ export default function SearchChannelsScreen() {
                 }}
               >
                 <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>
-                  搜索历史
-                </Text>
+                  {tr("搜索历史")}</Text>
                 {history.length ? (
                   <Pressable
                     onPress={clearHistory}
@@ -910,7 +913,7 @@ export default function SearchChannelsScreen() {
                     radius={RADIUS.pill}
                     style={{ paddingHorizontal: 10, height: 28, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Text style={{ color: theme.colors.textTertiary, fontSize: 12 }}>清空</Text>
+                    <Text style={{ color: theme.colors.textTertiary, fontSize: 12 }}>{tr("清空")}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -949,8 +952,7 @@ export default function SearchChannelsScreen() {
                     paddingBottom: 14,
                   }}
                 >
-                  暂无搜索记录，搜索后会保存在这里。
-                </Text>
+                  {tr("暂无搜索记录，搜索后会保存在这里。")}</Text>
               )}
             </View>
           ) : null}
@@ -985,7 +987,7 @@ export default function SearchChannelsScreen() {
                       fontWeight: active ? '800' : '600',
                     }}
                   >
-                    {item.label}
+                    {tr(item.label)}
                   </Text>
                 </Pressable>
               );
@@ -1002,10 +1004,10 @@ export default function SearchChannelsScreen() {
             }}
           >
             <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '800' }}>
-              {query.trim() ? '搜索结果' : '推荐频道'}
+              {query.trim() ? tr("搜索结果") : tr("推荐频道")}
             </Text>
             {!query.trim() ? (
-              <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>按订阅数排序</Text>
+              <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>{tr("按订阅数排序")}</Text>
             ) : null}
           </View>
 
@@ -1101,7 +1103,7 @@ export default function SearchChannelsScreen() {
                       >
                         {[channel.subscriberCount, channel.videoCount, channel.handle]
                           .filter(Boolean)
-                          .join('  ·  ') || 'YouTube 频道'}
+                          .join('  ·  ') || tr("YouTube 频道")}
                       </Text>
                       {channel.description ? (
                         <Text
@@ -1159,8 +1161,7 @@ export default function SearchChannelsScreen() {
                 marginTop: 14,
               }}
             >
-              已经到底了
-            </Text>
+              {tr("已经到底了")}</Text>
           ) : null}
 
           </ScrollView>

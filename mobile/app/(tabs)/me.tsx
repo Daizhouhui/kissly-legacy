@@ -27,6 +27,9 @@ import { toast } from '../../src/ui/app-toast';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -135,7 +138,7 @@ function Group({ children, first }: { children: ReactNode; first?: boolean }) {
 }
 
 function providerLabel(provider: string) {
-  return PROVIDER_LABELS[provider] ?? provider;
+  return tr(PROVIDER_LABELS[provider] ?? provider);
 }
 
 const TITLE_OPTIONS = [
@@ -151,6 +154,7 @@ const TAB_OPTIONS = [
 ];
 
 export default function MeScreen() {
+  useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const settings = useAppStore((state) => state.settings);
@@ -188,7 +192,7 @@ export default function MeScreen() {
       toast.success(message);
     } catch (error) {
       toast.error(
-        `同步失败：${error instanceof Error ? error.message : String(error)}`
+        tr("同步失败：{message}", { message: error instanceof Error ? error.message : String(error) })
       );
     } finally {
       setSyncing(false);
@@ -196,16 +200,20 @@ export default function MeScreen() {
   };
 
   const titleValue =
-    TITLE_OPTIONS.find((option) => option.id === settings.titleTranslationMode)?.label ?? '不翻译';
+    TITLE_OPTIONS.find((option) => option.id === settings.titleTranslationMode)?.label
+      ? tr(TITLE_OPTIONS.find((option) => option.id === settings.titleTranslationMode)!.label)
+      : tr("不翻译");
   const tabValue =
-    TAB_OPTIONS.find((option) => option.id === settings.defaultTab)?.label ?? '视频';
-  const speechLabel = `系统语音 · ${settings.speechRate.toFixed(2)}x`;
+    TAB_OPTIONS.find((option) => option.id === settings.defaultTab)?.label
+      ? tr(TAB_OPTIONS.find((option) => option.id === settings.defaultTab)!.label)
+      : tr("视频");
+  const speechLabel = tr("系统语音 · {rate}x", { rate: settings.speechRate.toFixed(2) });
   const loginValue =
     youtubeLoginStatus === 'loggedIn'
-      ? '已登录'
+      ? tr("已登录")
       : youtubeLoginStatus === 'loggedOut'
-        ? '未登录'
-        : '检测中…';
+        ? tr("未登录")
+        : tr("检测中…");
   const loginValueColor =
     youtubeLoginStatus === 'loggedIn' ? '#2FB980' : theme.colors.textTertiary;
 
@@ -228,8 +236,7 @@ export default function MeScreen() {
             marginBottom: 12,
           }}
         >
-          我的
-        </Text>
+          {tr("我的")}</Text>
 
         <Group first>
           <MeRow
@@ -244,8 +251,8 @@ export default function MeScreen() {
                 />
               ) : undefined
             }
-            title="账号"
-            subtitle="YouTube 登录、头像与订阅同步"
+            title={tr("账号")}
+            subtitle={tr("YouTube 登录、头像与订阅同步")}
             value={loginValue}
             valueColor={loginValueColor}
             onPress={() => router.push('/youtube-account' as any)}
@@ -253,19 +260,19 @@ export default function MeScreen() {
           />
           <MeRow
             icon="time-outline"
-            title="历史记录"
-            value={`${historyCount} 条`}
+            title={tr("历史记录")}
+            value={tr("{count} 条", { count: historyCount })}
             onPress={() => router.push('/history' as any)}
           />
           <MeRow
             icon="language-outline"
-            title="翻译引擎"
+            title={tr("翻译引擎")}
             value={providerLabel(settings.provider)}
             onPress={() => router.push('/settings/translation' as any)}
           />
           <MeRow
             icon="volume-high-outline"
-            title="发音与朗读"
+            title={tr("发音与朗读")}
             value={speechLabel}
             onPress={() => router.push('/settings/voice' as any)}
             last
@@ -275,41 +282,44 @@ export default function MeScreen() {
         <Group>
           <MeRow
             icon="globe-outline"
-            title="语言设置"
-            value={`${targetLabel(settings.learningLang)} · ${targetLabel(settings.targetLang)}`}
+            title={tr("语言设置")}
+            value={tr("{learning} · {target}", {
+        learning: tr(targetLabel(settings.learningLang)),
+        target: tr(targetLabel(settings.targetLang)),
+      })}
             onPress={() => router.push('/settings/language' as any)}
           />
           <MeRow
             icon="color-palette-outline"
-            title="外观"
+            title={tr("外观")}
             value={
-              settings.theme === 'system' ? '跟随系统' : settings.theme === 'light' ? '浅色' : '深色'
+              settings.theme === 'system' ? tr("跟随系统") : settings.theme === 'light' ? tr("浅色") : tr("深色")
             }
             onPress={() => router.push('/settings/appearance' as any)}
           />
           <MeRow
             icon="text-outline"
-            title="标题翻译"
+            title={tr("标题翻译")}
             value={titleValue}
             onPress={() => setDialog('title')}
           />
           <MeRow
             icon="document-text-outline"
-            title="字幕样式"
-            subtitle="字号、显示方式与位置"
+            title={tr("字幕样式")}
+            subtitle={tr("字号、显示方式与位置")}
             value={`${settings.subtitle.fontSize} / ${settings.subtitle.listeningFontSize} / ${settings.subtitle.landscapeFontSize}`}
             onPress={() => router.push('/settings/subtitle' as any)}
           />
           <MeRow
             icon="tv-outline"
-            title="视频画质"
-            subtitle="所有视频的固定画质要求"
+            title={tr("视频画质")}
+            subtitle={tr("所有视频的固定画质要求")}
             value={qualityFixedOptionLabel(qualityPref)}
             onPress={() => router.push('/settings/playback' as any)}
           />
           <MeRow
             icon="phone-portrait-outline"
-            title="默认打开页"
+            title={tr("默认打开页")}
             value={tabValue}
             onPress={() => setDialog('tab')}
             last
@@ -319,16 +329,16 @@ export default function MeScreen() {
         <Group>
           <MeRow
             icon="cloud-outline"
-            title="WebDAV 同步"
-            subtitle={lastSyncAt ? `上次同步 ${relativeTime(lastSyncAt)}` : '与网盘同步订阅、收藏与进度'}
+            title={tr("WebDAV 同步")}
+            subtitle={lastSyncAt ? tr("上次同步 {time}", { time: relativeTime(lastSyncAt) }) : tr("与网盘同步订阅、收藏与进度")}
             keepSubtitle={Boolean(lastSyncAt)}
-            value={settings.webdav.enabled ? (syncState === 'error' ? '异常' : '已开启') : '未配置'}
+            value={settings.webdav.enabled ? (syncState === 'error' ? tr("异常") : tr("已开启")) : tr("未配置")}
             onPress={() => router.push('/settings/webdav' as any)}
           />
           <MeRow
             icon="ellipsis-horizontal-circle-outline"
-            title="更多设置"
-            subtitle="导出、缓存、重置与检查更新"
+            title={tr("更多设置")}
+            subtitle={tr("导出、缓存、重置与检查更新")}
             onPress={() => router.push('/settings/more' as any)}
             last
           />
@@ -346,7 +356,7 @@ export default function MeScreen() {
               <Ionicons name="sync-outline" size={17} color={theme.colors.primary} />
             )}
             <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '700' }}>
-              {syncing ? '正在同步…' : '立即同步'}
+              {syncing ? tr("正在同步…") : tr("立即同步")}
             </Text>
           </Pressable>
         ) : null}
@@ -360,7 +370,7 @@ export default function MeScreen() {
           }}
         >
           Kissly {version}
-          {showExplainer ? ' · 把 YouTube 变成你的双语课堂' : ''}
+          {showExplainer ? tr(" · 把 YouTube 变成你的双语课堂") : ''}
         </Text>
       </ScrollView>
 
@@ -372,7 +382,7 @@ export default function MeScreen() {
             onPress={() => {}}
           >
             <Text style={{ color: theme.colors.text, fontSize: 20, fontWeight: '800', marginBottom: 18 }}>
-              {dialog === 'title' ? '标题翻译' : '默认打开页'}
+              {dialog === 'title' ? tr("标题翻译") : tr("默认打开页")}
             </Text>
             {(dialog === 'title' ? TITLE_OPTIONS : TAB_OPTIONS).map((option) => {
               const current =
@@ -407,11 +417,11 @@ export default function MeScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '600' }}>
-                      {option.label}
+                      {tr(option.label)}
                     </Text>
                     {showExplainer ? (
                       <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                        {option.desc}
+                        {tr(option.desc)}
                       </Text>
                     ) : null}
                   </View>
@@ -425,8 +435,7 @@ export default function MeScreen() {
               style={styles.dialogCancel}
             >
               <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '700' }}>
-                取消
-              </Text>
+                {tr("取消")}</Text>
             </Pressable>
           </Pressable>
         </Pressable>

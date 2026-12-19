@@ -1,4 +1,5 @@
 import { httpText } from '../http';
+import { tr } from '../i18n';
 import { microsoftTarget } from '../defaults';
 import { chunk } from '../utils';
 import { withProviderGate } from './requestGate';
@@ -66,7 +67,7 @@ export async function microsoftTranslate(
           throw error;
         }
         const data = JSON.parse(response.text);
-        if (!Array.isArray(data)) throw new Error('Microsoft 返回格式异常');
+        if (!Array.isArray(data)) throw new Error(tr('Microsoft 返回格式异常'));
         const translated = data.map((item: any) => {
           const value =
             item?.translations?.[0]?.text ??
@@ -76,7 +77,7 @@ export async function microsoftTranslate(
           return String(value);
         });
         if (translated.length !== batch.length) {
-          throw new Error('Microsoft 返回条数不匹配');
+          throw new Error(tr('Microsoft 返回条数不匹配'));
         }
         output.push(...translated);
         lastError = null;

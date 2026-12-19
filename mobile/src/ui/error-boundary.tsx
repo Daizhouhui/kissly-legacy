@@ -1,5 +1,8 @@
 import { Component, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 type Props = { children: ReactNode };
 type State = { error: Error | null };
@@ -28,15 +31,14 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return (
       <View style={styles.root}>
-        <Text style={styles.title}>页面遇到了一个问题</Text>
+        <Text style={styles.title}>{tr("页面遇到了一个问题")}</Text>
         <Text style={styles.body}>
-          可以点下面重试。如果一直出现，请把刚才的操作和视频链接反馈给开发者。
-        </Text>
+          {tr("可以点下面重试。如果一直出现，请把刚才的操作和视频链接反馈给开发者。")}</Text>
         <Text style={styles.detail} numberOfLines={4}>
           {this.state.error.message || String(this.state.error)}
         </Text>
         <Pressable onPress={this.reset} style={styles.button}>
-          <Text style={styles.buttonText}>重试</Text>
+          <Text style={styles.buttonText}>{tr("重试")}</Text>
         </Pressable>
       </View>
     );

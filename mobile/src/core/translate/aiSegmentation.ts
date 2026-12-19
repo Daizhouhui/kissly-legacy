@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { getSecret } from '../secrets';
 import { loadCached, saveCached } from '../storage';
 import { getSettings } from '../store';
@@ -115,11 +116,11 @@ function parseSegmentationResponse(
   const start = cleaned.indexOf('[');
   const end = cleaned.lastIndexOf(']');
   if (start < 0 || end <= start) {
-    throw new Error('AI 断句返回格式无效');
+    throw new Error(tr('AI 断句返回格式无效'));
   }
   const parsed = JSON.parse(cleaned.slice(start, end + 1));
   if (!Array.isArray(parsed) || parsed.length !== originals.length) {
-    throw new Error('AI 断句返回条数不匹配');
+    throw new Error(tr('AI 断句返回条数不匹配'));
   }
 
   return parsed.map((item, index) => {

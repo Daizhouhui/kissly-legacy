@@ -1,5 +1,6 @@
 import { loadCached, saveCached } from './storage';
 import { translateTexts } from './translate';
+import { tr } from './i18n';
 import { deriveLemma, normalizeWord } from './vocabulary';
 
 /**
@@ -93,7 +94,7 @@ export async function lookupWord(
   options: LookupWordOptions = {}
 ): Promise<WordLookupResult> {
   const word = normalizeWord(rawWord);
-  if (!word) throw new Error('不是有效的英文单词');
+  if (!word) throw new Error(tr('不是有效的英文单词'));
   const targetLang = options.targetLang ?? 'zh-CN';
   const lemma = deriveLemma(word) || word;
 
@@ -120,7 +121,7 @@ export async function lookupWord(
 
   const rawMeaning = translation?.texts?.[0] ?? '';
   const meaning = cleanMeaning(rawMeaning, word);
-  if (!meaning) throw new Error('没有获取到释义，请检查网络后重试');
+  if (!meaning) throw new Error(tr('没有获取到释义，请检查网络后重试'));
 
   const result: WordLookupResult = {
     word,

@@ -1,4 +1,5 @@
 import { BROWSER_HEADERS, httpJson, httpText } from '../http';
+import { tr } from '../i18n';
 import { CaptionTrack, Cue, VideoMeta } from '../types';
 import {
   extractInitialPlayerResponse,
@@ -202,7 +203,7 @@ export async function getVideoMeta(videoId: string): Promise<VideoMeta> {
   const parsed = parsePlayerResponse(htmlResponse);
   if (parsed) return parsed;
 
-  throw new Error('无法读取该视频的信息，可能被限制访问');
+  throw new Error(tr('无法读取该视频的信息，可能被限制访问'));
 }
 
 export function pickCaptionTracks(
@@ -382,7 +383,7 @@ export async function fetchCaptionCues(
     null
   );
   if (best) return best.cues;
-  throw new Error('该视频没有可用的字幕数据');
+  throw new Error(tr('该视频没有可用的字幕数据'));
 }
 
 export async function fetchTranslatedCaptionCues(
@@ -403,7 +404,7 @@ export async function fetchTranslatedCaptionCues(
     },
   });
   if (response.status !== 200 || !response.text.trim()) {
-    throw new Error('YouTube 自动翻译字幕不可用');
+    throw new Error(tr('YouTube 自动翻译字幕不可用'));
   }
   return parseCaptionText(response.text, targetLang);
 }

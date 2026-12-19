@@ -21,6 +21,9 @@ import { AppPressable } from './app-pressable';
 import { useShowExplainerCopy } from './explainer-copy';
 import { SHEET_TRANSITIONS, useSheetTransition, useSwitchKnob } from './motion';
 import { useAppTheme } from './theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 export function Screen({
   children,
@@ -110,7 +113,7 @@ export function NavHeader({
         hitSlop={8}
         feedback="ripple"
         radius={RADIUS.pill}
-        accessibilityLabel="返回"
+        accessibilityLabel={tr("返回")}
         style={styles.navBack}
       >
         <Ionicons name="chevron-back" size={23} color={theme.colors.text} />
@@ -641,13 +644,12 @@ export function ManageBar({
             fontWeight: '700',
           }}
         >
-          {allSelected ? '取消全选' : '全选'}
+          {allSelected ? tr("取消全选") : tr("全选")}
         </Text>
       </AppPressable>
       <View style={{ flex: 1 }} />
       <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5 }}>
-        已选 {selectedCount} 项
-      </Text>
+        {tr("已选")}{selectedCount} {tr("项")}</Text>
       <AppPressable
         onPress={onDelete}
         disabled={disabled}
@@ -655,7 +657,7 @@ export function ManageBar({
         tone="onColor"
         radius={RADIUS.control}
         accessibilityRole="button"
-        accessibilityLabel={`删除已选 ${selectedCount} 项`}
+        accessibilityLabel={tr("删除已选 {count} 项", { count: selectedCount })}
         style={[
           styles.manageDelete,
           { backgroundColor: disabled ? theme.colors.surfaceAlt : theme.colors.danger },
@@ -673,7 +675,7 @@ export function ManageBar({
             fontWeight: '800',
           }}
         >
-          删除{selectedCount ? ` (${selectedCount})` : ''}
+          {tr("删除")}{selectedCount ? ` (${selectedCount})` : ''}
         </Text>
       </AppPressable>
     </View>

@@ -1,5 +1,7 @@
 /** F-12：睡眠定时纯逻辑。 */
 
+import { tr } from './i18n';
+
 export type SleepTimerPreset = 5 | 10 | 15 | 30 | 'end-of-video';
 
 export const SLEEP_TIMER_PRESETS: SleepTimerPreset[] = [5, 10, 15, 30, 'end-of-video'];
@@ -40,5 +42,5 @@ export function formatSleepRemaining(ms: number): string {
 }
 
 export function sleepTimerLabel(preset: SleepTimerPreset): string {
-  return preset === 'end-of-video' ? '播完当前视频' : `${preset} 分钟`;
+  return preset === 'end-of-video' ? tr('播完当前视频') : tr('{minutes} 分钟', { minutes: preset });
 }

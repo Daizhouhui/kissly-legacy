@@ -1,5 +1,6 @@
 import { googleTarget } from '../defaults';
 import { httpText } from '../http';
+import { tr } from '../i18n';
 import { mapLimit } from '../utils';
 import { withProviderGate } from './requestGate';
 
@@ -52,7 +53,7 @@ async function translateBatch(
     })
   );
   if (response.status < 200 || response.status >= 300) {
-    const error = new Error(`Google 备用 ${response.status}`) as Error & {
+    const error = new Error(tr('Google 备用 {status}', { status: response.status })) as Error & {
       status?: number;
     };
     error.status = response.status;
@@ -62,11 +63,11 @@ async function translateBatch(
   try {
     data = JSON.parse(response.text);
   } catch {
-    throw new Error('Google 备用返回格式异常');
+    throw new Error(tr('Google 备用返回格式异常'));
   }
   const translated = Array.isArray(data?.[0]) ? data[0] : [];
   if (translated.length < texts.length) {
-    throw new Error('Google 备用返回条数不完整');
+    throw new Error(tr('Google 备用返回条数不完整'));
   }
   return texts.map((_, index) => decodeText(String(translated[index] ?? '')));
 }

@@ -27,10 +27,14 @@ import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
 export default function PodcastScreen() {
+  useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const showExplainer = useShowExplainerCopy();
@@ -109,12 +113,10 @@ export default function PodcastScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.colors.text, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 }}>
-                  播客
-                </Text>
+                  {tr("播客")}</Text>
                 {showExplainer ? (
                   <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, marginTop: 4 }}>
-                    订阅频道里的长视频、访谈和音频节目
-                  </Text>
+                    {tr("订阅频道里的长视频、访谈和音频节目")}</Text>
                 ) : null}
               </View>
               <View
@@ -134,8 +136,7 @@ export default function PodcastScreen() {
             {continueItems.length > 0 ? (
               <View style={{ marginTop: 18 }}>
                 <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '800', marginBottom: 8 }}>
-                  继续收听
-                </Text>
+                  {tr("继续收听")}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
                   {continueItems.map((item) => {
                     const fraction = watchedFraction(item);
@@ -197,8 +198,7 @@ export default function PodcastScreen() {
               >
                 <Ionicons name="information-circle-outline" size={17} color={theme.colors.primary} />
                 <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, lineHeight: 17, flex: 1 }}>
-                  这里汇总 12 分钟以上的节目；点开仍然是完整视频播放器，字幕、精听和句子收藏都可直接用。
-                </Text>
+                  {tr("这里汇总 12 分钟以上的节目；点开仍然是完整视频播放器，字幕、精听和句子收藏都可直接用。")}</Text>
               </View>
             ) : null}
 
@@ -215,8 +215,7 @@ export default function PodcastScreen() {
                   ]}
                 >
                   <Text style={{ color: activeChannel === null ? '#FFFFFF' : theme.colors.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                    全部频道
-                  </Text>
+                    {tr("全部频道")}</Text>
                 </Pressable>
                 {channelOptions.map((channel) => {
                   const active = activeChannel === channel.id;
@@ -242,9 +241,9 @@ export default function PodcastScreen() {
             ) : null}
 
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, marginBottom: 4 }}>
-              <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>待听节目</Text>
+              <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>{tr("待听节目")}</Text>
               <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>
-                {loading ? '正在整理…' : `${visibleEpisodes.length} 个`}
+                {loading ? tr("正在整理…") : tr("{count} 个", { count: visibleEpisodes.length })}
               </Text>
             </View>
             {loading && !episodes.length
@@ -331,7 +330,7 @@ export default function PodcastScreen() {
                     />
                   </View>
                   <Text style={{ color: theme.colors.primary, fontSize: 9.5, marginTop: 4, fontWeight: '700' }}>
-                    已听 {Math.round(item.progressFraction * 100)}%
+                    {tr("已听")}{Math.round(item.progressFraction * 100)}%
                   </Text>
                 </View>
               ) : null}
@@ -355,13 +354,13 @@ export default function PodcastScreen() {
                 <Ionicons name="mic-outline" size={34} color={theme.colors.primary} />
               </View>
               <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800', marginTop: 16 }}>
-                {episodes.length ? '该频道暂无节目' : '暂时没有长节目'}
+                {episodes.length ? tr("该频道暂无节目") : tr("暂时没有长节目")}
               </Text>
               {showExplainer ? (
                 <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, lineHeight: 19, marginTop: 7, textAlign: 'center' }}>
                   {episodes.length
-                    ? '切换到其他频道，或查看全部节目。'
-                    : '订阅更多访谈、播客或课程频道，12 分钟以上的内容会自动出现在这里。'}
+                    ? tr("切换到其他频道，或查看全部节目。")
+                    : tr("订阅更多访谈、播客或课程频道，12 分钟以上的内容会自动出现在这里。")}
                 </Text>
               ) : null}
               {!episodes.length ? (
@@ -382,7 +381,7 @@ export default function PodcastScreen() {
                   }}
                 >
                   <Ionicons name="search" size={16} color="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>去搜索频道</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' }}>{tr("去搜索频道")}</Text>
                 </Pressable>
               ) : null}
             </View>

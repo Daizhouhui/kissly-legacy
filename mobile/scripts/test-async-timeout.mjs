@@ -26,6 +26,7 @@ vm.runInNewContext(compiled, {
   clearTimeout,
   require(id) {
     if (id === 'react-native') return { Platform: { OS: 'android' } };
+      if (id === '../i18n' || id === './i18n') return { tr: (s, vars) => !vars ? s : s.replace(/\{(\w+)\}/g, (m, k) => vars[k] === undefined ? m : String(vars[k])), trIn: (_l, s, vars) => !vars ? s : s.replace(/\{(\w+)\}/g, (m, k) => vars[k] === undefined ? m : String(vars[k])) };
     throw new Error(`Unexpected import: ${id}`);
   },
 });

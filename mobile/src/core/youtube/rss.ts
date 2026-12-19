@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 
 import { loadCached, saveCached } from '../storage';
+import { tr } from '../i18n';
 import { Subscription, VideoItem } from '../types';
 import { mapLimit } from '../utils';
 import { httpText } from '../http';
@@ -122,7 +123,7 @@ export async function fetchChannelFeed(
     headers: { Accept: 'application/xml,text/xml,*/*' },
   });
   if (response.status !== 200) {
-    throw new Error(`频道 RSS 请求失败 (${response.status})`);
+    throw new Error(tr('频道 RSS 请求失败 ({status})', { status: response.status }));
   }
   const items = hideShorts(parseChannelFeed(response.text, channelId));
   memory.set(channelId, { at: Date.now(), items });
@@ -169,7 +170,7 @@ export async function fetchPlaylistFeed(playlistId: string): Promise<VideoItem[]
     headers: { Accept: 'application/xml,text/xml,*/*' },
   });
   if (response.status !== 200) {
-    throw new Error(`播放列表 RSS 请求失败 (${response.status})`);
+    throw new Error(tr('播放列表 RSS 请求失败 ({status})', { status: response.status }));
   }
   return hideShorts(parseChannelFeed(response.text, playlistId));
 }

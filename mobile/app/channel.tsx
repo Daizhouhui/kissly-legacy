@@ -30,19 +30,27 @@ import { AppPressable } from '../src/ui/app-pressable';
 import { NavHeader } from '../src/ui/components';
 import { useAppTheme } from '../src/ui/theme';
 import { VideoListCard } from '../src/ui/VideoListCard';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 function formatCount(value?: number) {
   if (value === undefined || value === null) return '';
   if (value >= 100000000) {
-    return `${(value / 100000000).toFixed(1).replace(/\.0$/, '')}亿`;
+    return tr("{value}亿", {
+      value: (value / 100000000).toFixed(1).replace(/\.0$/, ''),
+    });
   }
   if (value >= 10000) {
-    return `${(value / 10000).toFixed(1).replace(/\.0$/, '')}万`;
+    return tr("{value}万", {
+      value: (value / 10000).toFixed(1).replace(/\.0$/, ''),
+    });
   }
   return String(value);
 }
 
 export default function ChannelScreen() {
+  useI18n();
   const theme = useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -55,7 +63,7 @@ export default function ChannelScreen() {
     videos?: string;
   }>();
   const channelId = String(params.channelId ?? '');
-  const title = String(params.title ?? '频道');
+  const title = String(params.title ?? tr("频道"));
   const avatar = String(params.avatar ?? '');
   const handle = String(params.handle ?? '');
   const subscribers = String(params.subscribers ?? '');
@@ -333,7 +341,7 @@ export default function ChannelScreen() {
           {title}
         </Text>
         <Text style={{ color: theme.colors.textSecondary, fontSize: 12, marginTop: 6, textAlign: 'center' }}>
-          {handleText || 'YouTube 频道'}
+          {handleText || tr("YouTube 频道")}
         </Text>
 
         {videoTotal !== undefined || subscriberTotal !== undefined || items.length ? (
@@ -342,14 +350,14 @@ export default function ChannelScreen() {
               <Text style={[styles.statValue, { color: theme.colors.text }]}>
                 {videoTotal !== undefined ? formatCount(videoTotal) : '-'}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.colors.textTertiary }]}>发布视频</Text>
+              <Text style={[styles.statLabel, { color: theme.colors.textTertiary }]}>{tr("发布视频")}</Text>
             </View>
             <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: theme.colors.text }]}>
                 {subscriberTotal !== undefined ? formatCount(subscriberTotal) : '-'}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.colors.textTertiary }]}>订阅者</Text>
+              <Text style={[styles.statLabel, { color: theme.colors.textTertiary }]}>{tr("订阅者")}</Text>
             </View>
             <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
             <View style={styles.statItem}>
@@ -361,7 +369,7 @@ export default function ChannelScreen() {
                     })
                   : '-'}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.colors.textTertiary }]}>最近更新</Text>
+              <Text style={[styles.statLabel, { color: theme.colors.textTertiary }]}>{tr("最近更新")}</Text>
             </View>
           </View>
         ) : null}
@@ -389,7 +397,7 @@ export default function ChannelScreen() {
             }}
           >
             <Ionicons name="play" size={15} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>播放最新</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{tr("播放最新")}</Text>
           </AppPressable>
           <AppPressable
             onPress={toggleSubscription}
@@ -431,7 +439,7 @@ export default function ChannelScreen() {
               {descriptionText}
             </Text>
             <Text style={{ color: theme.colors.primary, fontSize: 11, fontWeight: '700', marginTop: 3 }}>
-              {expandDescription ? '收起' : '更多'}
+              {expandDescription ? tr("收起") : tr("更多")}
             </Text>
           </AppPressable>
         ) : null}
@@ -442,9 +450,9 @@ export default function ChannelScreen() {
       <View style={[styles.tabs, { borderBottomColor: theme.colors.border }]}>
         {(
           [
-            ['latest', '最新', null],
-            ['popular', '热门', null],
-            ['playlists', '播放列表', playlists.length],
+            ['latest', tr("最新"), null],
+            ['popular', tr("热门"), null],
+            ['playlists', tr("播放列表"), playlists.length],
           ] as const
         ).map(([id, label, count]) => {
           const active = tab === id;
@@ -494,7 +502,7 @@ export default function ChannelScreen() {
       onPress={() => void openPlaylist(playlist)}
       feedback="ripple"
       accessibilityRole="button"
-      accessibilityLabel={`打开播放列表 ${playlist.title}`}
+      accessibilityLabel={tr("打开播放列表 {title}", { title: playlist.title })}
       style={[styles.playlistRow, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
     >
       {playlist.thumbnail ? (
@@ -517,7 +525,7 @@ export default function ChannelScreen() {
           {playlist.title}
         </Text>
         <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 5 }}>
-          {playlist.videoCount ? `${playlist.videoCount} 个视频` : '播放列表'}
+          {playlist.videoCount ? tr("{count} 个视频", { count: playlist.videoCount }) : tr("播放列表")}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={theme.colors.textTertiary} />
@@ -526,7 +534,7 @@ export default function ChannelScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="频道" subtitle={handleText || channelId} />
+      <NavHeader title={tr("频道")} subtitle={handleText || channelId} />
       <FlatList
         data={listData}
         keyExtractor={(item) =>
@@ -562,15 +570,13 @@ export default function ChannelScreen() {
               </Text>
             ) : (
               <Text style={{ color: theme.colors.textTertiary, fontSize: 12, marginTop: 16 }}>
-                这个频道暂时没有公开播放列表。
-              </Text>
+                {tr("这个频道暂时没有公开播放列表。")}</Text>
             )
           ) : loading ? (
             <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 26 }} />
           ) : !error ? (
             <Text style={{ color: theme.colors.textTertiary, fontSize: 12, marginTop: 16 }}>
-              这个频道暂时没有可读取的视频。
-            </Text>
+              {tr("这个频道暂时没有可读取的视频。")}</Text>
           ) : undefined
         }
         ListFooterComponent={
@@ -582,8 +588,8 @@ export default function ChannelScreen() {
                 ) : null}
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>
                   {playlistsContinuation
-                    ? '上滑自动加载更多'
-                    : `共 ${playlists.length} 个播放列表`}
+                    ? tr("上滑自动加载更多")
+                    : tr("共 {count} 个播放列表", { count: playlists.length })}
                 </Text>
               </View>
             ) : undefined
@@ -593,7 +599,7 @@ export default function ChannelScreen() {
                 <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : null}
               <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>
-                {hasMore ? '上滑自动加载更多' : `已加载全部 ${items.length} 条`}
+                {hasMore ? tr("上滑自动加载更多") : tr("已加载全部 {count} 条", { count: items.length })}
               </Text>
             </View>
           ) : undefined
@@ -620,10 +626,10 @@ export default function ChannelScreen() {
             <View style={styles.modalHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.colors.text, fontSize: 19, fontWeight: '900' }} numberOfLines={2}>
-                  {selectedPlaylist?.title ?? '播放列表'}
+                  {selectedPlaylist?.title ?? tr("播放列表")}
                 </Text>
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 4 }}>
-                  {selectedPlaylist?.videoCount ? `${selectedPlaylist.videoCount} 个视频` : '播放列表'}
+                  {selectedPlaylist?.videoCount ? tr("{count} 个视频", { count: selectedPlaylist.videoCount }) : tr("播放列表")}
                 </Text>
               </View>
               <AppPressable
@@ -655,8 +661,7 @@ export default function ChannelScreen() {
                 )}
                 ListEmptyComponent={
                   <Text style={{ color: theme.colors.textTertiary, fontSize: 12, marginTop: 20 }}>
-                    这个播放列表没有可读取的视频。
-                  </Text>
+                    {tr("这个播放列表没有可读取的视频。")}</Text>
                 }
                 ListFooterComponent={
                   playlistVideosLoadingMore ? (
@@ -673,8 +678,7 @@ export default function ChannelScreen() {
                         marginVertical: 12,
                       }}
                     >
-                      上滑自动加载更多
-                    </Text>
+                      {tr("上滑自动加载更多")}</Text>
                   ) : playlistItems.length ? (
                     <Text
                       style={{
@@ -684,8 +688,7 @@ export default function ChannelScreen() {
                         marginVertical: 12,
                       }}
                     >
-                      共 {playlistItems.length} 个视频
-                    </Text>
+                      {tr("共")}{playlistItems.length} {tr("个视频")}</Text>
                   ) : undefined
                 }
               />

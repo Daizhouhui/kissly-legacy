@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { WebDavConfig } from '../types';
 import { webdavServerUrlError } from '../webdavProfileModel';
 
@@ -62,7 +63,7 @@ export function buildWebdavUrl(
 export class WebdavConflictError extends Error {
   readonly status = 412;
 
-  constructor(message = 'WebDAV 文件已被其他设备修改，请重新同步') {
+  constructor(message = tr('WebDAV 文件已被其他设备修改，请重新同步')) {
     super(message);
     this.name = 'WebdavConflictError';
   }
@@ -115,7 +116,7 @@ export class WebdavClient {
       return response;
     } catch (error) {
       if ((error as any)?.name === 'AbortError') {
-        throw new Error('WebDAV 请求超时，请检查网络或服务器地址');
+        throw new Error(tr('WebDAV 请求超时，请检查网络或服务器地址'));
       }
       throw error;
     } finally {
@@ -138,9 +139,9 @@ export class WebdavClient {
       );
       if ([201, 200, 204, 301, 405].includes(response.status)) continue;
       if (response.status === 401 || response.status === 403) {
-        throw new Error('WebDAV 认证失败，请检查用户名和应用密码');
+        throw new Error(tr('WebDAV 认证失败，请检查用户名和应用密码'));
       }
-      throw new Error(`WebDAV 创建目录失败 (${response.status})`);
+      throw new Error(tr('WebDAV 创建目录失败 ({status})', { status: response.status }));
     }
   }
 
@@ -154,9 +155,9 @@ export class WebdavClient {
       return;
     }
     if (response.status === 401 || response.status === 403) {
-      throw new Error('WebDAV 认证失败，请检查用户名和应用密码');
+      throw new Error(tr('WebDAV 认证失败，请检查用户名和应用密码'));
     }
-    throw new Error(`WebDAV 连接失败 (${response.status})`);
+    throw new Error(tr('WebDAV 连接失败 ({status})', { status: response.status }));
   }
 
   async getJson<T>(path: string): Promise<{ data: T | null; etag: string }> {
@@ -165,10 +166,10 @@ export class WebdavClient {
     });
     if (response.status === 404) return { data: null, etag: '' };
     if (response.status === 401 || response.status === 403) {
-      throw new Error('WebDAV 认证失败');
+      throw new Error(tr('WebDAV 认证失败'));
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`WebDAV 读取失败 (${response.status})`);
+      throw new Error(tr('WebDAV 读取失败 ({status})', { status: response.status }));
     }
     const text = await response.text();
     if (!text.trim()) return { data: null, etag: response.headers.get('etag') ?? '' };
@@ -180,7 +181,7 @@ export class WebdavClient {
     } catch {
       // 200 + non-JSON (e.g. an HTML login/error page) must not look like a
       // missing file, otherwise the next save would overwrite remote data.
-      throw new Error('WebDAV 文件内容不是有效的 JSON');
+      throw new Error(tr('WebDAV 文件内容不是有效的 JSON'));
     }
   }
 
@@ -195,10 +196,10 @@ export class WebdavClient {
       throw new WebdavConflictError();
     }
     if (response.status === 401 || response.status === 403) {
-      throw new Error('WebDAV 认证失败');
+      throw new Error(tr('WebDAV 认证失败'));
     }
     if (response.status < 200 || response.status >= 300) {
-      throw new Error(`WebDAV 写入失败 (${response.status})`);
+      throw new Error(tr('WebDAV 写入失败 ({status})', { status: response.status }));
     }
     return response.headers.get('etag') ?? '';
   }

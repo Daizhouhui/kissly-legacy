@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import {
+import { loadTsModule } from './ts-module-loader.mjs';
+
+const {
   findMatchingWebdavProfile,
   newWebdavProfileId,
   normalizeWebdavProfiles,
   upsertWebdavProfile,
   webdavServerUrlError,
-} from '../src/core/webdavProfileModel.ts';
+} = loadTsModule(new URL('../src/core/webdavProfileModel.ts', import.meta.url));
 
 let count = 0;
 function check(name, fn) {

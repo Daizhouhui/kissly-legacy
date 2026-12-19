@@ -35,6 +35,9 @@ import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle, SettingSwitch } from '../../src/ui/components';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -135,13 +138,14 @@ function profileNameFor(url: string) {
   const provider = findProvider(url);
   if (provider) return provider.name;
   try {
-    return new URL(url).hostname.replace(/^www\./, '') || '自定义 WebDAV';
+    return new URL(url).hostname.replace(/^www\./, '') || tr("自定义 WebDAV");
   } catch {
-    return '自定义 WebDAV';
+    return tr("自定义 WebDAV");
   }
 }
 
 export default function WebdavSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const settings = useAppStore((state) => state.settings);
   const showExplainer = useShowExplainerCopy();
@@ -309,12 +313,14 @@ export default function WebdavSettingsScreen() {
     if (!currentSavedProfile) return;
     const profile = currentSavedProfile;
     Alert.alert(
-      '清空保存？',
-      `将删除「${profile.name}」在本机保存的账号和密码，不会删除网盘里的文件。`,
+      tr("清空保存？"),
+      tr("将删除「{name}」在本机保存的账号和密码，不会删除网盘里的文件。", {
+        name: profile.name,
+      }),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr("取消"), style: 'cancel' },
         {
-          text: '清空并保存',
+          text: tr("清空并保存"),
           style: 'destructive',
           onPress: () => {
             void (async () => {
@@ -342,10 +348,12 @@ export default function WebdavSettingsScreen() {
                 },
               });
               formEdited.current = false;
-              toast.success('已清空保存');
+              toast.success(tr("已清空保存"));
             })().catch((error) => {
               toast.error(
-                `清空失败：${error instanceof Error ? error.message : String(error)}`
+                tr("清空失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
               );
             });
           },
@@ -366,10 +374,12 @@ export default function WebdavSettingsScreen() {
         folder: folder.trim() || 'Kissly',
         enabled,
       });
-      toast.success('连接成功，WebDAV 目录可以访问');
+      toast.success(tr("连接成功，WebDAV 目录可以访问"));
     } catch (error) {
       toast.error(
-        `连接失败：${error instanceof Error ? error.message : String(error)}`
+        tr("连接失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     } finally {
       setTesting(false);
@@ -379,7 +389,7 @@ export default function WebdavSettingsScreen() {
   const runSync = async () => {
     if (!passwordLoaded) return;
     if (!url.trim() || !username.trim() || !password) {
-      toast.info('配置不完整，请先填写服务器地址、用户名和密码');
+      toast.info(tr("配置不完整，请先填写服务器地址、用户名和密码"));
       return;
     }
     setSyncing(true);
@@ -390,7 +400,9 @@ export default function WebdavSettingsScreen() {
       toast.success(message);
     } catch (error) {
       toast.error(
-        `同步失败：${error instanceof Error ? error.message : String(error)}`
+        tr("同步失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     } finally {
       setSyncing(false);
@@ -400,8 +412,8 @@ export default function WebdavSettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <NavHeader
-        title="WebDAV 同步"
-        subtitle="订阅、收藏与进度跨设备漫游"
+        title={tr("WebDAV 同步")}
+        subtitle={tr("订阅、收藏与进度跨设备漫游")}
         right={
           <Pressable
             feedback="ripple"
@@ -416,10 +428,12 @@ export default function WebdavSettingsScreen() {
             onPress={async () => {
               try {
                 await persist();
-                toast.success('已保存');
+                toast.success(tr("已保存"));
               } catch (error) {
                 toast.error(
-                  `保存失败：${error instanceof Error ? error.message : String(error)}`
+                  tr("保存失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
                 );
               }
             }}
@@ -433,8 +447,7 @@ export default function WebdavSettingsScreen() {
                 opacity: passwordLoaded ? 1 : 0.45,
               }}
             >
-              保存
-            </Text>
+              {tr("保存")}</Text>
           </Pressable>
         }
       />
@@ -443,7 +456,7 @@ export default function WebdavSettingsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <SectionTitle title="新建连接" />
+        <SectionTitle title={tr("新建连接")} />
         <View
           style={{
             flexDirection: 'row',
@@ -474,14 +487,19 @@ export default function WebdavSettingsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={
                   savedProfiles.length
-                    ? `${provider.name}，已保存 ${savedProfiles.length} 个配置`
-                    : provider.name
+                    ? tr("{name}，已保存 {count} 个配置", {
+                        name: tr(provider.name),
+                        count: savedProfiles.length,
+                      })
+                    : tr(provider.name)
                 }
                 onPress={() => {
                   if (nextSavedProfile) {
                     void switchProfile(nextSavedProfile).catch((error) => {
                       toast.error(
-                        `切换失败：${error instanceof Error ? error.message : String(error)}`
+                        tr("切换失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
                       );
                     });
                     return;
@@ -526,7 +544,7 @@ export default function WebdavSettingsScreen() {
                       fontWeight: selected ? '700' : '600',
                     }}
                   >
-                    {provider.name}
+                    {tr(provider.name)}
                   </Text>
                   {savedProfiles.length ? (
                     <Ionicons
@@ -551,12 +569,12 @@ export default function WebdavSettingsScreen() {
               paddingHorizontal: 4,
             }}
           >
-            {activeProvider.note}
+            {tr(activeProvider.note)}
           </Text>
         ) : null}
 
         <SectionTitle
-          title="连接"
+          title={tr("连接")}
           action={
             currentSavedProfile ? (
               <Pressable
@@ -591,8 +609,7 @@ export default function WebdavSettingsScreen() {
                       fontWeight: '600',
                     }}
                   >
-                    清空保存
-                  </Text>
+                    {tr("清空保存")}</Text>
                 </View>
               </Pressable>
             ) : undefined
@@ -600,7 +617,7 @@ export default function WebdavSettingsScreen() {
         />
         <Card style={{ gap: 14 }}>
           <Field
-            label="服务器地址"
+            label={tr("服务器地址")}
             value={url}
             onChangeText={(value) => {
               formEdited.current = true;
@@ -610,25 +627,25 @@ export default function WebdavSettingsScreen() {
             autoCapitalize="none"
           />
           <Field
-            label="用户名"
+            label={tr("用户名")}
             value={username}
             onChangeText={(value) => {
               formEdited.current = true;
               setUsername(value);
             }}
-            placeholder={activeProvider?.usernamePlaceholder ?? 'WebDAV 用户名'}
+            placeholder={activeProvider ? tr(activeProvider.usernamePlaceholder) : tr("WebDAV 用户名")}
             autoCapitalize="none"
           />
           <Field
-            label={activeProvider?.passwordLabel ?? '密码'}
+            label={activeProvider ? tr(activeProvider.passwordLabel) : tr("密码")}
             value={password}
             onChangeText={setPassword}
-            placeholder={activeProvider?.passwordPlaceholder ?? 'WebDAV 密码'}
+            placeholder={activeProvider ? tr(activeProvider.passwordPlaceholder) : tr("WebDAV 密码")}
             secureTextEntry
             autoCapitalize="none"
           />
           <Field
-            label="同步文件夹"
+            label={tr("同步文件夹")}
             value={folder}
             onChangeText={(value) => {
               formEdited.current = true;
@@ -664,7 +681,7 @@ export default function WebdavSettingsScreen() {
                 numberOfLines={1}
                 style={{ color: theme.colors.text, fontSize: 13, fontWeight: '700' }}
               >
-                {testing ? '正在连接…' : '测试连接'}
+                {testing ? tr("正在连接…") : tr("测试连接")}
               </Text>
             </Pressable>
 
@@ -694,7 +711,7 @@ export default function WebdavSettingsScreen() {
                 numberOfLines={1}
                 style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}
               >
-                {syncing ? '正在同步…' : '保存并立即同步'}
+                {syncing ? tr("正在同步…") : tr("保存并立即同步")}
               </Text>
             </Pressable>
           </View>
@@ -717,12 +734,12 @@ export default function WebdavSettingsScreen() {
           >
             <Ionicons name="open-outline" size={14} color={theme.colors.textTertiary} />
             <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5 }}>
-              {activeProvider.helpLabel}
+              {tr(activeProvider.helpLabel)}
             </Text>
           </Pressable>
         ) : null}
 
-        <SectionTitle title="同步行为" />
+        <SectionTitle title={tr("同步行为")} />
         <Card style={{ paddingVertical: 4 }}>
           <View
             style={{
@@ -733,11 +750,10 @@ export default function WebdavSettingsScreen() {
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>启用自动同步</Text>
+              <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>{tr("启用自动同步")}</Text>
               {showExplainer ? (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }}>
-                  启动 App 时自动合并，10 分钟内不重复请求；手动同步会自动开启
-                </Text>
+                  {tr("启动 App 时自动合并，10 分钟内不重复请求；手动同步会自动开启")}</Text>
               ) : null}
             </View>
             <SettingSwitch
@@ -759,9 +775,9 @@ export default function WebdavSettingsScreen() {
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '600' }}>上次同步</Text>
+              <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '600' }}>{tr("上次同步")}</Text>
               <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }}>
-                {lastSyncAt ? relativeTime(lastSyncAt) : '从未同步'}
+                {lastSyncAt ? relativeTime(lastSyncAt) : tr("从未同步")}
                 {syncState === 'error' && syncMessage ? ` · ${syncMessage}` : ''}
               </Text>
             </View>
@@ -779,8 +795,7 @@ export default function WebdavSettingsScreen() {
 
         {showExplainer ? (
           <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, lineHeight: 18, marginTop: 16, paddingHorizontal: 4 }}>
-            同步订阅、视频收藏、句子收藏和播放进度。模型、API Key、字幕样式与主题不上传；进度最多每 3 分钟写入一次。密码保存在系统安全存储里。
-          </Text>
+            {tr("同步订阅、视频收藏、句子收藏和播放进度。模型、API Key、字幕样式与主题不上传；进度最多每 3 分钟写入一次。密码保存在系统安全存储里。")}</Text>
         ) : null}
       </ScrollView>
     </View>

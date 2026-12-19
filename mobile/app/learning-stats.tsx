@@ -7,8 +7,12 @@ import { useAppStore } from '../src/core/store';
 import { CONTINUOUS_CORNER, RADIUS } from '../src/tokens';
 import { Card, NavHeader, SectionTitle } from '../src/ui/components';
 import { useAppTheme } from '../src/ui/theme';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 export default function LearningStatsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const history = useAppStore((state) => state.history);
   const vocabulary = useAppStore((state) => state.vocabulary);
@@ -29,28 +33,27 @@ export default function LearningStatsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="学习统计" subtitle="近 7 天学习记录与连续学习天数" />
+      <NavHeader title={tr("学习统计")} subtitle={tr("近 7 天学习记录与连续学习天数")} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60, width: '100%', maxWidth: 900, alignSelf: 'center' }}>
         <Card style={{ padding: 20, alignItems: 'center' }}>
           <View style={[styles.streakRing, { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.primary }]}>
             <Text style={{ color: theme.colors.primary, fontSize: 34, fontWeight: '900' }}>
               {stats.streakDays}
             </Text>
-            <Text style={{ color: theme.colors.primary, fontSize: 11, fontWeight: '700' }}>连续天数</Text>
+            <Text style={{ color: theme.colors.primary, fontSize: 11, fontWeight: '700' }}>{tr("连续天数")}</Text>
           </View>
           <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, marginTop: 12, textAlign: 'center' }}>
-            收藏生词、收藏句子或观看视频都会计入当天学习
-          </Text>
+            {tr("收藏生词、收藏句子或观看视频都会计入当天学习")}</Text>
         </Card>
 
         <View style={styles.grid}>
-          <StatCard label="今日新词" value={`${stats.todayWords}`} icon="book-outline" />
-          <StatCard label="今日句收藏" value={`${stats.todaySentences}`} icon="chatbubble-ellipses-outline" />
-          <StatCard label="本周观看" value={`${minutes} 分钟`} icon="time-outline" />
-          <StatCard label="本周新词" value={`${stats.weeklyWords}`} icon="sparkles-outline" />
+          <StatCard label={tr("今日新词")} value={`${stats.todayWords}`} icon="book-outline" />
+          <StatCard label={tr("今日句收藏")} value={`${stats.todaySentences}`} icon="chatbubble-ellipses-outline" />
+          <StatCard label={tr("本周观看")} value={tr("{minutes} 分钟", { minutes })} icon="time-outline" />
+          <StatCard label={tr("本周新词")} value={`${stats.weeklyWords}`} icon="sparkles-outline" />
         </View>
 
-        <SectionTitle title="近 7 天学习活跃度" />
+        <SectionTitle title={tr("近 7 天学习活跃度")} />
         <Card style={{ padding: 18 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 130 }}>
             {stats.daily.map((item) => {
@@ -66,17 +69,17 @@ export default function LearningStatsScreen() {
                       backgroundColor: item.count > 0 ? theme.colors.primary : theme.colors.surfaceAlt,
                     }}
                   />
-                  <Text style={{ color: theme.colors.textSecondary, fontSize: 11 }}>周{item.label}</Text>
+                  <Text style={{ color: theme.colors.textSecondary, fontSize: 11 }}>{tr("周")}{item.label}</Text>
                 </View>
               );
             })}
           </View>
         </Card>
 
-        <SectionTitle title="累计" />
+        <SectionTitle title={tr("累计")} />
         <Card style={{ padding: 4 }}>
-          <RowLine label="生词本总数" value={`${stats.totalWords} 个`} />
-          <RowLine label="句收藏总数" value={`${stats.totalSentences} 条`} last />
+          <RowLine label={tr("生词本总数")} value={tr("{count} 个", { count: stats.totalWords })} />
+          <RowLine label={tr("句收藏总数")} value={tr("{count} 条", { count: stats.totalSentences })} last />
         </Card>
       </ScrollView>
     </View>

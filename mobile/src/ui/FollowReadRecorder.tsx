@@ -13,6 +13,9 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { RADIUS } from '../tokens';
 import { AppPressable } from './app-pressable';
 import { useAppTheme } from './theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 /** F-20：精听跟读录音与回放（不影响播放器会话，录音前自动暂停视频）。 */
 export function FollowReadRecorder({
@@ -76,8 +79,8 @@ export function FollowReadRecorder({
       setRecording(true);
       setUri(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '无法开始录音');
-      onNotice?.('无法开始录音，请检查麦克风权限', 'error');
+      setError(err instanceof Error ? err.message : tr("无法开始录音"));
+      onNotice?.(tr("无法开始录音，请检查麦克风权限"), 'error');
     } finally {
       setBusy(false);
     }
@@ -97,13 +100,13 @@ export function FollowReadRecorder({
       setRecording(false);
       if (nextUri) {
         setUri(nextUri);
-        onNotice?.('录音完成，可以回放对比', 'success');
+        onNotice?.(tr("录音完成，可以回放对比"), 'success');
       } else {
-        onNotice?.('没有拿到录音文件', 'error');
+        onNotice?.(tr("没有拿到录音文件"), 'error');
       }
     } catch (err) {
       setRecording(false);
-      setError(err instanceof Error ? err.message : '停止录音失败');
+      setError(err instanceof Error ? err.message : tr("停止录音失败"));
     } finally {
       setBusy(false);
     }
@@ -120,7 +123,7 @@ export function FollowReadRecorder({
       await player.seekTo(0);
       player.play();
     } catch (err) {
-      setError(err instanceof Error ? err.message : '回放失败');
+      setError(err instanceof Error ? err.message : tr("回放失败"));
     }
   };
 
@@ -130,7 +133,7 @@ export function FollowReadRecorder({
     } catch {}
     setUri(null);
     setError('');
-    onNotice?.('已丢弃这段录音', 'info');
+    onNotice?.(tr("已丢弃这段录音"), 'info');
   };
 
   return (
@@ -145,15 +148,15 @@ export function FollowReadRecorder({
       >
         <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '800' }}>
           {recording
-            ? `正在录音 ${elapsed}s…`
+            ? tr("正在录音 {seconds}s…", { seconds: elapsed })
             : uri
-              ? '已录好，可以回放对比'
-              : '跟读当前字幕句'}
+              ? tr("已录好，可以回放对比")
+              : tr("跟读当前字幕句")}
         </Text>
         <Text style={{ color: theme.colors.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 5 }}>
           {permissionDenied
-            ? '没有麦克风权限。请到系统设置里允许 Kissly 使用麦克风后再试。'
-            : '录音会自动暂停视频；松手后播放自己的声音，和原音频对比发音。录音只保存在本机缓存。'}
+            ? tr("没有麦克风权限。请到系统设置里允许 Kissly 使用麦克风后再试。")
+            : tr("录音会自动暂停视频；松手后播放自己的声音，和原音频对比发音。录音只保存在本机缓存。")}
         </Text>
         {error ? (
           <Text style={{ color: theme.colors.danger, fontSize: 12, marginTop: 6 }}>{error}</Text>
@@ -166,7 +169,7 @@ export function FollowReadRecorder({
               { borderColor: theme.colors.border, marginTop: 10 },
             ]}
           >
-            <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>去系统设置</Text>
+            <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>{tr("去系统设置")}</Text>
           </AppPressable>
         ) : null}
       </View>
@@ -179,7 +182,7 @@ export function FollowReadRecorder({
             style={[styles.mainBtn, { backgroundColor: theme.colors.danger, opacity: busy ? 0.6 : 1 }]}
           >
             <Ionicons name="stop" size={17} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>停止录音</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{tr("停止录音")}</Text>
           </AppPressable>
         ) : (
           <AppPressable
@@ -188,7 +191,7 @@ export function FollowReadRecorder({
             style={[styles.mainBtn, { backgroundColor: theme.colors.primary, opacity: busy ? 0.6 : 1 }]}
           >
             <Ionicons name="mic" size={17} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>开始跟读录音</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{tr("开始跟读录音")}</Text>
           </AppPressable>
         )}
         {uri && !recording ? (
@@ -203,7 +206,7 @@ export function FollowReadRecorder({
                 color={theme.colors.text}
               />
               <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '800' }}>
-                {playerStatus.playing ? '暂停' : '回放'}
+                {playerStatus.playing ? tr("暂停") : tr("回放")}
               </Text>
             </AppPressable>
             <AppPressable

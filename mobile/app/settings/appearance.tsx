@@ -8,6 +8,9 @@ import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle, SettingSwitch } from '../../src/ui/components';
 import { useAppTheme } from '../../src/ui/theme';
 import { getTheme, THEME_ACCENTS } from '../../src/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -66,6 +69,7 @@ function ModeChip({
 }
 
 export default function AppearanceSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const settings = useAppStore((state) => state.settings);
   const patchSettings = useAppStore((state) => state.patchSettings);
@@ -73,18 +77,18 @@ export default function AppearanceSettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="外观与主题" subtitle="浅色、深色与主题色" />
+      <NavHeader title={tr("外观与主题")} subtitle={tr("浅色、深色与主题色")} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
-        <SectionTitle title="显示模式" />
+        <SectionTitle title={tr("显示模式")} />
         <View style={styles.modeRow}>
           {MODES.map((mode) => (
             <ModeChip
               key={mode.id}
               active={settings.theme === mode.id}
-              label={mode.label}
+              label={tr(mode.label)}
               icon={mode.icon}
               onPress={() => patchSettings({ theme: mode.id })}
             />
@@ -92,11 +96,10 @@ export default function AppearanceSettingsScreen() {
         </View>
         {showExplainerCopy ? (
           <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, lineHeight: 18, marginTop: 8 }}>
-            跟随系统会随手机的浅色/深色设置自动切换；主题设置只保存在本机，不通过 WebDAV 同步。
-          </Text>
+            {tr("跟随系统会随手机的浅色/深色设置自动切换；主题设置只保存在本机，不通过 WebDAV 同步。")}</Text>
         ) : null}
 
-        <SectionTitle title="主题色" />
+        <SectionTitle title={tr("主题色")} />
         <View style={styles.accentGrid}>
           {THEME_ACCENTS.map((accent) => {
             const active = settings.themeAccent === accent.id;
@@ -123,14 +126,14 @@ export default function AppearanceSettingsScreen() {
                   {active ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
                 </View>
                 <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '700' }}>
-                  {accent.label}
+                  {tr(accent.label)}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <SectionTitle title="背景风格" />
+        <SectionTitle title={tr("背景风格")} />
         <View style={styles.bgStyleRow}>
           {BG_STYLES.map((item) => {
             const active = settings.bgStyle === item.id;
@@ -187,11 +190,11 @@ export default function AppearanceSettingsScreen() {
                     fontWeight: '700',
                   }}
                 >
-                  {item.label}
+                  {tr(item.label)}
                 </Text>
                 {showExplainerCopy ? (
                     <Text style={{ color: theme.colors.textTertiary, fontSize: 10, marginTop: 1 }}>
-                      {item.hint}
+                      {tr(item.hint)}
                     </Text>
                   ) : null}
               </Pressable>
@@ -207,27 +210,26 @@ export default function AppearanceSettingsScreen() {
               marginTop: 8,
             }}
           >
-            背景会自动跟随当前主题色生成同色系配色：更轻柔最接近底色，柔和为默认低对比层次，主题染为浅主题色；浅色与深色模式都适用。
-          </Text>
+            {tr("背景会自动跟随当前主题色生成同色系配色：更轻柔最接近底色，柔和为默认低对比层次，主题染为浅主题色；浅色与深色模式都适用。")}</Text>
         ) : null}
 
-        <SectionTitle title="界面显示" />
+        <SectionTitle title={tr("界面显示")} />
         <Card style={{ paddingVertical: 4 }}>
           <ToggleRow
-            title="显示冗余说明文案"
-            desc="把一眼能懂或界面已表达的内容再解释一遍"
+            title={tr("显示冗余说明文案")}
+            desc={tr("把一眼能懂或界面已表达的内容再解释一遍")}
             value={settings.showExplainerCopy === true}
             onChange={(value) => patchSettings({ showExplainerCopy: value })}
           />
           <ToggleRow
-            title="显示首页订阅昵称"
-            desc="视频首页订阅头像下方显示频道名"
+            title={tr("显示首页订阅昵称")}
+            desc={tr("视频首页订阅头像下方显示频道名")}
             value={settings.showChannelNickname === true}
             onChange={(value) => patchSettings({ showChannelNickname: value })}
           />
           <ToggleRow
-            title="显示播放页翻译说明"
-            desc="播放页顶部显示“译 · 微软翻译”等来源"
+            title={tr("显示播放页翻译说明")}
+            desc={tr("播放页顶部显示“译 · 微软翻译”等来源")}
             value={settings.showTranslationBadge === true}
             onChange={(value) => patchSettings({ showTranslationBadge: value })}
             last

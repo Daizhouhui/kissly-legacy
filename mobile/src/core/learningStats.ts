@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { HistoryItem, SentenceFavorite, WordEntry } from './types';
 
 /** F-16：学习统计（连续天数、今日/本周词汇与句数、本周观看时长）。 */
@@ -87,7 +88,7 @@ export function computeLearningStats(input: {
     count += input.sentenceFavorites.filter((s) => dayKeyOf(s.savedAt || 0) === key).length;
     daily.push({
       dayKey: key,
-      label: ['日', '一', '二', '三', '四', '五', '六'][new Date(day).getDay()],
+      label: tr(['日', '一', '二', '三', '四', '五', '六'][new Date(day).getDay()]),
       count,
     });
   }

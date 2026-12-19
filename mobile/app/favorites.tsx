@@ -15,6 +15,9 @@ import { EmptyState, ManageBar, NavHeader, SelectionCircle } from '../src/ui/com
 import { useShowExplainerCopy } from '../src/ui/explainer-copy';
 import { useAppTheme } from '../src/ui/theme';
 import { VideoListCard } from '../src/ui/VideoListCard';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -31,6 +34,7 @@ function formatTime(value: number) {
 type FavoriteTab = 'video' | 'sentence';
 
 export default function FavoritesScreen() {
+  useI18n();
   const theme = useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -55,8 +59,8 @@ export default function FavoritesScreen() {
   );
 
   const tabs: Array<{ id: FavoriteTab; label: string; count: number }> = [
-    { id: 'video', label: '视频', count: favorites.length },
-    { id: 'sentence', label: '句子', count: sentenceFavorites.length },
+    { id: 'video', label: tr("视频"), count: favorites.length },
+    { id: 'sentence', label: tr("句子"), count: sentenceFavorites.length },
   ];
 
   const currentIds =
@@ -104,12 +108,12 @@ export default function FavoritesScreen() {
     if (!ids.length) return;
     const kind = tab;
     Alert.alert(
-      kind === 'video' ? '删除收藏视频' : '删除收藏句子',
-      `确定删除选中的 ${ids.length} 项吗？`,
+      kind === 'video' ? tr("删除收藏视频") : tr("删除收藏句子"),
+      tr("确定删除选中的 {count} 项吗？", { count: ids.length }),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr("取消"), style: 'cancel' },
         {
-          text: '删除',
+          text: tr("删除"),
           style: 'destructive',
           onPress: () => {
             if (kind === 'video') removeFavoriteVideos(ids);
@@ -124,11 +128,14 @@ export default function FavoritesScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <NavHeader
-        title="我的收藏"
+        title={tr("我的收藏")}
         subtitle={
           manage
-            ? `已选 ${selectedIds.size} 项`
-            : `${favorites.length} 个视频 · ${sentenceFavorites.length} 个句子`
+            ? tr("已选 {count} 项", { count: selectedIds.size })
+            : tr("{videos} 个视频 · {sentences} 个句子", {
+                videos: favorites.length,
+                sentences: sentenceFavorites.length,
+              })
         }
         right={
           manageAvailable ? (
@@ -152,7 +159,7 @@ export default function FavoritesScreen() {
                   fontWeight: '700',
                 }}
               >
-                {manage ? '完成' : '管理'}
+                {manage ? tr("完成") : tr("管理")}
               </Text>
             </Pressable>
           ) : null
@@ -227,8 +234,8 @@ export default function FavoritesScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="bookmark-outline"
-              title="还没有收藏视频"
-              desc={showExplainer ? '播放器底部点书签，喜欢的视频会留在这里。' : ''}
+              title={tr("还没有收藏视频")}
+              desc={showExplainer ? tr("播放器底部点书签，喜欢的视频会留在这里。") : ''}
             />
           }
           showsVerticalScrollIndicator={false}
@@ -321,8 +328,8 @@ export default function FavoritesScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="chatbubble-ellipses-outline"
-              title="还没有收藏句子"
-              desc={showExplainer ? '字幕稿里当前播放的句子会出现爱心，点一下就收藏。' : ''}
+              title={tr("还没有收藏句子")}
+              desc={showExplainer ? tr("字幕稿里当前播放的句子会出现爱心，点一下就收藏。") : ''}
             />
           }
           showsVerticalScrollIndicator={false}

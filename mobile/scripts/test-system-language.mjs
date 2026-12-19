@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 
-import {
+import { loadTsModule } from './ts-module-loader.mjs';
+
+const {
   assertSystemLanguageSupported,
   normalizeSystemLanguage,
   resolveSystemSource,
   SYSTEM_TRANSLATE_LANGUAGES,
   UnsupportedSystemLanguageError,
-} from '../src/core/translate/language.ts';
+} = loadTsModule(new URL('../src/core/translate/language.ts', import.meta.url));
 
 let count = 0;
 function check(name, fn) {

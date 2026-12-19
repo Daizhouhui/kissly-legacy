@@ -5,6 +5,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AppPressable } from './app-pressable';
 import { useAppTheme } from './theme';
 import { CONTINUOUS_CORNER, RADIUS } from '../tokens';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 type NoticeIcon = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -29,7 +32,7 @@ export function LoadTimeoutNotice({
   title,
   message,
   onRetry,
-  retryLabel = '重试',
+  retryLabel = tr("重试"),
   variant = 'video',
 }: LoadTimeoutNoticeProps) {
   const theme = useAppTheme();

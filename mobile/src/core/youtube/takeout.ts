@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { Subscription } from '../types';
 
 const CHANNEL_ID_RE = /UC[\w-]{22}/;
@@ -73,7 +74,7 @@ export function parseTakeoutCsv(content: string): Subscription[] {
     /(?:channel\s*url|^url$)/i.test(cell.trim())
   );
   const groupIndex = header.findIndex((cell) => /^(?:group|分组)$/i.test(cell.trim()));
-  if (idIndex < 0) throw new Error('CSV 里没有找到 Channel ID 列');
+  if (idIndex < 0) throw new Error(tr('CSV 里没有找到 Channel ID 列'));
 
   const subs = new Map<string, Subscription>();
   for (const line of rows.slice(headerIndex + 1)) {
@@ -95,6 +96,6 @@ export function parseTakeoutCsv(content: string): Subscription[] {
       ...(group ? { group } : {}),
     });
   }
-  if (!subs.size) throw new Error('CSV 里没有可导入的频道');
+  if (!subs.size) throw new Error(tr('CSV 里没有可导入的频道'));
   return Array.from(subs.values());
 }

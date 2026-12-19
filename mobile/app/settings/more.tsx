@@ -26,6 +26,9 @@ import { appAlert as Alert } from '../../src/ui/app-alert';
 import { toast } from '../../src/ui/app-toast';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 type AppRelease = {
   version: string;
@@ -104,7 +107,7 @@ async function fetchLatestReleaseFromApi(
       signal: controller.signal,
     });
     if (!response.ok) {
-      throw new Error(`GitHub 返回 ${response.status}`);
+      throw new Error(tr("GitHub 返回 {status}", { status: response.status }));
     }
     const release = (await response.json()) as {
       tag_name?: string;
@@ -159,19 +162,19 @@ async function fetchLatestReleaseFromHtml(
   const page = await fetch(RELEASES_LATEST_PAGE, {
     headers: { 'User-Agent': 'Kissly-Update' },
   });
-  if (!page.ok) throw new Error(`GitHub 返回 ${page.status}`);
+  if (!page.ok) throw new Error(tr("GitHub 返回 {status}", { status: page.status }));
   const finalUrl = page.url || RELEASES_LATEST_PAGE;
   const html = await page.text();
   const tag =
     finalUrl.match(/\/releases\/tag\/([^/?#]+)/i)?.[1] ||
     html.match(/\/releases\/tag\/([^"?#]+)/)?.[1];
-  if (!tag) throw new Error('无法解析最新版本号');
+  if (!tag) throw new Error(tr("无法解析最新版本号"));
 
   const assets = await fetch(
     `https://github.com/Daizhouhui/Kissly/releases/expanded_assets/${encodeURIComponent(tag)}`,
     { headers: { 'User-Agent': 'Kissly-Update' } }
   );
-  if (!assets.ok) throw new Error(`GitHub 返回 ${assets.status}`);
+  if (!assets.ok) throw new Error(tr("GitHub 返回 {status}", { status: assets.status }));
   const assetsHtml = await assets.text();
   const links: string[] = [];
   const pattern = /href="(\/Daizhouhui\/Kissly\/releases\/download\/[^"]+)"/g;
@@ -217,6 +220,7 @@ async function fetchLatestRelease(
 }
 
 export default function MoreSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const router = useRouter();
   const currentVersion = cleanVersion(
@@ -244,7 +248,7 @@ export default function MoreSettingsScreen() {
   const downloadAndInstall = async (release: AppRelease) => {
     const updateDirectory = await ensureUpdateCacheDirectory();
     if (!updateDirectory) {
-      toast.error('更新失败：没有可用的缓存目录');
+      toast.error(tr("更新失败：没有可用的缓存目录"));
       return;
     }
 
@@ -271,7 +275,7 @@ export default function MoreSettingsScreen() {
         }
       );
       const result = await task.downloadAsync();
-      if (!result?.uri) throw new Error('下载没有完成，请重试。');
+      if (!result?.uri) throw new Error(tr("下载没有完成，请重试。"));
 
       if (release.sha256) {
         setUpdatePhase('verifying');
@@ -305,11 +309,11 @@ export default function MoreSettingsScreen() {
       setUpdatePhase('idle');
       const message = error instanceof Error ? error.message : String(error);
       Alert.alert(
-        '更新失败',
-        `${message}\n\n如果系统阻止安装，请允许 Kissly 安装未知应用。`,
+        tr("更新失败"),
+        tr("{message}\n\n如果系统阻止安装，请允许 Kissly 安装未知应用。", { message }),
         [
-          { text: '知道了', style: 'cancel' },
-          { text: '去设置', onPress: openInstallSettings },
+          { text: tr("知道了"), style: 'cancel' },
+          { text: tr("去设置"), onPress: openInstallSettings },
         ]
       );
     }
@@ -321,17 +325,17 @@ export default function MoreSettingsScreen() {
     try {
       const release = await fetchLatestRelease('android');
       if (!release) {
-        toast.info('最新版本没有提供安卓安装包');
+        toast.info(tr("最新版本没有提供安卓安装包"));
         return;
       }
       if (!isNewerVersion(release.version, currentVersion)) {
         Alert.alert(
-          '已是最新版本',
-          `当前 v${currentVersion} 已经是远程最新版本。\n\n需要重新下载并覆盖安装吗？`,
+          tr("已是最新版本"),
+          tr("当前 v{current} 已经是远程最新版本。\n\n需要重新下载并覆盖安装吗？", { current: currentVersion }),
           [
-            { text: '取消', style: 'cancel' },
+            { text: tr("取消"), style: 'cancel' },
             {
-              text: '重新安装',
+              text: tr("重新安装"),
               onPress: () => {
                 void downloadAndInstall(release);
               },
@@ -341,12 +345,15 @@ export default function MoreSettingsScreen() {
         return;
       }
       Alert.alert(
-        '发现新版本',
-        `v${release.version}（当前 v${currentVersion}）\n\n是否下载并安装？`,
+        tr("发现新版本"),
+        tr("v{version}（当前 v{current}）\n\n是否下载并安装？", {
+          version: release.version,
+          current: currentVersion,
+        }),
         [
-          { text: '稍后', style: 'cancel' },
+          { text: tr("稍后"), style: 'cancel' },
           {
-            text: '下载并安装',
+            text: tr("下载并安装"),
             onPress: () => {
               void downloadAndInstall(release);
             },
@@ -355,7 +362,7 @@ export default function MoreSettingsScreen() {
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      toast.error(`检查更新失败：无法读取远程版本信息（${message}）`);
+      toast.error(tr("检查更新失败：无法读取远程版本信息（{message}）", { message }));
     } finally {
       setUpdatePhase('idle');
     }
@@ -367,24 +374,29 @@ export default function MoreSettingsScreen() {
     try {
       const release = await fetchLatestRelease('ios');
       if (!release) {
-        toast.info('最新版本没有提供 iOS 安装包');
+        toast.info(tr("最新版本没有提供 iOS 安装包"));
         return;
       }
       if (!isNewerVersion(release.version, currentVersion)) {
-        toast.info('当前已是最新版本');
+        toast.info(tr("当前已是最新版本"));
         return;
       }
       Alert.alert(
-        '发现新版本',
-        `v${release.version}（当前 v${currentVersion}）\n\n是否立即前往下载新版本？`,
+        tr("发现新版本"),
+        tr("v{version}（当前 v{current}）\n\n是否立即前往下载新版本？", {
+          version: release.version,
+          current: currentVersion,
+        }),
         [
-          { text: '取消', style: 'cancel' },
+          { text: tr("取消"), style: 'cancel' },
           {
-            text: '立即更新',
+            text: tr("立即更新"),
             onPress: () => {
               Linking.openURL(release.downloadUrl).catch((error) => {
                 toast.error(
-                  `打开下载链接失败：${error instanceof Error ? error.message : String(error)}`
+                  tr("打开下载链接失败：{message}", {
+                    message: error instanceof Error ? error.message : String(error),
+                  })
                 );
               });
             },
@@ -393,7 +405,9 @@ export default function MoreSettingsScreen() {
       );
     } catch (error) {
       toast.error(
-        `打开下载链接失败：${error instanceof Error ? error.message : String(error)}`
+        tr("打开下载链接失败：{message}", {
+                    message: error instanceof Error ? error.message : String(error),
+                  })
       );
     } finally {
       setUpdatePhase('idle');
@@ -406,7 +420,7 @@ export default function MoreSettingsScreen() {
       return;
     }
     if (Platform.OS !== 'android') {
-      toast.info('当前平台暂不支持应用内更新');
+      toast.info(tr("当前平台暂不支持应用内更新"));
       return;
     }
     void checkForAndroidUpdate();
@@ -414,13 +428,13 @@ export default function MoreSettingsScreen() {
 
   const updateLabel =
     updatePhase === 'checking'
-      ? '正在检查更新…'
+      ? tr("正在检查更新…")
       : updatePhase === 'downloading'
-        ? `正在下载 ${downloadProgress}%`
+        ? tr("正在下载 {progress}%", { progress: downloadProgress })
         : updatePhase === 'verifying'
-          ? `正在校验安装包 ${downloadProgress}%`
+          ? tr("正在校验安装包 {progress}%", { progress: downloadProgress })
           : updatePhase === 'installing'
-          ? '正在打开安装器…'
+          ? tr("正在打开安装器…")
           : undefined;
 
   const runClearCache = async () => {
@@ -428,10 +442,12 @@ export default function MoreSettingsScreen() {
     setMaintenance('cache');
     try {
       const removed = await clearGlobalCaches();
-      toast.success(`缓存已清除：已清理 ${removed} 项临时缓存`);
+      toast.success(tr("缓存已清除：已清理 {count} 项临时缓存", { count: removed }));
     } catch (error) {
       toast.error(
-        `清除缓存失败：${error instanceof Error ? error.message : String(error)}`
+        tr("清除缓存失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     } finally {
       setMaintenance(null);
@@ -441,12 +457,12 @@ export default function MoreSettingsScreen() {
   const confirmClearCache = () => {
     if (maintenance) return;
     Alert.alert(
-      '清除缓存？',
-      '会删除字幕、翻译、订阅流、标题和视频信息的临时缓存，下次打开视频会重新加载。\n\n不会删除历史、收藏、订阅、设置或账号数据。',
+      tr("清除缓存？"),
+      tr("会删除字幕、翻译、订阅流、标题和视频信息的临时缓存，下次打开视频会重新加载。\n\n不会删除历史、收藏、订阅、设置或账号数据。"),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr("取消"), style: 'cancel' },
         {
-          text: '清除缓存',
+          text: tr("清除缓存"),
           style: 'destructive',
           onPress: () => {
             void runClearCache();
@@ -459,18 +475,18 @@ export default function MoreSettingsScreen() {
   const confirmResetSettings = () => {
     if (maintenance) return;
     Alert.alert(
-      '恢复默认设置？',
-      '会重置语言、翻译引擎、字幕、外观和默认打开页等偏好。\n\n不会删除历史、收藏、订阅、WebDAV 连接配置或已保存的 API Key。',
+      tr("恢复默认设置？"),
+      tr("会重置语言、翻译引擎、字幕、外观和默认打开页等偏好。\n\n不会删除历史、收藏、订阅、WebDAV 连接配置或已保存的 API Key。"),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr("取消"), style: 'cancel' },
         {
-          text: '恢复默认',
+          text: tr("恢复默认"),
           style: 'destructive',
           onPress: () => {
             setMaintenance('reset');
             resetSettings();
             setMaintenance(null);
-            toast.success('已恢复默认设置，WebDAV 连接和账号数据已保留');
+            toast.success(tr("已恢复默认设置，WebDAV 连接和账号数据已保留"));
           },
         },
       ]
@@ -479,94 +495,94 @@ export default function MoreSettingsScreen() {
 
   const shareApp = () => {
     Share.share({
-      message: 'Kissly：在 YouTube 里读懂每一句话。https://github.com/Daizhouhui/Kissly',
+      message: tr("Kissly：在 YouTube 里读懂每一句话。https://github.com/Daizhouhui/Kissly"),
     }).catch(() => {});
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="更多设置" subtitle="缓存、重置与更新" />
+      <NavHeader title={tr("更多设置")} subtitle={tr("缓存、重置与更新")} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 36 }}
         showsVerticalScrollIndicator={false}
       >
-        <SectionTitle title="存储与维护" />
+        <SectionTitle title={tr("存储与维护")} />
         <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
           <Row
             icon="calendar-outline"
-            title="学习计划"
-            subtitle="每日生词/句子目标与本地提醒时间"
+            title={tr("学习计划")}
+            subtitle={tr("每日生词/句子目标与本地提醒时间")}
             onPress={() => router.push('/settings/study-plan' as any)}
           />
           <Row
             icon="book-outline"
-            title="生词本"
-            subtitle="复习已收藏生词，导出 CSV 或 Anki"
+            title={tr("生词本")}
+            subtitle={tr("复习已收藏生词，导出 CSV 或 Anki")}
             onPress={() => router.push('/vocabulary' as any)}
           />
           <Row
             icon="stats-chart-outline"
-            title="学习统计"
-            subtitle="连续学习天数、7 日趋势与学习概览"
+            title={tr("学习统计")}
+            subtitle={tr("连续学习天数、7 日趋势与学习概览")}
             onPress={() => router.push('/learning-stats' as any)}
           />
           <Row
             icon="pie-chart-outline"
-            title="缓存管理"
-            subtitle="按分类查看占用并单独清理"
+            title={tr("缓存管理")}
+            subtitle={tr("按分类查看占用并单独清理")}
             onPress={() => router.push('/settings/cache' as any)}
           />
           <Row
             icon="trash-outline"
-            title="清理缓存"
-            subtitle="字幕、翻译、订阅流、视频信息临时文件"
-            value={maintenance === 'cache' ? '清理中…' : undefined}
+            title={tr("清理缓存")}
+            subtitle={tr("字幕、翻译、订阅流、视频信息临时文件")}
+            value={maintenance === 'cache' ? tr("清理中…") : undefined}
             onPress={confirmClearCache}
           />
           <Row
             icon="download-outline"
-            title="导出"
-            subtitle="历史、收藏、订阅与设置"
+            title={tr("导出")}
+            subtitle={tr("历史、收藏、订阅与设置")}
             onPress={() => router.push('/settings/export' as any)}
           />
           <Row
             icon="refresh-outline"
-            title="恢复默认设置"
-            subtitle="只重置偏好，不删历史、收藏、订阅"
+            title={tr("恢复默认设置")}
+            subtitle={tr("只重置偏好，不删历史、收藏、订阅")}
             danger
             onPress={confirmResetSettings}
             last
           />
         </Card>
 
-        <SectionTitle title="支持与关于" />
+        <SectionTitle title={tr("支持与关于")} />
         <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
           <Row
             icon="share-social-outline"
-            title="分享 Kissly"
-            subtitle="把双语学习工具分享给朋友"
+            title={tr("分享 Kissly")}
+            subtitle={tr("把双语学习工具分享给朋友")}
             onPress={shareApp}
           />
           <Row
             icon="chatbubble-ellipses-outline"
-            title="反馈问题"
-            subtitle="到 GitHub Issues 提交问题"
+            title={tr("反馈问题")}
+            subtitle={tr("到 GitHub Issues 提交问题")}
             onPress={() =>
               Linking.openURL('https://github.com/Daizhouhui/Kissly/issues').catch(() => {})
             }
           />
           <Row
             icon="information-circle-outline"
-            title="关于"
+            title={tr("关于")}
             value={`v${currentVersion}`}
             onPress={() => router.push('/settings/about' as any)}
           />
           <Row
             icon={updatePhase !== 'idle' ? 'sync-outline' : 'cloud-download-outline'}
-            title="检查更新"
+            title={tr("检查更新")}
             subtitle={
               Platform.OS === 'ios'
-                ? '检测到新版本会打开浏览器下载 IPA，需自行签名安装'
+                ? tr("检测到新版本会打开浏览器下载 IPA，需自行签名安装")
                 : undefined
             }
             value={updateLabel}
@@ -587,8 +603,7 @@ export default function MoreSettingsScreen() {
           >
             <Ionicons name="shield-checkmark-outline" size={14} color={theme.colors.textTertiary} />
             <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>
-              API Key 与 WebDAV 密码保存在系统安全存储
-            </Text>
+              {tr("API Key 与 WebDAV 密码保存在系统安全存储")}</Text>
           </View>
         ) : null}
       </ScrollView>

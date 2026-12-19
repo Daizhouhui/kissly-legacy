@@ -15,10 +15,14 @@ import { useShowExplainerCopy } from '../src/ui/explainer-copy';
 import { useAppTheme } from '../src/ui/theme';
 import { VideoListCard } from '../src/ui/VideoListCard';
 import { useTranslatedTitles } from '../src/hooks/useTranslatedTitles';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
 export default function HistoryScreen() {
+  useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const showExplainer = useShowExplainerCopy();
@@ -66,10 +70,10 @@ export default function HistoryScreen() {
   const confirmDelete = () => {
     const ids = Array.from(selectedIds);
     if (!ids.length) return;
-    Alert.alert('删除历史记录', `确定删除选中的 ${ids.length} 条观看记录吗？`, [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(tr("删除历史记录"), tr("确定删除选中的 {count} 条观看记录吗？", { count: ids.length }), [
+      { text: tr("取消"), style: 'cancel' },
       {
-        text: '删除',
+        text: tr("删除"),
         style: 'destructive',
         onPress: () => {
           removeHistory(ids);
@@ -82,14 +86,14 @@ export default function HistoryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <NavHeader
-        title="历史记录"
+        title={tr("历史记录")}
         subtitle={
           manage
-            ? `已选 ${selectedIds.size} 项`
+            ? tr("已选 {count} 项", { count: selectedIds.size })
             : showExplainer
               ? history.length >= HISTORY_LIMIT
-                ? `最近 ${HISTORY_LIMIT} 个视频 · 更早的记录会自动清理`
-                : `${history.length} 个最近打开的视频`
+                ? tr("最近 {limit} 个视频 · 更早的记录会自动清理", { limit: HISTORY_LIMIT })
+                : tr("{count} 个最近打开的视频", { count: history.length })
               : undefined
         }
         right={
@@ -114,7 +118,7 @@ export default function HistoryScreen() {
                   fontWeight: '700',
                 }}
               >
-                {manage ? '完成' : '管理'}
+                {manage ? tr("完成") : tr("管理")}
               </Text>
             </Pressable>
           ) : null
@@ -162,12 +166,10 @@ export default function HistoryScreen() {
           <View style={{ alignItems: 'center', paddingTop: 80, paddingHorizontal: 30 }}>
             <Ionicons name="time-outline" size={40} color={theme.colors.textTertiary} />
             <Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '800', marginTop: 12 }}>
-              还没有观看记录
-            </Text>
+              {tr("还没有观看记录")}</Text>
             {showExplainer ? (
               <Text style={{ color: theme.colors.textSecondary, fontSize: 12, marginTop: 6, textAlign: 'center' }}>
-                打开过的视频会自动出现在这里，方便继续学习。
-              </Text>
+                {tr("打开过的视频会自动出现在这里，方便继续学习。")}</Text>
             ) : null}
           </View>
         }

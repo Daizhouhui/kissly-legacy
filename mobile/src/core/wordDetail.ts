@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { getSecret } from './secrets';
 import { getSettings } from './store';
 import { loadCached, saveCached } from './storage';
@@ -94,7 +95,7 @@ export async function explainWordWithAi(
   options: WordDetailOptions = {}
 ): Promise<{ detail: string; fromCache: boolean }> {
   const normalized = normalizeWord(word);
-  if (!normalized) throw new Error('不是有效的英文单词');
+  if (!normalized) throw new Error(tr('不是有效的英文单词'));
   const targetLang = options.targetLang ?? 'zh-CN';
   const cacheKey = wordAiCacheKey(normalized, targetLang);
   if (!options.force) {
@@ -105,7 +106,7 @@ export async function explainWordWithAi(
     if (cached?.detail) return { detail: cached.detail, fromCache: true };
   }
   const config = await resolveAiConfig();
-  if (!config) throw new Error('未配置 AI 引擎 Key，请先在翻译设置中填写 DeepSeek / OpenAI 等 Key');
+  if (!config) throw new Error(tr('未配置 AI 引擎 Key，请先在翻译设置中填写 DeepSeek / OpenAI 等 Key'));
   const complete = options.complete ?? aiRawCompletion;
   const detail = await complete(
     config,
@@ -113,7 +114,7 @@ export async function explainWordWithAi(
     buildWordDetailUserPrompt(normalized, sentence, meaning)
   );
   const trimmed = String(detail ?? '').trim();
-  if (!trimmed) throw new Error('AI 没有返回解析内容');
+  if (!trimmed) throw new Error(tr('AI 没有返回解析内容'));
   await saveCached(cacheKey, { detail: trimmed });
   return { detail: trimmed, fromCache: false };
 }

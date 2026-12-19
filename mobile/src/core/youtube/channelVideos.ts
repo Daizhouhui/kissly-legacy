@@ -1,4 +1,5 @@
 import { BROWSER_HEADERS, httpJson } from '../http';
+import { tr } from '../i18n';
 import { loadCachedEntry, saveCached } from '../storage';
 import { VideoItem } from '../types';
 import {
@@ -414,7 +415,7 @@ function parsePlaylistsPage(data: any): {
       if (id && !id.startsWith('UC')) {
         seen.add(id);
         const title =
-          textOf(lockup.metadata?.lockupMetadataViewModel?.title) || '播放列表';
+          textOf(lockup.metadata?.lockupMetadataViewModel?.title) || tr('播放列表');
         const rows =
           lockup.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel
             ?.metadataRows ?? [];

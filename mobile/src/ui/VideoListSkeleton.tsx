@@ -3,6 +3,9 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { CONTINUOUS_CORNER, RADIUS } from '../tokens';
 import { SkeletonBlock } from './Skeleton';
 import type { VideoCardVariant } from './VideoCard';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 // Matches VideoCard's cover radius so the skeleton lines up with real cards.
 const VIDEO_THUMBNAIL_RADIUS = 8;
@@ -32,7 +35,7 @@ export function VideoListSkeleton({
   if (variant === 'list') {
     const rows = count ?? 6;
     return (
-      <View pointerEvents="none" accessibilityLabel="正在加载视频列表">
+      <View pointerEvents="none" accessibilityLabel={tr("正在加载视频列表")}>
         {Array.from({ length: rows }, (_value, index) => (
           <View key={`video-skeleton-${index}`} style={styles.listRow}>
             <SkeletonBlock
@@ -66,7 +69,7 @@ export function VideoListSkeleton({
     return (
       <View
         pointerEvents="none"
-        accessibilityLabel="正在加载视频列表"
+        accessibilityLabel={tr("正在加载视频列表")}
         style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}
       >
         {Array.from({ length: cells }, (_value, index) => (
@@ -102,7 +105,7 @@ export function VideoListSkeleton({
 
   const cards = count ?? 3;
   return (
-    <View pointerEvents="none" accessibilityLabel="正在加载视频列表">
+    <View pointerEvents="none" accessibilityLabel={tr("正在加载视频列表")}>
       {Array.from({ length: cards }, (_value, index) => (
         <View key={`video-skeleton-${index}`} style={styles.largeCard}>
           <SkeletonBlock

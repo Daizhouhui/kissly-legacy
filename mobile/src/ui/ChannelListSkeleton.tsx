@@ -3,6 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { CONTINUOUS_CORNER, RADIUS } from '../tokens';
 import { SkeletonBlock } from './Skeleton';
 import { useAppTheme } from './theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const TITLE_WIDTHS = ['54%', '46%', '62%', '50%', '58%', '44%'] as const;
 const META_WIDTHS = ['72%', '64%', '78%', '60%', '68%', '56%'] as const;
@@ -11,7 +14,7 @@ const META_WIDTHS = ['72%', '64%', '78%', '60%', '68%', '56%'] as const;
 export function RecommendationListSkeleton({ count = 6 }: { count?: number }) {
   const theme = useAppTheme();
   return (
-    <View pointerEvents="none" accessibilityLabel="正在加载频道列表">
+    <View pointerEvents="none" accessibilityLabel={tr("正在加载频道列表")}>
       {Array.from({ length: count }, (_value, index) => (
         <View
           key={`recommendation-skeleton-${index}`}
@@ -55,7 +58,7 @@ export function SubscriptionListSkeleton({ count = 8 }: { count?: number }) {
   return (
     <View
       pointerEvents="none"
-      accessibilityLabel="正在加载全部频道"
+      accessibilityLabel={tr("正在加载全部频道")}
       style={[
         styles.subscriptionCard,
         {

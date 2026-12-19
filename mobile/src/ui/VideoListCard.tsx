@@ -11,6 +11,9 @@ import {
   type VideoMenuAnchor,
 } from './VideoActionMenu';
 import { VideoCard, type VideoCardVariant } from './VideoCard';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 /**
  * Shared video list card used outside the home feed: mirrors the home
@@ -106,7 +109,7 @@ export function VideoListCard({
             ...(item.duration ? { duration: item.duration } : {}),
             lastWatchedAt: Date.now(),
           });
-          toast.success('已标为已看');
+          toast.success(tr("已标为已看"));
         }}
         onChannel={() => {
           close();
@@ -129,8 +132,8 @@ export function VideoListCard({
             thumbnail: item.thumbnail,
             savedAt: Date.now(),
           });
-          if (added) toast.success('已收藏视频');
-          else toast.info('已取消视频收藏');
+          if (added) toast.success(tr("已收藏视频"));
+          else toast.info(tr("已取消视频收藏"));
         }}
         extraItems={
           showRemoveHistory
@@ -138,12 +141,12 @@ export function VideoListCard({
                 {
                   key: 'remove-history',
                   icon: 'trash-outline',
-                  label: '从历史记录中删除',
+                  label: tr("从历史记录中删除"),
                   danger: true,
                   onPress: () => {
                     close();
                     removeHistory([item.videoId]);
-                    toast.info('已从历史记录中删除');
+                    toast.info(tr("已从历史记录中删除"));
                   },
                 },
               ]

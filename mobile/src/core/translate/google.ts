@@ -1,5 +1,6 @@
 import { googleTarget } from '../defaults';
 import { httpText } from '../http';
+import { tr } from '../i18n';
 import {
   GoogleShapeError,
   parseBatchResponse,
@@ -117,7 +118,7 @@ async function translateOne(
         .map((segment: any) => (Array.isArray(segment) ? segment[0] : ''))
         .filter((value: unknown): value is string => typeof value === 'string')
         .join('');
-      if (!translated) throw new Error('Google 返回空结果');
+      if (!translated) throw new Error(tr('Google 返回空结果'));
       return translated;
     } catch (error) {
       lastError = error;

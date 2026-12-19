@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import {
+import { loadTsModule } from './ts-module-loader.mjs';
+
+const {
   GOOGLE_BATCH_MAX_CHARS,
   GOOGLE_BATCH_MAX_ITEMS,
   GoogleShapeError,
   parseBatchResponse,
   splitBatches,
-} from '../src/core/translate/googleBatch.ts';
+} = loadTsModule(new URL('../src/core/translate/googleBatch.ts', import.meta.url));
 
 const googleSource = readFileSync(
   new URL('../src/core/translate/google.ts', import.meta.url),

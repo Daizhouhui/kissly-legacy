@@ -1,5 +1,8 @@
 /** F-24：界面语言基础字典（zh-CN / zh-TW / en-US）与纯翻译函数。 */
 
+import { SOURCE_EN } from './i18n-source-en';
+import { SOURCE_TW } from './i18n-source-tw';
+
 export type InterfaceLang = 'zh-CN' | 'zh-TW' | 'en-US';
 
 export const INTERFACE_LANGUAGES: { code: InterfaceLang; label: string; native: string }[] = [
@@ -217,9 +220,55 @@ const DICTS: Record<InterfaceLang, Dict> = {
   'en-US': EN_US,
 };
 
+/**
+ * 历史页面文案以简体中文原文作为 key，迁移时无需为每条临时发明语义 key。
+ * 未收录的文案自动回退为简体中文，保证增量迁移期间界面不丢字。
+ */
+
+function interpolate(template: string, vars?: Record<string, string | number>): string {
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    vars[name] === undefined ? match : String(vars[name])
+  );
+}
+
 export function t(lang: string, key: string, fallback?: string): string {
   const normalized = normalizeInterfaceLang(lang);
   return DICTS[normalized][key] ?? ZH_CN[key] ?? fallback ?? key;
+}
+
+let runtimeLang: InterfaceLang = 'zh-CN';
+
+export function setRuntimeLang(value: unknown): void {
+  runtimeLang = normalizeInterfaceLang(value);
+}
+
+export function tr(
+  source: string,
+  vars?: Record<string, string | number>
+): string {
+  if (runtimeLang === 'en-US') {
+    return interpolate(SOURCE_EN[source] ?? source, vars);
+  }
+  if (runtimeLang === 'zh-TW') {
+    return interpolate(SOURCE_TW[source] ?? source, vars);
+  }
+  return interpolate(source, vars);
+}
+
+export function trIn(
+  lang: string,
+  source: string,
+  vars?: Record<string, string | number>
+): string {
+  const normalized = normalizeInterfaceLang(lang);
+  if (normalized === 'en-US') {
+    return interpolate(SOURCE_EN[source] ?? source, vars);
+  }
+  if (normalized === 'zh-TW') {
+    return interpolate(SOURCE_TW[source] ?? source, vars);
+  }
+  return interpolate(source, vars);
 }
 
 export function createTranslator(lang: string): (key: string, fallback?: string) => string {

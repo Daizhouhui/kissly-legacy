@@ -157,6 +157,9 @@ import {
   diagnoseLoadFailure,
   type LoadFailureKind,
 } from '@/src/core/networkDiagnose';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 // 视频超过这个时间还没加载好就给出超时提示和重试按钮。
 const LOAD_TIMEOUT_MS = 10000;
@@ -186,21 +189,21 @@ function videoIssueCopy(kind: LoadFailureKind): LoadIssueCopy {
   if (kind === 'offline') {
     return {
       icon: 'wifi-off',
-      title: '网络未连接',
-      message: '请检查 Wi-Fi 或移动数据后重试。',
+      title: tr("网络未连接"),
+      message: tr("请检查 Wi-Fi 或移动数据后重试。"),
     };
   }
   if (kind === 'blocked') {
     return {
       icon: 'wifi-off',
-      title: '视频加载超时',
-      message: '连不上 YouTube，请检查网络或 VPN 后重试。',
+      title: tr("视频加载超时"),
+      message: tr("连不上 YouTube，请检查网络或 VPN 后重试。"),
     };
   }
   return {
     icon: 'timer-outline',
-    title: '视频加载超时',
-    message: '网络较慢，视频还没加载出来，请稍后重试。',
+    title: tr("视频加载超时"),
+    message: tr("网络较慢，视频还没加载出来，请稍后重试。"),
   };
 }
 
@@ -208,21 +211,21 @@ function captionIssueCopy(kind: LoadFailureKind): LoadIssueCopy {
   if (kind === 'offline') {
     return {
       icon: 'wifi-off',
-      title: '字幕加载失败',
-      message: '网络未连接',
+      title: tr("字幕加载失败"),
+      message: tr("网络未连接"),
     };
   }
   if (kind === 'blocked') {
     return {
       icon: 'wifi-off',
-      title: '字幕加载失败',
-      message: '连不上 YouTube，请检查网络或 VPN',
+      title: tr("字幕加载失败"),
+      message: tr("连不上 YouTube，请检查网络或 VPN"),
     };
   }
   return {
     icon: 'timer-outline',
-    title: '字幕加载失败',
-    message: '网络较慢，请稍后重试',
+    title: tr("字幕加载失败"),
+    message: tr("网络较慢，请稍后重试"),
   };
 }
 
@@ -244,24 +247,24 @@ type CaptionStatusToast = { tone: 'info' | 'error'; message: string };
 
 function captionStatusToast(status: string): CaptionStatusToast | null {
   if (/没有可用/.test(status)) {
-    return { tone: 'info', message: '这个视频没有字幕' };
+    return { tone: 'info', message: tr("这个视频没有字幕") };
   }
   if (/^(字幕读取失败|重新加载失败)/.test(status)) {
-    return { tone: 'error', message: '字幕读取失败，请稍后重试' };
+    return { tone: 'error', message: tr("字幕读取失败，请稍后重试") };
   }
   if (/^部分字幕翻译失败/.test(status)) {
-    return { tone: 'error', message: '部分字幕翻译失败，稍后会自动重试' };
+    return { tone: 'error', message: tr("部分字幕翻译失败，稍后会自动重试") };
   }
   if (/^翻译失败/.test(status)) {
-    return { tone: 'error', message: '字幕翻译失败，请稍后重试' };
+    return { tone: 'error', message: tr("字幕翻译失败，请稍后重试") };
   }
   return null;
 }
 
 function sentenceModeLabel(mode: 'smart' | 'whole' | 'ai'): string {
-  if (mode === 'ai') return 'AI 断句';
-  if (mode === 'whole') return '整句';
-  return '智能断句';
+  if (mode === 'ai') return tr("AI 断句");
+  if (mode === 'whole') return tr("整句");
+  return tr("智能断句");
 }
 
 const radiusStyle = (radius: number) => ({
@@ -439,7 +442,7 @@ function TranscriptSkeleton({
     <View
       style={styles.transcriptSkeleton}
       pointerEvents="none"
-      accessibilityLabel="正在加载字幕"
+      accessibilityLabel={tr("正在加载字幕")}
     >
       {rows.map((row, index) => (
         <SkeletonBlock
@@ -533,6 +536,7 @@ function sentenceFavoriteId(videoId: string, start: number) {
 }
 
 export default function PlayerScreen() {
+  useI18n();
   const params = useLocalSearchParams<{
     videoId?: string;
     title?: string;
@@ -828,7 +832,7 @@ export default function PlayerScreen() {
   const [metaTitle, setMetaTitle] = useState(initialTitle);
   const [metaAuthor, setMetaAuthor] = useState(initialAuthor);
   const [metaChannelId, setMetaChannelId] = useState('');
-  const [status, setStatus] = useState('正在读取字幕…');
+  const [status, setStatus] = useState(tr("正在读取字幕…"));
   const captionErrorToastRef = useRef('');
   const [progressWidth, setProgressWidth] = useState(0);
   const [seekPreview, setSeekPreview] = useState<number | null>(null);
@@ -1002,7 +1006,7 @@ export default function PlayerScreen() {
         ? listeningFontSize
         : fontSize;
   const fontSizeTargetTitle = (target: FontSizeTarget) =>
-    target === 'landscape' ? '横屏全屏字幕' : target === 'listening' ? '精听' : '竖屏逐句稿';
+    target === 'landscape' ? tr("横屏全屏字幕") : target === 'listening' ? tr("精听") : tr("竖屏逐句稿");
   const activeFontSize = fontSizeTargetValue(fontTarget);
   const activeFontProfile = FONT_SIZE_PROFILES[fontTarget];
   const hideVideo = settings.subtitle.hideVideo;
@@ -1139,13 +1143,13 @@ export default function PlayerScreen() {
     : 'rgba(0,0,0,0.10)';
   const captionErrorLabel =
     captionLoadIssue
-      ? '加载超时'
+      ? tr("加载超时")
       : translationOffline
-        ? '离线'
+        ? tr("离线")
       : /没有可用/.test(status)
-        ? '无字幕'
+        ? tr("无字幕")
         : /^(翻译失败|字幕读取失败|重新加载失败|部分字幕翻译失败)/.test(status)
-          ? '翻译失败'
+          ? tr("翻译失败")
           : '';
   const translationPlaceholder =
     translationPending && !translationOffline && !/翻译失败/.test(status);
@@ -1382,7 +1386,7 @@ export default function PlayerScreen() {
     sleepPresetRef.current = null;
     send('window.__kiss && window.__kiss.pause(); true;');
     mirrorPlaying(false);
-    playerToast.info('睡眠定时已到，已暂停播放');
+    playerToast.info(tr("睡眠定时已到，已暂停播放"));
   }, [sleepNow, sleepDeadlineAt]);
 
   useEffect(() => {
@@ -1555,9 +1559,9 @@ export default function PlayerScreen() {
     tracks: CaptionTrack[]
   ): Promise<Cue[]> => {
     if (Platform.OS === 'web') {
-      return Promise.reject(new Error('浏览器环境不支持播放器字幕回读'));
+      return Promise.reject(new Error(tr("浏览器环境不支持播放器字幕回读")));
     }
-    clearWebCaptionRequest(new Error('字幕请求被新的视频替换'));
+    clearWebCaptionRequest(new Error(tr("字幕请求被新的视频替换")));
     return new Promise((resolve, reject) => {
       const pending = {
         videoId,
@@ -1568,7 +1572,7 @@ export default function PlayerScreen() {
       pending.timer = setTimeout(() => {
         if (webCaptionRequestRef.current !== pending) return;
         webCaptionRequestRef.current = null;
-        reject(new Error('播放器字幕读取超时'));
+        reject(new Error(tr("播放器字幕读取超时")));
       }, 40000);
       webCaptionRequestRef.current = pending;
       let attempts = 0;
@@ -1577,7 +1581,7 @@ export default function PlayerScreen() {
         if (!webReadyRef.current || !webRef.current) {
           attempts += 1;
           if (attempts >= 80) {
-            clearWebCaptionRequest(new Error('播放器尚未就绪'));
+            clearWebCaptionRequest(new Error(tr("播放器尚未就绪")));
             return;
           }
           setTimeout(invoke, 250);
@@ -1629,7 +1633,7 @@ export default function PlayerScreen() {
     setTranslatedCues(null);
     setTranslationPending(false);
     setProviderLabel('');
-    setStatus('正在读取字幕…');
+    setStatus(tr("正在读取字幕…"));
 
     const translate = async (
       cues: Cue[],
@@ -1645,7 +1649,7 @@ export default function PlayerScreen() {
 
       if (!LAZY_TRANSLATION_ENABLED) {
         setTranslationPending(true);
-        setStatus(`正在翻译字幕… 0/${cues.length}`);
+        setStatus(tr("正在翻译字幕… 0/{count}", { count: cues.length }));
         try {
           const translated = await translateCueList(
             videoId,
@@ -1667,7 +1671,7 @@ export default function PlayerScreen() {
                 (count, cue) => count + (cue.translation ? 1 : 0),
                 0
               );
-              setStatus(`正在翻译字幕… ${done}/${cues.length}`);
+              setStatus(tr("正在翻译字幕… {done}/{count}", { done, count: cues.length }));
             }
           );
           if (cancelled) return;
@@ -1676,15 +1680,17 @@ export default function PlayerScreen() {
           const fallback = consumeProviderFallbackNotice();
           if (fallback) {
             playerToast.info(
-              `${providerDisplayName(fallback.from)} ${
-                fallback.reason === 'cooling' ? '冷却中' : '不可用'
-              }，已自动切到 ${providerDisplayName(fallback.to)}`
+              tr("{from} {reason}，已自动切到 {to}", {
+                from: providerDisplayName(fallback.from),
+                reason: fallback.reason === 'cooling' ? tr("冷却中") : tr("不可用"),
+                to: providerDisplayName(fallback.to),
+              })
             );
           }
           setStatus('');
         } catch (error) {
           if (!cancelled) {
-            setStatus(`翻译失败：${error instanceof Error ? error.message : String(error)}`);
+            setStatus(tr("翻译失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
           }
         } finally {
           if (!cancelled) setTranslationPending(false);
@@ -1693,7 +1699,7 @@ export default function PlayerScreen() {
       }
 
       setTranslationPending(true);
-      setStatus('正在翻译当前字幕…');
+      setStatus(tr("正在翻译当前字幕…"));
       const session = createSubtitleSession({
         videoId,
         cues,
@@ -1711,17 +1717,19 @@ export default function PlayerScreen() {
             const fallback = consumeProviderFallbackNotice();
             if (fallback) {
               playerToast.info(
-                `${providerDisplayName(fallback.from)} ${
-                  fallback.reason === 'cooling' ? '冷却中' : '不可用'
-                }，已自动切到 ${providerDisplayName(fallback.to)}`
+                tr("{from} {reason}，已自动切到 {to}", {
+                  from: providerDisplayName(fallback.from),
+                  reason: fallback.reason === 'cooling' ? tr("冷却中") : tr("不可用"),
+                  to: providerDisplayName(fallback.to),
+                })
               );
             }
           }
           setTranslationPending(progress.pending);
           if (progress.pending) {
-            setStatus('正在翻译当前字幕…');
+            setStatus(tr("正在翻译当前字幕…"));
           } else if (progress.phase === 'auto-fill') {
-            setStatus(`正在补全全文字幕… ${progress.translated}/${progress.total}`);
+            setStatus(tr("正在补全全文字幕… {done}/{total}", { done: progress.translated, total: progress.total }));
           } else if (progress.translated > 0 || progress.total === 0) {
             setStatus('');
           }
@@ -1729,7 +1737,7 @@ export default function PlayerScreen() {
         onError: (_error, scope) => {
           if (cancelled) return;
           if (scope === 'window') {
-            setStatus('部分字幕翻译失败，稍后会自动重试');
+            setStatus(tr("部分字幕翻译失败，稍后会自动重试"));
           }
         },
       });
@@ -1791,7 +1799,7 @@ export default function PlayerScreen() {
         );
         if (!tracks.length) {
           setSourceCues([]);
-          setStatus('这个视频没有可用英文字幕');
+          setStatus(tr("这个视频没有可用英文字幕"));
           return;
         }
         let bestTrack: CaptionTrack | null = null;
@@ -1840,7 +1848,7 @@ export default function PlayerScreen() {
           }
         }
         if (!bestTrack || !fetched.length) {
-          setStatus('正在从播放器读取字幕…');
+          setStatus(tr("正在从播放器读取字幕…"));
           try {
             const webCues = await requestWebCaptions(
               videoId,
@@ -1867,12 +1875,12 @@ export default function PlayerScreen() {
             if (cancelled) return;
             if (kind !== 'slow' || isNetworkLikeError(trackError)) {
               setCaptionLoadIssue(kind);
-              setStatus('正在读取字幕…');
+              setStatus(tr("正在读取字幕…"));
               if (kind === 'offline') setTranslationOffline(true);
               return;
             }
           }
-          setStatus('这个视频没有可用字幕，换一个视频试试。');
+          setStatus(tr("这个视频没有可用字幕，换一个视频试试。"));
           return;
         }
         const key = `${bestTrack.languageCode}:${bestTrack.kind ?? 'manual'}`;
@@ -1894,11 +1902,11 @@ export default function PlayerScreen() {
         if (cancelled) return;
         if (kind === 'offline' || kind === 'blocked' || isNetworkLikeError(error)) {
           setCaptionLoadIssue(kind);
-          setStatus('正在读取字幕…');
+          setStatus(tr("正在读取字幕…"));
           if (kind === 'offline') setTranslationOffline(true);
           return;
         }
-        setStatus(`字幕读取失败：${error instanceof Error ? error.message : String(error)}`);
+        setStatus(tr("字幕读取失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
       }
     };
     load()
@@ -1908,7 +1916,7 @@ export default function PlayerScreen() {
       });
     return () => {
       cancelled = true;
-      clearWebCaptionRequest(new Error('字幕请求已取消'));
+      clearWebCaptionRequest(new Error(tr("字幕请求已取消")));
       sessionRef.current?.stop();
       sessionRef.current = null;
     };
@@ -3087,7 +3095,7 @@ export default function PlayerScreen() {
       }
       const cues: Cue[] = parseCaptionPayloadCues(message);
       if (!cues.length) {
-        clearWebCaptionRequest(new Error('播放器没有返回可用字幕'));
+        clearWebCaptionRequest(new Error(tr("播放器没有返回可用字幕")));
         return;
       }
       clearTimeout(pending.timer);
@@ -3108,7 +3116,7 @@ export default function PlayerScreen() {
         clearTimeout(pending.timer);
         webCaptionRequestRef.current = null;
         pending.reject(
-          new Error(String(message.reason || '播放器没有返回字幕数据'))
+          new Error(String(message.reason || tr("播放器没有返回字幕数据")))
         );
       }
       return;
@@ -3164,7 +3172,7 @@ export default function PlayerScreen() {
           setSleepDeadlineAt(null);
           send('window.__kiss && window.__kiss.pause(); true;');
           mirrorPlaying(false);
-          playerToast.info('本集播完，已按睡眠定时暂停');
+          playerToast.info(tr("本集播完，已按睡眠定时暂停"));
         }
         if (typeof message.current === 'number' && message.current >= 1) {
           hasReachedPlaybackRef.current = true;
@@ -3228,7 +3236,7 @@ export default function PlayerScreen() {
       if (unavailableText) {
         setVideoLoading(false);
         setVideoProblem(
-          '这个视频限制了站内播放，可能需要登录、年龄验证或作者关闭了外站播放。'
+          tr("这个视频限制了站内播放，可能需要登录、年龄验证或作者关闭了外站播放。")
         );
         return;
       }
@@ -3240,7 +3248,7 @@ export default function PlayerScreen() {
         if (kind === 'slow') {
           // YouTube 能连上，说明是视频本身不可播放。
           setVideoProblem(
-            '这个视频限制了站内播放，可能需要登录、年龄验证或作者关闭了外站播放。'
+            tr("这个视频限制了站内播放，可能需要登录、年龄验证或作者关闭了外站播放。")
           );
           return;
         }
@@ -3283,8 +3291,8 @@ export default function PlayerScreen() {
       thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       savedAt: Date.now(),
     });
-    if (added) playerToast.success('已收藏视频');
-    else playerToast.info('已取消视频收藏');
+    if (added) playerToast.success(tr("已收藏视频"));
+    else playerToast.info(tr("已取消视频收藏"));
   };
 
   const toggleCueFavorite = (cue: Cue) => {
@@ -3301,11 +3309,11 @@ export default function PlayerScreen() {
       savedAt: Date.now(),
     });
     if (result === 'limit') {
-      playerToast.error(`句子收藏已满 ${SENTENCE_FAVORITE_LIMIT} 条，请先清理`);
+      playerToast.error(tr("句子收藏已满 {limit} 条，请先清理", { limit: SENTENCE_FAVORITE_LIMIT }));
       return;
     }
-    if (result === 'added') playerToast.success('已收藏这句');
-    else playerToast.info('已取消句子收藏');
+    if (result === 'added') playerToast.success(tr("已收藏这句"));
+    else playerToast.info(tr("已取消句子收藏"));
   };
 
   const exitPrecision = () => {
@@ -3488,18 +3496,18 @@ export default function PlayerScreen() {
   const analyzeCue = async (cue: Cue | null) => {
     if (analysisLoading) return;
     if (!cue) {
-      playerToast.info('当前还没有可分析的对话');
+      playerToast.info(tr("当前还没有可分析的对话"));
       return;
     }
     const config = await getConfiguredAiConfig();
     if (!config) {
       Alert.alert(
-        '未配置 AI API',
-        '请先在翻译设置中填写 DeepSeek、SiliconFlow 或 OpenAI 的 API Key。',
+        tr("未配置 AI API"),
+        tr("请先在翻译设置中填写 DeepSeek、SiliconFlow 或 OpenAI 的 API Key。"),
         [
-          { text: '知道了', style: 'cancel' },
+          { text: tr("知道了"), style: 'cancel' },
           {
-            text: '去配置',
+            text: tr("去配置"),
             onPress: () => router.push('/settings/translation' as any),
           },
         ]
@@ -3524,7 +3532,7 @@ export default function PlayerScreen() {
       setAnalysisText(result);
     } catch (error) {
       setAnalysisError(
-        error instanceof Error ? error.message : 'AI 分析失败，请稍后重试'
+        error instanceof Error ? error.message : tr("AI 分析失败，请稍后重试")
       );
     } finally {
       setAnalysisLoading(false);
@@ -3542,7 +3550,7 @@ export default function PlayerScreen() {
         pitch: settings.speechPitch,
       });
     } catch {
-      playerToast.info('当前设备不支持朗读');
+      playerToast.info(tr("当前设备不支持朗读"));
     }
   };
 
@@ -3582,7 +3590,7 @@ export default function PlayerScreen() {
           ? {
               ...prev,
               loading: false,
-              error: error instanceof Error ? error.message : '查询失败，请稍后重试',
+              error: error instanceof Error ? error.message : tr("查询失败，请稍后重试"),
             }
           : prev
       );
@@ -3596,7 +3604,7 @@ export default function PlayerScreen() {
     );
     if (existing) {
       const result = toggleVocabulary(existing);
-      if (result === 'removed') playerToast.info('已移出生词本');
+      if (result === 'removed') playerToast.info(tr("已移出生词本"));
       setWordCard((prev) => (prev ? { ...prev } : prev));
       return;
     }
@@ -3612,10 +3620,10 @@ export default function PlayerScreen() {
     });
     const result = toggleVocabulary(entry);
     if (result === 'limit') {
-      playerToast.error('生词本已满 2000 词，请先清理部分生词');
+      playerToast.error(tr("生词本已满 2000 词，请先清理部分生词"));
       return;
     }
-    if (result === 'added') playerToast.success('已收藏到生词本');
+    if (result === 'added') playerToast.success(tr("已收藏到生词本"));
   };
 
   const requestAiWordDetail = async () => {
@@ -3640,7 +3648,7 @@ export default function PlayerScreen() {
           ? {
               ...prev,
               aiLoading: false,
-              aiError: error instanceof Error ? error.message : 'AI 详解失败',
+              aiError: error instanceof Error ? error.message : tr("AI 详解失败"),
             }
           : prev
       );
@@ -3687,7 +3695,7 @@ export default function PlayerScreen() {
 
   const exportSubtitlePdf = async () => {
     if (!cues.length) {
-      playerToast.info('还没有可导出的字幕');
+      playerToast.info(tr("还没有可导出的字幕"));
       return;
     }
     try {
@@ -3714,7 +3722,7 @@ export default function PlayerScreen() {
           time{display:block;color:#9b968a;font-size:10px;margin-bottom:5px;}
           .original{font-size:15px;font-weight:600;margin:0;} .translation{font-size:13px;color:#4d6658;margin:4px 0 0;}
         </style></head><body>
-        <h1>${escapeHtml(metaTitle || 'YouTube 字幕')}</h1>
+        <h1>${escapeHtml(metaTitle || tr('YouTube 字幕'))}</h1>
         <div class="meta">${escapeHtml(metaAuthor || 'YouTube')} · https://youtu.be/${videoId}</div>
         ${rows}
         </body></html>`;
@@ -3722,22 +3730,24 @@ export default function PlayerScreen() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(result.uri, {
           mimeType: 'application/pdf',
-          dialogTitle: '导出字幕 PDF',
+          dialogTitle: tr("导出字幕 PDF"),
           UTI: 'com.adobe.pdf',
         });
       } else {
-        playerToast.error('文件已生成，但当前设备不支持分享');
+        playerToast.error(tr("文件已生成，但当前设备不支持分享"));
       }
     } catch (error) {
       playerToast.error(
-        `导出失败：${error instanceof Error ? error.message : String(error)}`
+        tr("导出失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     }
   };
 
   const exportSubtitleFile = async () => {
     if (!cues.length) {
-      playerToast.info('当前没有可导出的字幕');
+      playerToast.info(tr("当前没有可导出的字幕"));
       return;
     }
     if (exporting) return;
@@ -3745,17 +3755,17 @@ export default function PlayerScreen() {
     try {
       const content = buildSubtitleExport(cues, exportFormat, exportMode);
       if (!content.trim() || exportCounts.total === 0) {
-        playerToast.info('所选模式下暂无可导出的内容');
+        playerToast.info(tr("所选模式下暂无可导出的内容"));
         return;
       }
       if (exportMode !== 'original' && exportCounts.missingTranslation > 0) {
         playerToast.info(
-          `部分字幕尚未翻译，已仅导出已翻译内容（${exportCounts.total} 句）`
+          tr("部分字幕尚未翻译，已仅导出已翻译内容（{count} 句）", { count: exportCounts.total })
         );
       }
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        playerToast.error('当前设备不支持系统分享');
+        playerToast.error(tr("当前设备不支持系统分享"));
         return;
       }
       const filename = subtitleExportFilename(
@@ -3768,12 +3778,14 @@ export default function PlayerScreen() {
       await FileSystem.writeAsStringAsync(path, content);
       await Sharing.shareAsync(path, {
         mimeType: exportFormat === 'srt' ? 'text/plain' : 'text/vtt',
-        dialogTitle: '导出字幕',
+        dialogTitle: tr("导出字幕"),
         UTI: 'public.plain-text',
       });
     } catch (error) {
       playerToast.error(
-        `导出失败：${error instanceof Error ? error.message : String(error)}`
+        tr("导出失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     } finally {
       setExporting(false);
@@ -3797,9 +3809,9 @@ export default function PlayerScreen() {
     setSleepDeadlineAt(deadline);
     setSleepNow(Date.now());
     if (preset === 'end-of-video') {
-      playerToast.success('将在本集播完后自动暂停');
+      playerToast.success(tr("将在本集播完后自动暂停"));
     } else {
-      playerToast.success(`已设置 ${sleepTimerLabel(preset)} 后暂停`);
+      playerToast.success(tr("已设置 {time} 后暂停", { time: sleepTimerLabel(preset) }));
     }
     setSheet(false);
   };
@@ -3808,27 +3820,27 @@ export default function PlayerScreen() {
     sleepPresetRef.current = null;
     setSleepPreset(null);
     setSleepDeadlineAt(null);
-    playerToast.info('已取消睡眠定时');
+    playerToast.info(tr("已取消睡眠定时"));
   };
 
   const markAbStart = () => {
     setAbStartPoint(current);
-    playerToast.info(`已设置 A 点 ${formatTime(current)}`);
+    playerToast.info(tr("已设置 A 点 {time}", { time: formatTime(current) }));
   };
 
   const markAbEnd = () => {
     if (abStartPoint == null) {
-      playerToast.info('请先设置 A 点');
+      playerToast.info(tr("请先设置 A 点"));
       return;
     }
     const range = normalizeAbRange(abStartPoint, current, duration || 0);
     if (!range) {
-      playerToast.error('B 点必须晚于 A 点至少 0.2 秒');
+      playerToast.error(tr("B 点必须晚于 A 点至少 0.2 秒"));
       return;
     }
     abRangeRef.current = range;
     setAbRange(range);
-    playerToast.success(`A-B 循环已开启：${formatAbRange(range)}`);
+    playerToast.success(tr("A-B 循环已开启：{range}", { range: formatAbRange(range) }));
     setSheet(false);
   };
 
@@ -3836,7 +3848,7 @@ export default function PlayerScreen() {
     abRangeRef.current = null;
     setAbRange(null);
     setAbStartPoint(null);
-    playerToast.info('已关闭 A-B 循环');
+    playerToast.info(tr("已关闭 A-B 循环"));
   };
 
   const toggleTranslation = () => {
@@ -3853,16 +3865,16 @@ export default function PlayerScreen() {
   const translationHeaderLabel =
     captionErrorLabel ||
     providerLabel ||
-    (translationPending ? '加载中' : translatedCues ? '机器翻译' : '加载中');
+    (translationPending ? tr("加载中") : translatedCues ? tr("机器翻译") : tr("加载中"));
   const showTranslationHeader =
     settings.showTranslationBadge === true &&
     showTranslation &&
-    translationHeaderLabel !== '加载中';
+    translationHeaderLabel !== tr("加载中");
   const rateLabel = Number.isInteger(rate) ? `${rate}x` : `${rate.toFixed(1)}x`;
   // 播放页按钮只显示当前实际播放画质；切换也只展示当前视频可用画质 + 自动。
   const qualityChipLabel = qualityLabelForActual(quality);
   const qualitySheetOptions: { value: QualityPref; label: string }[] = [
-    { value: 'auto', label: '自动' },
+    { value: 'auto', label: tr("自动") },
     ...availableQualityOptions(availableQualities),
   ];
   const qualityActualPref = prefFromYouTubeLevel(quality);
@@ -3894,7 +3906,7 @@ export default function PlayerScreen() {
   if (!videoId) {
     return (
       <View style={[styles.center, { backgroundColor: '#08060D' }]}>
-        <Text style={styles.errorTitle}>缺少视频参数</Text>
+        <Text style={styles.errorTitle}>{tr("缺少视频参数")}</Text>
       </View>
     );
   }
@@ -4012,8 +4024,8 @@ export default function PlayerScreen() {
           <View style={styles.webVideoFallbackIcon}>
             <Ionicons name="videocam-off-outline" size={25} color="#D8CFEA" />
           </View>
-          <Text style={styles.webVideoFallbackTitle}>网页预览不支持 YouTube 视频</Text>
-          <Text style={styles.webVideoFallbackText}>请在 Kissly 手机 App 内播放</Text>
+          <Text style={styles.webVideoFallbackTitle}>{tr("网页预览不支持 YouTube 视频")}</Text>
+          <Text style={styles.webVideoFallbackText}>{tr("请在 Kissly 手机 App 内播放")}</Text>
         </View>
       )}
       {!landscape && videoTappable ? (
@@ -4048,7 +4060,7 @@ export default function PlayerScreen() {
           tone="onColor"
           onPress={togglePlay}
           accessibilityRole="button"
-          accessibilityLabel={showVideoBuffering ? '正在缓冲' : playing ? '暂停' : '播放'}
+          accessibilityLabel={showVideoBuffering ? tr("正在缓冲") : playing ? tr("暂停") : tr("播放")}
         >
           {showVideoBuffering ? (
             <ActivityIndicator size="large" color="#FFFFFF" />
@@ -4063,7 +4075,7 @@ export default function PlayerScreen() {
           hitSlop={8}
           style={({ pressed }) => [styles.qualityChip, pressed && { opacity: 0.75 }]}
           accessibilityRole="button"
-          accessibilityLabel={`画质 ${qualityChipLabel}`}
+          accessibilityLabel={tr("画质 {quality}", { quality: qualityChipLabel })}
         >
           <Text style={styles.qualityChipText}>{qualityChipLabel.toUpperCase()}</Text>
         </Pressable>
@@ -4088,18 +4100,18 @@ export default function PlayerScreen() {
       {videoProblem && !hideVideo && nativeVideo ? (
         <View style={styles.problemOverlay}>
           <Ionicons name="alert-circle-outline" size={30} color="#FCA5A5" />
-          <Text style={styles.problemTitle}>YouTube 未能播放这个视频</Text>
+          <Text style={styles.problemTitle}>{tr("YouTube 未能播放这个视频")}</Text>
           <Text style={styles.problemText}>{videoProblem}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
             <Pressable style={styles.problemButton} tone="onColor" onPress={retry}>
-              <Text style={styles.problemButtonText}>重试</Text>
+              <Text style={styles.problemButtonText}>{tr("重试")}</Text>
             </Pressable>
             <Pressable
               style={[styles.problemButton, styles.problemButtonGhost]}
               tone="onColor"
               onPress={() => router.push('/youtube-account' as any)}
             >
-              <Text style={styles.problemButtonText}>登录 YouTube</Text>
+              <Text style={styles.problemButtonText}>{tr("登录 YouTube")}</Text>
             </Pressable>
           </View>
         </View>
@@ -4240,7 +4252,7 @@ export default function PlayerScreen() {
         onPress={openRateSheet}
         hitSlop={8}
         style={styles.speedButton}
-        accessibilityLabel={`播放速度 ${rateLabel}`}
+        accessibilityLabel={tr("播放速度 {rate}", { rate: rateLabel })}
       >
         <SpeedIcon color={theme.colors.text} size={27} />
         {!defaultRate ? (
@@ -4282,7 +4294,7 @@ export default function PlayerScreen() {
         <Pressable
           onPress={togglePrecisionOriginal}
           hitSlop={8}
-          accessibilityLabel={blindReveal ? '隐藏原文' : '显示原文和译文'}
+          accessibilityLabel={blindReveal ? tr("隐藏原文") : tr("显示原文和译文")}
           style={[
             styles.loopButton,
             blindReveal && { backgroundColor: theme.colors.primarySoft },
@@ -4298,7 +4310,7 @@ export default function PlayerScreen() {
         <Pressable
           onPress={() => setLoopSentence((value) => !value)}
           hitSlop={8}
-          accessibilityLabel={loopSentence ? '关闭单句循环' : '开启单句循环'}
+          accessibilityLabel={loopSentence ? tr("关闭单句循环") : tr("开启单句循环")}
           style={styles.loopButton}
         >
           <LoopIcon
@@ -4330,14 +4342,14 @@ export default function PlayerScreen() {
           <Pressable
             style={styles.action}
             onPress={analyzeCurrentCue}
-            accessibilityLabel="AI 对话分析"
+            accessibilityLabel={tr("AI 对话分析")}
           >
             <Ionicons name="sparkles-outline" size={24} color={theme.colors.textSecondary} />
           </Pressable>
           <Pressable
             style={styles.action}
             onPress={togglePrecisionTranslation}
-            accessibilityLabel="显示或隐藏译文"
+            accessibilityLabel={tr("显示或隐藏译文")}
           >
             <Ionicons
               name="language"
@@ -4355,7 +4367,7 @@ export default function PlayerScreen() {
               setPrecisionClozeMode((value) => !value);
               setBlindReveal(false);
             }}
-            accessibilityLabel={precisionClozeMode ? '关闭挖空听写' : '开启挖空听写'}
+            accessibilityLabel={precisionClozeMode ? tr("关闭挖空听写") : tr("开启挖空听写")}
           >
             <Ionicons
               name="create-outline"
@@ -4366,7 +4378,7 @@ export default function PlayerScreen() {
           <Pressable
             style={styles.action}
             onPress={exitPrecision}
-            accessibilityLabel="退出精听"
+            accessibilityLabel={tr("退出精听")}
           >
             <View
               pointerEvents="none"
@@ -4380,7 +4392,7 @@ export default function PlayerScreen() {
           <Pressable
             style={styles.action}
             onPress={() => precisionCue && toggleCueFavorite(precisionCue)}
-            accessibilityLabel="收藏当前句"
+            accessibilityLabel={tr("收藏当前句")}
           >
             <PopIcon
               active={precisionCueSaved}
@@ -4399,7 +4411,7 @@ export default function PlayerScreen() {
             collapsable={false}
             style={styles.action}
             onPress={openSubtitleModeMenu}
-            accessibilityLabel="字幕设置"
+            accessibilityLabel={tr("字幕设置")}
           >
             <Ionicons
               name={subtitleModeOption(subtitleMode).icon}
@@ -4410,7 +4422,7 @@ export default function PlayerScreen() {
           <Pressable
             style={styles.action}
             onPress={saveFavorite}
-            accessibilityLabel={isFavorite ? '取消收藏' : '收藏'}
+            accessibilityLabel={isFavorite ? tr("取消收藏") : tr("收藏")}
           >
             <PopIcon
               active={isFavorite}
@@ -4424,7 +4436,7 @@ export default function PlayerScreen() {
           <Pressable
             style={styles.action}
             onPress={togglePrecision}
-            accessibilityLabel="进入精听"
+            accessibilityLabel={tr("进入精听")}
           >
             <Ionicons
               name="headset-outline"
@@ -4435,7 +4447,7 @@ export default function PlayerScreen() {
           <Pressable
             style={styles.action}
             onPress={handleFullscreen}
-            accessibilityLabel="全屏"
+            accessibilityLabel={tr("全屏")}
           >
             <Ionicons name="resize-outline" size={24} color={theme.colors.text} />
           </Pressable>
@@ -4601,7 +4613,7 @@ export default function PlayerScreen() {
                 openQualitySheet();
               }}
               style={[styles.landTopRatePill, styles.landTopQualityPill]}
-              accessibilityLabel={`画质 ${qualityChipLabel}`}
+              accessibilityLabel={tr("画质 {quality}", { quality: qualityChipLabel })}
             >
               <Text style={styles.landRateText} numberOfLines={1}>
                 {qualityChipLabel}
@@ -4622,7 +4634,7 @@ export default function PlayerScreen() {
               haptic={false}
               tone="onColor"
               onPress={exitFullscreen}
-              accessibilityLabel="退出全屏"
+              accessibilityLabel={tr("退出全屏")}
               style={styles.landIconButton}
             >
               <CollapseIcon color="#FFFFFF" size={20} />
@@ -4953,7 +4965,7 @@ export default function PlayerScreen() {
           feedback="ripple"
           radius={0}
           style={styles.cue}
-          accessibilityLabel={`跳到 ${formatTime(cue.start)}`}
+          accessibilityLabel={tr("跳到 {time}", { time: formatTime(cue.start) })}
         >
           <View style={styles.cueHeader}>
             {active ? (
@@ -4967,7 +4979,7 @@ export default function PlayerScreen() {
                     toggleCueFavorite(cue);
                   }}
                   hitSlop={8}
-                  accessibilityLabel={saved ? '取消收藏这句' : '收藏这句'}
+                  accessibilityLabel={saved ? tr("取消收藏这句") : tr("收藏这句")}
                   style={styles.cueHeart}
                 >
                   <PopIcon
@@ -5151,12 +5163,11 @@ export default function PlayerScreen() {
               borderColor: theme.colors.border,
             },
           ]}
-          accessibilityLabel="回到当前播放句"
+          accessibilityLabel={tr("回到当前播放句")}
         >
           <Ionicons name="locate-outline" size={15} color={theme.colors.primary} />
           <Text style={[styles.followCurrentText, { color: theme.colors.primary }]}>
-            回到当前
-          </Text>
+            {tr("回到当前")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -5164,16 +5175,16 @@ export default function PlayerScreen() {
 
   const listeningOriginalLabel =
     listeningOriginalMode === 'always'
-      ? '一开始就显示'
+      ? tr("一开始就显示")
       : listeningOriginalMode === 'after'
-        ? '听完自动显示'
-        : '听完轻点显示';
+        ? tr("听完自动显示")
+        : tr("听完轻点显示");
   const listeningTranslationLabel =
     listeningTranslationMode === 'always'
-      ? '始终显示'
+      ? tr("始终显示")
       : listeningTranslationMode === 'together'
-        ? '和原文一起'
-        : '轻点显示';
+        ? tr("和原文一起")
+        : tr("轻点显示");
   const listeningFontLabel = `${listeningFontSize}px`;
   const precisionWords = precisionCue
     ? precisionCue.text.split(/\s+/).filter(Boolean)
@@ -5219,7 +5230,7 @@ export default function PlayerScreen() {
             }}
           >
             <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-              精听 {precisionPass}/{listeningRepeatCount}
+              {tr("精听")}{precisionPass}/{listeningRepeatCount}
             </Text>
           </View>
         </View>
@@ -5247,8 +5258,7 @@ export default function PlayerScreen() {
                 if (!built.blanks.length) {
                   return (
                     <Text style={{ color: theme.colors.textTertiary, fontSize: 13 }}>
-                      这句没有适合挖空的实词，直接盲听吧。
-                    </Text>
+                      {tr("这句没有适合挖空的实词，直接盲听吧。")}</Text>
                   );
                 }
                 return (
@@ -5297,7 +5307,7 @@ export default function PlayerScreen() {
                               }
                               autoCapitalize="none"
                               autoCorrect={false}
-                              placeholder="听写挖空的单词"
+                              placeholder={tr("听写挖空的单词")}
                               placeholderTextColor={theme.colors.textTertiary}
                               style={{
                                 flex: 1,
@@ -5388,9 +5398,9 @@ export default function PlayerScreen() {
               >
                 {!blindReveal
                   ? precisionTranslationVisible
-                    ? '轻点显示原文'
-                    : '轻点显示原文和译文'
-                  : '轻点显示译文'}
+                    ? tr("轻点显示原文")
+                    : tr("轻点显示原文和译文")
+                  : tr("轻点显示译文")}
               </Text>
             ) : null}
             </Animated.View>
@@ -5398,8 +5408,7 @@ export default function PlayerScreen() {
         ) : (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <Text style={{ color: theme.colors.textTertiary, fontSize: 14 }}>
-              播放到有字幕的位置后会自动出现。
-            </Text>
+              {tr("播放到有字幕的位置后会自动出现。")}</Text>
           </View>
         )}
       </Pressable>
@@ -5434,7 +5443,7 @@ export default function PlayerScreen() {
         ]}
       >
         <View style={[styles.sheetHandle, { backgroundColor: theme.colors.border }]} />
-        <Text style={[styles.rateSheetTitle, { color: theme.colors.text }]}>调节播放速度</Text>
+        <Text style={[styles.rateSheetTitle, { color: theme.colors.text }]}>{tr("调节播放速度")}</Text>
         <View style={styles.ratePresetRow}>
           {RATE_PRESETS.map((preset) => {
             const active = Math.abs(rate - preset) < 0.001;
@@ -5559,7 +5568,7 @@ export default function PlayerScreen() {
         ]}
       >
         <View style={[styles.sheetHandle, { backgroundColor: theme.colors.border }]} />
-        <Text style={[styles.rateSheetTitle, { color: theme.colors.text }]}>当前视频画质</Text>
+        <Text style={[styles.rateSheetTitle, { color: theme.colors.text }]}>{tr("当前视频画质")}</Text>
         <View style={styles.qualityOptionRow}>
           {qualitySheetOptions.map((option) => {
             const active = qualitySelectedValue === option.value;
@@ -5587,7 +5596,7 @@ export default function PlayerScreen() {
                     fontWeight: '800',
                   }}
                 >
-                  {option.label}
+                  {tr(option.label)}
                 </Text>
               </Pressable>
             );
@@ -5595,12 +5604,11 @@ export default function PlayerScreen() {
         </View>
         <Text style={[styles.rateValueLabel, { color: theme.colors.textSecondary, fontSize: 12 }]}>
           {availableQualities.length
-            ? `当前播放：${qualityChipLabel}`
-            : `当前播放：${qualityChipLabel} · 正在获取可用画质…`}
+            ? tr("当前播放：{quality}", { quality: qualityChipLabel })
+            : tr("当前播放：{quality} · 正在获取可用画质…", { quality: qualityChipLabel })}
         </Text>
         <Text style={[styles.qualityHintText, { color: theme.colors.textTertiary }]}>
-          这里只影响当前视频；如需所有视频固定画质，请到「我的 → 视频画质」设置，视频不支持时会自动回落到最高可用画质。
-        </Text>
+          {tr("这里只影响当前视频；如需所有视频固定画质，请到「我的 → 视频画质」设置，视频不支持时会自动回落到最高可用画质。")}</Text>
       </Animated.View>
     </View>
   );
@@ -5630,8 +5638,7 @@ export default function PlayerScreen() {
             >
               <Ionicons name="arrow-back" size={23} color={theme.colors.text} />
               <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '600' }}>
-                退出
-              </Text>
+                {tr("退出")}</Text>
             </Pressable>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <View
@@ -5698,7 +5705,7 @@ export default function PlayerScreen() {
                             displayAuthor ? { marginLeft: 5 } : null,
                           ]}
                         >
-                          {displayAuthor ? '· ' : ''}译 · {translationHeaderLabel}
+                          {displayAuthor ? '· ' : ''}{tr("译 ·")}{translationHeaderLabel}
                         </Text>
                       ) : null}
                     </View>
@@ -5709,7 +5716,7 @@ export default function PlayerScreen() {
                   numberOfLines={1}
                   style={[styles.headerProvider, { color: theme.colors.textTertiary }]}
                 >
-                  译 · {translationHeaderLabel}
+                  {tr("译 ·")}{translationHeaderLabel}
                 </Text>
               ) : null}
             </View>
@@ -5873,7 +5880,7 @@ export default function PlayerScreen() {
                     },
                   ]}
                 >
-                  {option.label}
+                  {tr(option.label)}
                 </Text>
                 {active ? (
                   <SheetCheck size={17} color={theme.colors.primary} />
@@ -5888,24 +5895,24 @@ export default function PlayerScreen() {
 
   function sheetOverlay() {
     const titles: Record<typeof sheetPanel, string> = {
-      main: '更多设置',
-      scroll: '字幕滚动',
-      sentence: '断句模式',
-      font: '字体',
-      fontSize: '字体大小',
-      listening: '精听设置',
-      listeningOriginal: '原文',
-      listeningTranslation: '翻译',
-      listeningRepeat: '每句播放遍数',
-      listeningInterval: '每遍间隔',
-      analysis: 'AI 对话分析',
-      search: '搜索字幕',
-      export: '导出字幕',
-      sleep: '睡眠定时',
-      abLoop: 'A-B 片段循环',
-      cloze: '挖空听写',
-      record: '跟读录音',
-      settingsMore: '字幕与手势',
+      main: tr("更多设置"),
+      scroll: tr("字幕滚动"),
+      sentence: tr("断句模式"),
+      font: tr("字体"),
+      fontSize: tr("字体大小"),
+      listening: tr("精听设置"),
+      listeningOriginal: tr("原文"),
+      listeningTranslation: tr("翻译"),
+      listeningRepeat: tr("每句播放遍数"),
+      listeningInterval: tr("每遍间隔"),
+      analysis: tr("AI 对话分析"),
+      search: tr("搜索字幕"),
+      export: tr("导出字幕"),
+      sleep: tr("睡眠定时"),
+      abLoop: tr("A-B 片段循环"),
+      cloze: tr("挖空听写"),
+      record: tr("跟读录音"),
+      settingsMore: tr("字幕与手势"),
     };
     const listeningSheet =
       sheetParent === 'listening' ||
@@ -6005,12 +6012,12 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="language-outline"
-                    title="显示翻译"
+                    title={tr("显示翻译")}
                     right={<SwitchPill value={showTranslation} onPress={toggleTranslation} />}
                   />
                   <SheetRow
                     icon="color-wand-outline"
-                    title="翻译引擎"
+                    title={tr("翻译引擎")}
                     value={providerDisplayName(settings.provider)}
                     onPress={() => {
                       setSheet(false);
@@ -6022,11 +6029,11 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="text-outline"
-                    title="逐词高亮"
+                    title={tr("逐词高亮")}
                     subtitle={
                       activeCue?.tokens?.length
-                        ? '按词级时间轴着色当前词'
-                        : '无词级时间时整句高亮'
+                        ? tr("按词级时间轴着色当前词")
+                        : tr("无词级时间时整句高亮")
                     }
                     keepSubtitle
                     right={
@@ -6042,8 +6049,8 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="book-outline"
-                    title="生词高亮"
-                    subtitle="字幕里标注已收藏的单词"
+                    title={tr("生词高亮")}
+                    subtitle={tr("字幕里标注已收藏的单词")}
                     keepSubtitle
                     right={
                       <SwitchPill
@@ -6058,8 +6065,8 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="flash-outline"
-                    title="播放手势"
-                    subtitle="长按 2 倍速 · 双击两侧 ±10 秒"
+                    title={tr("播放手势")}
+                    subtitle={tr("长按 2 倍速 · 双击两侧 ±10 秒")}
                     keepSubtitle
                     right={
                       <SwitchPill
@@ -6077,27 +6084,27 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="swap-vertical-outline"
-                    title="字幕滚动"
-                    value={settings.subtitle.scrollMode === 'top' ? '置顶' : '翻页'}
+                    title={tr("字幕滚动")}
+                    value={settings.subtitle.scrollMode === 'top' ? tr("置顶") : tr("翻页")}
                     onPress={() => openSheetPanel('scroll', 'main')}
                   />
                   <SheetRow
                     icon="cut-outline"
-                    title="断句模式"
+                    title={tr("断句模式")}
                     value={sentenceModeLabel(settings.subtitle.sentenceMode)}
                     onPress={() => openSheetPanel('sentence', 'main')}
                   />
                   <SheetRow
                     icon="text-outline"
-                    title="字体大小"
-                    subtitle="仅竖屏逐句稿"
+                    title={tr("字体大小")}
+                    subtitle={tr("仅竖屏逐句稿")}
                     value={`${fontSize}px`}
                     onPress={() => openSheetPanel('fontSize', 'main')}
                   />
                   <SheetRow
                     icon="brush-outline"
-                    title="字体"
-                    value="默认"
+                    title={tr("字体")}
+                    value={tr("默认")}
                     onPress={() => openSheetPanel('font', 'main')}
                   />
                 </View>
@@ -6105,54 +6112,54 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="search-outline"
-                    title="搜索字幕"
-                    subtitle={cues.length ? `共 ${cues.length} 句，可搜原文和译文` : '当前没有字幕'}
+                    title={tr("搜索字幕")}
+                    subtitle={cues.length ? tr("共 {count} 句，可搜原文和译文", { count: cues.length }) : tr("当前没有字幕")}
                     keepSubtitle
                     onPress={() => openSheetPanel('search', 'main')}
                   />
                   <SheetRow
                     icon="document-text-outline"
-                    title="导出字幕"
-                    subtitle="SRT / VTT，原文 / 译文 / 双语"
+                    title={tr("导出字幕")}
+                    subtitle={tr("SRT / VTT，原文 / 译文 / 双语")}
                     keepSubtitle
                     onPress={() => openSheetPanel('export', 'main')}
                   />
                   <SheetRow
                     icon="git-compare-outline"
-                    title="A-B 片段循环"
+                    title={tr("A-B 片段循环")}
                     value={formatAbRange(abRange)}
                     onPress={() => openSheetPanel('abLoop', 'main')}
                   />
                   <SheetRow
                     icon="moon-outline"
-                    title="睡眠定时"
+                    title={tr("睡眠定时")}
                     value={
                       sleepPreset == null
-                        ? '关闭'
+                        ? tr("关闭")
                         : sleepDeadlineAt != null
                           ? formatSleepRemaining(sleepRemainingMs)
-                          : '本集结束'
+                          : tr("本集结束")
                     }
                     onPress={() => openSheetPanel('sleep', 'main')}
                   />
                   <SheetRow
                     icon="create-outline"
-                    title="挖空听写"
-                    subtitle="把当前句关键词挖空，边听边写"
+                    title={tr("挖空听写")}
+                    subtitle={tr("把当前句关键词挖空，边听边写")}
                     keepSubtitle
                     onPress={() => openSheetPanel('cloze', 'main')}
                   />
                   <SheetRow
                     icon="mic-outline"
-                    title="跟读录音"
-                    subtitle="录音回放，对比自己的发音"
+                    title={tr("跟读录音")}
+                    subtitle={tr("录音回放，对比自己的发音")}
                     keepSubtitle
                     onPress={() => openSheetPanel('record', 'main')}
                   />
                   <SheetRow
                     icon="book-outline"
-                    title="生词本"
-                    subtitle={`${vocabulary.length} 个生词`}
+                    title={tr("生词本")}
+                    subtitle={tr("{count} 个生词", { count: vocabulary.length })}
                     keepSubtitle
                     onPress={() => {
                       setSheet(false);
@@ -6164,7 +6171,7 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="eye-off-outline"
-                    title="隐藏视频"
+                    title={tr("隐藏视频")}
                     right={
                       <SwitchPill
                         value={hideVideo}
@@ -6178,7 +6185,7 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="text-outline"
-                    title="隐藏标题"
+                    title={tr("隐藏标题")}
                     right={
                       <SwitchPill
                         value={hideTitle}
@@ -6192,8 +6199,8 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="sunny-outline"
-                    title="播放时屏幕常亮"
-                    subtitle="播放页不会自动变暗或锁屏"
+                    title={tr("播放时屏幕常亮")}
+                    subtitle={tr("播放页不会自动变暗或锁屏")}
                     right={
                       <SwitchPill
                         value={settings.keepAwake}
@@ -6206,7 +6213,7 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="share-social-outline"
-                    title="分享视频"
+                    title={tr("分享视频")}
                     onPress={() => {
                       shareVideo();
                       setSheet(false);
@@ -6214,7 +6221,7 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="bookmark-outline"
-                    title={isFavorite ? '取消收藏' : '收藏视频'}
+                    title={isFavorite ? tr("取消收藏") : tr("收藏视频")}
                     hideChevron
                     right={
                       <Ionicons
@@ -6230,11 +6237,14 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="document-text-outline"
-                    title="导出字幕 PDF"
+                    title={tr("导出字幕 PDF")}
                     subtitle={
                       cues.length
-                        ? `${cues.length} 句${showExplainerCopy ? ' · 含双语对照' : ''}`
-                        : '当前没有字幕'
+                        ? tr("{count} 句{suffix}", {
+                            count: cues.length,
+                            suffix: showExplainerCopy ? tr(" · 含双语对照") : '',
+                          })
+                        : tr("当前没有字幕")
                     }
                     keepSubtitle
                     onPress={() => {
@@ -6244,7 +6254,7 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="albums-outline"
-                    title="频道详情"
+                    title={tr("频道详情")}
                     value={metaAuthor || 'YouTube'}
                     onPress={() => {
                       setSheet(false);
@@ -6259,8 +6269,8 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="person-circle-outline"
-                    title="登录 YouTube"
-                    subtitle="同步订阅与账号播放权限"
+                    title={tr("登录 YouTube")}
+                    subtitle={tr("同步订阅与账号播放权限")}
                     onPress={() => {
                       setSheet(false);
                       router.push('/youtube-account' as any);
@@ -6271,8 +6281,8 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="refresh-outline"
-                    title="重新翻译字幕"
-                    subtitle="清除本地字幕缓存，重新加载并逐段翻译"
+                    title={tr("重新翻译字幕")}
+                    subtitle={tr("清除本地字幕缓存，重新加载并逐段翻译")}
                     onPress={() => {
                       setSheet(false);
                       retranslate();
@@ -6287,7 +6297,7 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="color-wand-outline"
-                    title="翻译引擎"
+                    title={tr("翻译引擎")}
                     value={providerDisplayName(settings.provider)}
                     onPress={() => {
                       setSheet(false);
@@ -6299,14 +6309,14 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="cut-outline"
-                    title="断句模式"
+                    title={tr("断句模式")}
                     value={sentenceModeLabel(settings.subtitle.sentenceMode)}
                     onPress={() => openSheetPanel('sentence', 'main')}
                   />
                   <SheetRow
                     icon="text-outline"
-                    title="字体大小"
-                    subtitle="仅横屏全屏字幕"
+                    title={tr("字体大小")}
+                    subtitle={tr("仅横屏全屏字幕")}
                     value={`${landscapeFontSize}px`}
                     onPress={() => openSheetPanel('fontSize', 'main')}
                   />
@@ -6315,8 +6325,8 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="sunny-outline"
-                    title="播放时屏幕常亮"
-                    subtitle="播放页不会自动变暗或锁屏"
+                    title={tr("播放时屏幕常亮")}
+                    subtitle={tr("播放页不会自动变暗或锁屏")}
                     right={
                       <SwitchPill
                         value={settings.keepAwake}
@@ -6329,7 +6339,7 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="share-social-outline"
-                    title="分享视频"
+                    title={tr("分享视频")}
                     onPress={() => {
                       shareVideo();
                       setSheet(false);
@@ -6337,7 +6347,7 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="bookmark-outline"
-                    title={isFavorite ? '取消收藏' : '收藏视频'}
+                    title={isFavorite ? tr("取消收藏") : tr("收藏视频")}
                     hideChevron
                     right={
                       <Ionicons
@@ -6360,13 +6370,13 @@ export default function PlayerScreen() {
                 {[
                   {
                     id: 'top' as const,
-                    title: '置顶',
-                    desc: '当前句始终固定在最上面，边听边看下一句。',
+                    title: tr("置顶"),
+                    desc: tr("当前句始终固定在最上面，边听边看下一句。"),
                   },
                   {
                     id: 'page' as const,
-                    title: '翻页',
-                    desc: '字幕按顺序往下播放，当前句接近底部时再翻页。',
+                    title: tr("翻页"),
+                    desc: tr("字幕按顺序往下播放，当前句接近底部时再翻页。"),
                   },
                 ].map((option) => {
                   const active = settings.subtitle.scrollMode === option.id;
@@ -6409,18 +6419,18 @@ export default function PlayerScreen() {
                 {[
                   {
                     id: 'smart' as const,
-                    title: '智能断句',
-                    desc: '本地分析语法和从句，优先按意思分段；长句再按词数和时长均衡切分，没有标点的自动字幕会结合停顿识别句子。',
+                    title: tr("智能断句"),
+                    desc: tr("本地分析语法和从句，优先按意思分段；长句再按词数和时长均衡切分，没有标点的自动字幕会结合停顿识别句子。"),
                   },
                   {
                     id: 'ai' as const,
-                    title: 'AI 断句',
-                    desc: '调用已配置的 AI 引擎按语义分段；未配置引擎或请求失败时自动回退智能断句。',
+                    title: tr("AI 断句"),
+                    desc: tr("调用已配置的 AI 引擎按语义分段；未配置引擎或请求失败时自动回退智能断句。"),
                   },
                   {
                     id: 'whole' as const,
-                    title: '整句',
-                    desc: '一张卡就是一个完整句子，能看清整句的结构和语法，翻译也更准确。',
+                    title: tr("整句"),
+                    desc: tr("一张卡就是一个完整句子，能看清整句的结构和语法，翻译也更准确。"),
                   },
                 ].map((option) => {
                   const active = settings.subtitle.sentenceMode === option.id;
@@ -6461,7 +6471,7 @@ export default function PlayerScreen() {
             {sheetPanel === 'font' ? (
               <View>
                 <Text style={[styles.panelSectionLabel, { color: theme.colors.textSecondary }]}>
-                  原文 · {learningLang.toUpperCase()}
+                  {tr("原文 ·")}{learningLang.toUpperCase()}
                 </Text>
                 {ORIGINAL_FONT_OPTIONS.map((option) => {
                   const active = settings.subtitle.originalFont === option.id;
@@ -6480,11 +6490,11 @@ export default function PlayerScreen() {
                     >
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                          {option.label}
+                          {tr(option.label)}
                         </Text>
                         {showExplainerCopy ? (
                           <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                            {option.description}
+                            {tr(option.description)}
                           </Text>
                         ) : null}
                       </View>
@@ -6493,8 +6503,7 @@ export default function PlayerScreen() {
                   );
                 })}
                 <Text style={[styles.panelSectionLabel, { color: theme.colors.textSecondary }]}>
-                  粗细
-                </Text>
+                  {tr("粗细")}</Text>
                 <WeightPicker
                   value={settings.subtitle.originalWeight}
                   onChange={(weight) =>
@@ -6505,8 +6514,7 @@ export default function PlayerScreen() {
                 />
 
                 <Text style={[styles.panelSectionLabel, { color: theme.colors.textSecondary, marginTop: 24 }]}>
-                  翻译 · 中文
-                </Text>
+                  {tr("翻译 · 中文")}</Text>
                 {TRANSLATION_FONT_OPTIONS.map((option) => {
                   const active = settings.subtitle.translationFont === option.id;
                   return (
@@ -6524,11 +6532,11 @@ export default function PlayerScreen() {
                     >
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>
-                          {option.label}
+                          {tr(option.label)}
                         </Text>
                         {showExplainerCopy ? (
                           <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 2 }}>
-                            {option.description}
+                            {tr(option.description)}
                           </Text>
                         ) : null}
                       </View>
@@ -6537,8 +6545,7 @@ export default function PlayerScreen() {
                   );
                 })}
                 <Text style={[styles.panelSectionLabel, { color: theme.colors.textSecondary }]}>
-                  粗细
-                </Text>
+                  {tr("粗细")}</Text>
                 <WeightPicker
                   value={settings.subtitle.translationWeight}
                   onChange={(weight) =>
@@ -6570,8 +6577,7 @@ export default function PlayerScreen() {
                 </View>
 
                 <Text style={[styles.panelSectionLabel, { color: theme.colors.textSecondary }]}>
-                  快速选择
-                </Text>
+                  {tr("快速选择")}</Text>
                 <View style={styles.fontSizePresetRow}>
                   {activeFontProfile.presets.map((size) => {
                     const active = activeFontSize === size;
@@ -6620,8 +6626,7 @@ export default function PlayerScreen() {
                 </View>
                 {showExplainerCopy ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginTop: 10 }]}>
-                    点击或拖动滑块可逐 px 调节；仅影响{fontSizeTargetTitle(fontTarget)}。三项字号统一调整请到「我的 → 字幕样式」。
-                  </Text>
+                    {tr("点击或拖动滑块可逐 px 调节；仅影响")}{fontSizeTargetTitle(fontTarget)}{tr("。三项字号统一调整请到「我的 → 字幕样式」。")}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -6644,7 +6649,7 @@ export default function PlayerScreen() {
                   <TextInput
                     value={cueSearchQuery}
                     onChangeText={setCueSearchQuery}
-                    placeholder="输入英文单词或中文译文"
+                    placeholder={tr("输入英文单词或中文译文")}
                     placeholderTextColor={theme.colors.textTertiary}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -6658,21 +6663,17 @@ export default function PlayerScreen() {
                 </View>
                 {!cues.length ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textSecondary }]}>
-                    当前视频还没有字幕，加载字幕后即可搜索。
-                  </Text>
+                    {tr("当前视频还没有字幕，加载字幕后即可搜索。")}</Text>
                 ) : !cueSearchQuery.trim() ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textTertiary }]}>
-                    输入关键词，同时匹配字幕原文和译文。
-                  </Text>
+                    {tr("输入关键词，同时匹配字幕原文和译文。")}</Text>
                 ) : cueSearchMatches.length === 0 ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textTertiary }]}>
-                    没有找到包含「{cueSearchQuery.trim()}」的字幕。
-                  </Text>
+                    {tr("没有找到包含「")}{cueSearchQuery.trim()}{tr("」的字幕。")}</Text>
                 ) : (
                   <>
                     <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginBottom: 6 }]}>
-                      找到 {cueSearchMatches.length} 条 · 点击跳转
-                    </Text>
+                      {tr("找到")}{cueSearchMatches.length} {tr("条 · 点击跳转")}</Text>
                     {cueSearchMatches.map((match) => (
                       <Pressable
                         key={`search-${match.index}`}
@@ -6691,7 +6692,7 @@ export default function PlayerScreen() {
                             {formatTime(match.cue.start)}
                           </Text>
                           <Text style={{ color: theme.colors.textTertiary, fontSize: 10.5 }}>
-                            {match.field === 'both' ? '原文 + 译文' : match.field === 'original' ? '原文' : '译文'}
+                            {match.field === 'both' ? tr("原文 + 译文") : match.field === 'original' ? tr("原文") : tr("译文")}
                           </Text>
                         </View>
                         <Text style={{ color: theme.colors.text, fontSize: 13.5, lineHeight: 19, marginTop: 3 }} numberOfLines={2}>
@@ -6716,14 +6717,13 @@ export default function PlayerScreen() {
             {sheetPanel === 'export' ? (
               <View>
                 <Text style={{ color: theme.colors.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 8 }}>
-                  导出内容
-                </Text>
+                  {tr("导出内容")}</Text>
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
                   {(
                     [
-                      ['bilingual', '双语'],
-                      ['original', '原文'],
-                      ['translation', '译文'],
+                      ['bilingual', tr("双语")],
+                      ['original', tr("原文")],
+                      ['translation', tr("译文")],
                     ] as Array<[SubtitleExportMode, string]>
                   ).map(([mode, label]) => {
                     const active = exportMode === mode;
@@ -6748,8 +6748,7 @@ export default function PlayerScreen() {
                   })}
                 </View>
                 <Text style={{ color: theme.colors.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 8 }}>
-                  文件格式
-                </Text>
+                  {tr("文件格式")}</Text>
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
                   {(['srt', 'vtt'] as SubtitleExportFormat[]).map((format) => {
                     const active = exportFormat === format;
@@ -6776,9 +6775,14 @@ export default function PlayerScreen() {
                 <Text style={[styles.panelHint, { color: theme.colors.textTertiary }]}>
                   {cues.length
                     ? exportMode === 'translation' && exportCounts.missingTranslation > 0
-                      ? `可导出 ${exportCounts.total} 句；另有 ${exportCounts.missingTranslation} 句尚未翻译，不会包含在译文中。`
-                      : `可导出 ${exportCounts.total} 句。只导出字幕文本，不包含视频文件。`
-                    : '当前没有字幕，加载后才能导出。'}
+                      ? tr("可导出 {total} 句；另有 {missing} 句尚未翻译，不会包含在译文中。", {
+                          total: exportCounts.total,
+                          missing: exportCounts.missingTranslation,
+                        })
+                      : tr("可导出 {total} 句。只导出字幕文本，不包含视频文件。", {
+                          total: exportCounts.total,
+                        })
+                    : tr("当前没有字幕，加载后才能导出。")}
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -6803,7 +6807,7 @@ export default function PlayerScreen() {
                     <Ionicons name="share-outline" size={16} color="#FFFFFF" />
                   )}
                   <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>
-                    {exporting ? '正在导出…' : '导出并分享'}
+                    {exporting ? tr("正在导出…") : tr("导出并分享")}
                   </Text>
                 </Pressable>
               </View>
@@ -6813,10 +6817,10 @@ export default function PlayerScreen() {
               <View>
                 <Text style={[styles.panelHint, { color: theme.colors.textSecondary, marginBottom: 10 }]}>
                   {sleepDeadlineAt != null
-                    ? `还有 ${formatSleepRemaining(sleepRemainingMs)} 自动暂停播放`
+                    ? tr("还有 {time} 自动暂停播放", { time: formatSleepRemaining(sleepRemainingMs) })
                     : sleepPreset === 'end-of-video'
-                      ? '将在本集视频播放结束后自动暂停'
-                      : '到点后自动暂停播放，适合睡前听播客'}
+                      ? tr("将在本集视频播放结束后自动暂停")
+                      : tr("到点后自动暂停播放，适合睡前听播客")}
                 </Text>
                 {([5, 10, 15, 30, 'end-of-video'] as SleepTimerPreset[]).map((preset) => {
                   const active = sleepPreset === preset;
@@ -6859,7 +6863,7 @@ export default function PlayerScreen() {
                       marginTop: 4,
                     }}
                   >
-                    <Text style={{ color: theme.colors.danger, fontSize: 13.5, fontWeight: '800' }}>取消睡眠定时</Text>
+                    <Text style={{ color: theme.colors.danger, fontSize: 13.5, fontWeight: '800' }}>{tr("取消睡眠定时")}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -6876,10 +6880,10 @@ export default function PlayerScreen() {
                   }}
                 >
                   <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '700' }}>
-                    当前 {formatTime(current)} / {formatTime(duration)}
+                    {tr("当前")}{formatTime(current)} / {formatTime(duration)}
                   </Text>
                   <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, marginTop: 5 }}>
-                    A 点：{abStartPoint == null ? '未设置' : formatTime(abStartPoint)} · 循环区间：{formatAbRange(abRange)}
+                    {tr("A 点：")}{abStartPoint == null ? tr("未设置") : formatTime(abStartPoint)} {tr("· 循环区间：")}{formatAbRange(abRange)}
                   </Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -6894,7 +6898,7 @@ export default function PlayerScreen() {
                       backgroundColor: theme.colors.surfaceAlt,
                     }}
                   >
-                    <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>设 A 点为当前</Text>
+                    <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>{tr("设 A 点为当前")}</Text>
                   </Pressable>
                   <Pressable
                     onPress={markAbEnd}
@@ -6908,7 +6912,7 @@ export default function PlayerScreen() {
                       opacity: abStartPoint == null ? 0.5 : 1,
                     }}
                   >
-                    <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>设 B 点为当前</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{tr("设 B 点为当前")}</Text>
                   </Pressable>
                 </View>
                 {abRange ? (
@@ -6924,12 +6928,11 @@ export default function PlayerScreen() {
                       marginTop: 10,
                     }}
                   >
-                    <Text style={{ color: theme.colors.danger, fontSize: 13.5, fontWeight: '800' }}>关闭 A-B 循环</Text>
+                    <Text style={{ color: theme.colors.danger, fontSize: 13.5, fontWeight: '800' }}>{tr("关闭 A-B 循环")}</Text>
                   </Pressable>
                 ) : null}
                 <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginTop: 10 }]}>
-                  播放到 B 点会自动跳回 A 点，适合反复精听一个片段；切换视频后自动清除。
-                </Text>
+                  {tr("播放到 B 点会自动跳回 A 点，适合反复精听一个片段；切换视频后自动清除。")}</Text>
               </View>
             ) : null}
 
@@ -6939,8 +6942,7 @@ export default function PlayerScreen() {
                 if (!clozeCue) {
                   return (
                     <Text style={[styles.panelHint, { color: theme.colors.textSecondary }]}>
-                      当前还没有可听写的字幕句。
-                    </Text>
+                      {tr("当前还没有可听写的字幕句。")}</Text>
                   );
                 }
                 const key = `${clozeCue.start}`;
@@ -7002,7 +7004,7 @@ export default function PlayerScreen() {
                               }
                               autoCapitalize="none"
                               autoCorrect={false}
-                              placeholder="输入听到的单词"
+                              placeholder={tr("输入听到的单词")}
                               placeholderTextColor={theme.colors.textTertiary}
                               style={{
                                 flex: 1,
@@ -7041,7 +7043,7 @@ export default function PlayerScreen() {
                           backgroundColor: theme.colors.primarySoft,
                         }}
                       >
-                        <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '800' }}>重听这句</Text>
+                        <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '800' }}>{tr("重听这句")}</Text>
                       </Pressable>
                       <Pressable
                         onPress={() =>
@@ -7057,18 +7059,16 @@ export default function PlayerScreen() {
                         }}
                       >
                         <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '800' }}>
-                          {revealed ? '隐藏答案' : '显示答案'}
+                          {revealed ? tr("隐藏答案") : tr("显示答案")}
                         </Text>
                       </Pressable>
                     </View>
                     {allCorrect ? (
                       <Text style={{ color: theme.colors.success, fontSize: 12.5, fontWeight: '800', marginTop: 10 }}>
-                        全部答对，可以继续下一句了。
-                      </Text>
+                        {tr("全部答对，可以继续下一句了。")}</Text>
                     ) : null}
                     <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginTop: 10 }]}>
-                      听写会跟随当前播放句；配合「精听模式」逐句暂停效果更好。
-                    </Text>
+                      {tr("听写会跟随当前播放句；配合「精听模式」逐句暂停效果更好。")}</Text>
                   </View>
                 );
               })()
@@ -7088,8 +7088,7 @@ export default function PlayerScreen() {
                   }}
                 />
                 <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginTop: 10 }]}>
-                  需要系统麦克风权限；录音仅保存在本机临时目录，不会上传。
-                </Text>
+                  {tr("需要系统麦克风权限；录音仅保存在本机临时目录，不会上传。")}</Text>
               </View>
             ) : null}
 
@@ -7098,8 +7097,8 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="play-forward-outline"
-                    title="自动播放下一句"
-                    subtitle="精听时播完自动进入下一句"
+                    title={tr("自动播放下一句")}
+                    subtitle={tr("精听时播完自动进入下一句")}
                     right={
                       <SwitchPill
                         value={settings.subtitle.autoNext}
@@ -7116,7 +7115,7 @@ export default function PlayerScreen() {
                   />
                   <SheetRow
                     icon="eye-off-outline"
-                    title="隐藏视频"
+                    title={tr("隐藏视频")}
                     right={
                       <SwitchPill
                         value={hideVideo}
@@ -7132,20 +7131,20 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="document-text-outline"
-                    title="原文"
+                    title={tr("原文")}
                     value={listeningOriginalLabel}
                     onPress={() => openSheetPanel('listeningOriginal', 'listening')}
                   />
                   <SheetRow
                     icon="language-outline"
-                    title="翻译"
+                    title={tr("翻译")}
                     value={listeningTranslationLabel}
                     onPress={() => openSheetPanel('listeningTranslation', 'listening')}
                   />
                   <SheetRow
                     icon="text-outline"
-                    title="字体大小"
-                    subtitle="仅精听画面"
+                    title={tr("字体大小")}
+                    subtitle={tr("仅精听画面")}
                     value={listeningFontLabel}
                     onPress={() => openSheetPanel('fontSize', 'listening')}
                   />
@@ -7153,21 +7152,20 @@ export default function PlayerScreen() {
                 <View style={[styles.sheetGroup, { backgroundColor: theme.colors.surfaceAlt }]}>
                   <SheetRow
                     icon="repeat-outline"
-                    title="每句播放遍数"
+                    title={tr("每句播放遍数")}
                     value={`${listeningRepeatCount}`}
                     onPress={() => openSheetPanel('listeningRepeat', 'listening')}
                   />
                   <SheetRow
                     icon="hourglass-outline"
-                    title="每遍间隔"
-                    value={listeningRepeatInterval === 0 ? '不停顿' : `${listeningRepeatInterval} 秒`}
+                    title={tr("每遍间隔")}
+                    value={listeningRepeatInterval === 0 ? tr("不停顿") : tr("{seconds} 秒", { seconds: listeningRepeatInterval })}
                     onPress={() => openSheetPanel('listeningInterval', 'listening')}
                   />
                 </View>
                 {showExplainerCopy ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textTertiary }]}>
-                    精听模式会按这里的遍数和间隔重复当前句；最后一遍结束后按原文与翻译设置显示内容。
-                  </Text>
+                    {tr("精听模式会按这里的遍数和间隔重复当前句；最后一遍结束后按原文与翻译设置显示内容。")}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -7177,18 +7175,18 @@ export default function PlayerScreen() {
                 {[
                   {
                     id: 'always' as const,
-                    title: '一开始就显示',
-                    desc: '进入精听和每句开始时，原文直接可见。',
+                    title: tr("一开始就显示"),
+                    desc: tr("进入精听和每句开始时，原文直接可见。"),
                   },
                   {
                     id: 'after' as const,
-                    title: '听完自动显示',
-                    desc: '每句按设置的遍数播放完后，自动显示原文。',
+                    title: tr("听完自动显示"),
+                    desc: tr("每句按设置的遍数播放完后，自动显示原文。"),
                   },
                   {
                     id: 'tap' as const,
-                    title: '听完轻点显示',
-                    desc: '播放结束后仍保持遮挡，轻点卡片才显示原文。',
+                    title: tr("听完轻点显示"),
+                    desc: tr("播放结束后仍保持遮挡，轻点卡片才显示原文。"),
                   },
                 ].map((option) => {
                   const active = listeningOriginalMode === option.id;
@@ -7234,18 +7232,18 @@ export default function PlayerScreen() {
                 {[
                   {
                     id: 'always' as const,
-                    title: '始终显示',
-                    desc: '进入精听和每句开始时默认显示译文。',
+                    title: tr("始终显示"),
+                    desc: tr("进入精听和每句开始时默认显示译文。"),
                   },
                   {
                     id: 'together' as const,
-                    title: '和原文一起',
-                    desc: '原文出现时同步显示译文。',
+                    title: tr("和原文一起"),
+                    desc: tr("原文出现时同步显示译文。"),
                   },
                   {
                     id: 'tap' as const,
-                    title: '轻点显示',
-                    desc: '默认隐藏译文，轻点卡片时显示。',
+                    title: tr("轻点显示"),
+                    desc: tr("默认隐藏译文，轻点卡片时显示。"),
                   },
                 ].map((option) => {
                   const active = listeningTranslationMode === option.id;
@@ -7321,8 +7319,7 @@ export default function PlayerScreen() {
                 })}
                 {showExplainerCopy ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textTertiary }]}>
-                    当前句会按这个遍数重复播放，播放完最后一遍后再显示原文。
-                  </Text>
+                    {tr("当前句会按这个遍数重复播放，播放完最后一遍后再显示原文。")}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -7352,7 +7349,7 @@ export default function PlayerScreen() {
                           { color: theme.colors.text, flex: 1 },
                         ]}
                       >
-                        {seconds === 0 ? '不停顿' : `${seconds} 秒`}
+                        {seconds === 0 ? tr("不停顿") : tr("{seconds} 秒", { seconds })}
                       </Text>
                       {active ? (
                         <SheetCheck size={22} color={theme.colors.primary} />
@@ -7362,8 +7359,7 @@ export default function PlayerScreen() {
                 })}
                 {showExplainerCopy ? (
                   <Text style={[styles.panelHint, { color: theme.colors.textTertiary }]}>
-                    每一遍播放结束后，等待这个时间再开始下一遍。
-                  </Text>
+                    {tr("每一遍播放结束后，等待这个时间再开始下一遍。")}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -7377,8 +7373,7 @@ export default function PlayerScreen() {
                   ]}
                 >
                   <Text style={{ color: theme.colors.textTertiary, fontSize: 11, fontWeight: '700' }}>
-                    原文
-                  </Text>
+                    {tr("原文")}</Text>
                   <Text
                     style={{
                       color: theme.colors.text,
@@ -7408,8 +7403,7 @@ export default function PlayerScreen() {
                   <View style={{ paddingVertical: 42, alignItems: 'center', gap: 10 }}>
                     <ActivityIndicator color={theme.colors.primary} />
                     <Text style={{ color: theme.colors.textTertiary, fontSize: 12 }}>
-                      正在分析句子结构…
-                    </Text>
+                      {tr("正在分析句子结构…")}</Text>
                   </View>
                 ) : null}
 
@@ -7425,8 +7419,7 @@ export default function PlayerScreen() {
                     </Text>
                     {showExplainerCopy ? (
                       <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 8 }}>
-                        请检查 AI 接口的 API Key、模型名和网络后重试。
-                      </Text>
+                        {tr("请检查 AI 接口的 API Key、模型名和网络后重试。")}</Text>
                     ) : null}
                   </View>
                 ) : null}
@@ -7441,8 +7434,7 @@ export default function PlayerScreen() {
                         marginBottom: 8,
                       }}
                     >
-                      整句解析
-                    </Text>
+                      {tr("整句解析")}</Text>
                     <Text
                       style={{
                         color: theme.colors.textSecondary,
@@ -7517,17 +7509,17 @@ export default function PlayerScreen() {
   // 字幕加载超时后的“重试”：跳过缓存重新拉一次字幕，不删除已有缓存。
   function retryCaptions() {
     setCaptionLoadIssue(null);
-    setStatus('正在读取字幕…');
+    setStatus(tr("正在读取字幕…"));
     setCaptionForceReload(true);
     setCaptionReloadToken((value) => value + 1);
   }
 
   async function retranslate() {
     if (!videoId) {
-      playerToast.info('没有可重新翻译的字幕');
+      playerToast.info(tr("没有可重新翻译的字幕"));
       return;
     }
-    setStatus('正在重新加载字幕…');
+    setStatus(tr("正在重新加载字幕…"));
     try {
       // "Retranslate" means a genuinely fresh run: drop both the cached
       // source captions and every saved batch for this video, then reload.
@@ -7541,7 +7533,7 @@ export default function PlayerScreen() {
       setCaptionForceReload(true);
       setCaptionReloadToken((value) => value + 1);
     } catch (error) {
-      setStatus(`重新加载失败：${error instanceof Error ? error.message : String(error)}`);
+      setStatus(tr("重新加载失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
     }
   }
 }

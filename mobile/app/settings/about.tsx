@@ -11,6 +11,9 @@ import { Card, NavHeader, Row, SectionTitle } from '../../src/ui/components';
 import { AppPressable } from '../../src/ui/app-pressable';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -19,6 +22,7 @@ function cleanVersion(value: string) {
 }
 
 export default function AboutScreen() {
+  useI18n();
   const theme = useAppTheme();
   const showExplainer = useShowExplainerCopy();
   const [cacheFailures, setCacheFailures] = useState(() =>
@@ -45,7 +49,7 @@ export default function AboutScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <NavHeader title="关于" subtitle="Kissly" />
+      <NavHeader title={tr("关于")} subtitle="Kissly" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 36 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', marginTop: 14, marginBottom: 26 }}>
           <Image
@@ -70,28 +74,27 @@ export default function AboutScreen() {
                 maxWidth: 300,
               }}
             >
-              把 YouTube 的双语字幕做成一个安静的阅读器：竖屏逐句跟读，横屏沉浸观看，订阅、收藏与播放进度随 WebDAV 走。
-            </Text>
+              {tr("把 YouTube 的双语字幕做成一个安静的阅读器：竖屏逐句跟读，横屏沉浸观看，订阅、收藏与播放进度随 WebDAV 走。")}</Text>
           ) : null}
         </View>
 
-        <SectionTitle title="链接" />
+        <SectionTitle title={tr("链接")} />
         <Card style={{ paddingVertical: 2, paddingHorizontal: 16 }}>
           <Row
             icon="logo-github"
-            title="GitHub 仓库"
-            subtitle="源码、构建脚本与问题反馈"
+            title={tr("GitHub 仓库")}
+            subtitle={tr("源码、构建脚本与问题反馈")}
             onPress={() => Linking.openURL('https://github.com/Daizhouhui/Kissly')}
           />
           <Row
             icon="git-branch-outline"
-            title="Kiss Translator 上游"
-            subtitle="桌面扩展与网页版的原始项目"
+            title={tr("Kiss Translator 上游")}
+            subtitle={tr("桌面扩展与网页版的原始项目")}
             onPress={() => Linking.openURL('https://github.com/fishjar/kiss-translator')}
           />
           <Row
             icon="document-text-outline"
-            title="GPL-3.0 许可证"
+            title={tr("GPL-3.0 许可证")}
             onPress={() => Linking.openURL('https://www.gnu.org/licenses/gpl-3.0.html')}
             last
           />
@@ -99,27 +102,23 @@ export default function AboutScreen() {
 
         {showExplainer ? (
           <>
-            <SectionTitle title="说明" />
+            <SectionTitle title={tr("说明")} />
             <Card>
               <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, lineHeight: 20 }}>
-                本应用是 Kiss Translator 的移动端独立实现，不是浏览器套壳。视频播放通过应用内加载
-                YouTube 观看页完成，字幕由本应用抓取、翻译并绘制。字幕与翻译内容仅供个人学习使用，请尊重原视频版权。
-              </Text>
+                {tr("本应用是 Kiss Translator 的移动端独立实现，不是浏览器套壳。视频播放通过应用内加载\n                YouTube 观看页完成，字幕由本应用抓取、翻译并绘制。字幕与翻译内容仅供个人学习使用，请尊重原视频版权。")}</Text>
               <View style={{ height: 12 }} />
               <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, lineHeight: 18 }}>
-                没有广告、没有账号体系、不上传观看记录。API Key 与 WebDAV 密码保存在系统安全存储中。
-              </Text>
+                {tr("没有广告、没有账号体系、不上传观看记录。API Key 与 WebDAV 密码保存在系统安全存储中。")}</Text>
             </Card>
           </>
         ) : null}
 
         {cacheFailures.total > 0 ? (
           <>
-            <SectionTitle title="诊断" />
+            <SectionTitle title={tr("诊断")} />
             <Card>
               <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, lineHeight: 20 }}>
-                本地缓存写入失败 {cacheFailures.total} 次（仅本次运行期间统计）
-              </Text>
+                {tr("本地缓存写入失败")}{cacheFailures.total} {tr("次（仅本次运行期间统计）")}</Text>
               {cacheFailures.failures.slice(0, 3).map((item) => (
                 <Text
                   key={item.key}
@@ -150,7 +149,7 @@ export default function AboutScreen() {
           }}
         >
           <Ionicons name="cloud-download-outline" size={17} color={theme.colors.text} />
-          <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '600' }}>查看最新构建</Text>
+          <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '600' }}>{tr("查看最新构建")}</Text>
         </Pressable>
 
         <Text
@@ -163,8 +162,7 @@ export default function AboutScreen() {
             paddingHorizontal: 8,
           }}
         >
-          内置浏览器会复用你的 YouTube 登录态用于播放与字幕抓取；Android 安装权限仅用于安装 Kissly 更新包。
-        </Text>
+          {tr("内置浏览器会复用你的 YouTube 登录态用于播放与字幕抓取；Android 安装权限仅用于安装 Kissly 更新包。")}</Text>
       </ScrollView>
     </View>
   );

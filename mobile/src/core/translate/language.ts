@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+
 /**
  * ML Kit needs a concrete source language: it cannot detect a language and its
  * `auto` branch used to silently pick English. The app knows which caption
@@ -61,9 +63,12 @@ export class UnsupportedSystemLanguageError extends Error {
   readonly languageTag: string;
 
   constructor(tag: string, field: string) {
-    const shown = tag.trim() || '空';
+    const shown = tag.trim() || tr('空');
     super(
-      `系统翻译不支持${field}语言“${shown}”，请改用微软/谷歌，或在设置中选择系统翻译支持的语言。`
+      tr('系统翻译不支持{field}语言“{shown}”，请改用微软/谷歌，或在设置中选择系统翻译支持的语言。', {
+        field: tr(field),
+        shown,
+      })
     );
     this.name = 'UnsupportedSystemLanguageError';
     this.languageTag = tag;

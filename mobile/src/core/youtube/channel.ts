@@ -1,4 +1,5 @@
 import { BROWSER_HEADERS, httpText } from '../http';
+import { tr } from '../i18n';
 import { Subscription } from '../types';
 import { stripHtml } from '../utils';
 
@@ -53,7 +54,7 @@ function buildChannelUrl(input: string): string {
   if (/^[\w.-]+$/.test(trimmed) && !trimmed.includes('.')) {
     return `https://www.youtube.com/@${trimmed}`;
   }
-  throw new Error('请输入频道链接、@handle 或 UC 开头的频道 ID');
+  throw new Error(tr('请输入频道链接、@handle 或 UC 开头的频道 ID'));
 }
 
 async function fetchHtml(url: string): Promise<string> {
@@ -66,7 +67,7 @@ async function fetchHtml(url: string): Promise<string> {
     },
   });
   if (response.status !== 200) {
-    throw new Error(`无法打开 YouTube 页面 (${response.status})`);
+    throw new Error(tr('无法打开 YouTube 页面 ({status})', { status: response.status }));
   }
   return response.text;
 }
@@ -74,7 +75,7 @@ async function fetchHtml(url: string): Promise<string> {
 async function resolveFromVideo(url: string): Promise<Subscription> {
   const html = await fetchHtml(url);
   const channelId = channelIdFromHtml(html);
-  if (!channelId) throw new Error('无法从视频页面识别频道');
+  if (!channelId) throw new Error(tr('无法从视频页面识别频道'));
   return resolveChannelById(channelId);
 }
 
@@ -106,7 +107,7 @@ export async function resolveChannelInput(input: string): Promise<Subscription> 
   );
   const channelId = channelIdFromHtml(html);
   if (!channelId) {
-    throw new Error('没有找到频道，请确认链接或 @handle 是否正确');
+    throw new Error(tr('没有找到频道，请确认链接或 @handle 是否正确'));
   }
   const title =
     metaContent(html, 'og:title').replace(/\s*-\s*YouTube\s*$/i, '') ||

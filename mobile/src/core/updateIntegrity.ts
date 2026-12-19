@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
+import { tr } from './i18n';
 import { createSha256, decodeBase64ToBytes, normalizeSha256 } from './sha256';
 
 export type FileHashOptions = {
@@ -17,7 +18,7 @@ export async function computeFileSha256(
   options: FileHashOptions = {}
 ): Promise<string> {
   const info = await FileSystem.getInfoAsync(uri);
-  if (!info.exists) throw new Error('安装包文件不存在，请重新下载');
+  if (!info.exists) throw new Error(tr('安装包文件不存在，请重新下载'));
   const rawSize = Number((info as { size?: unknown }).size);
   const size = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : 0;
   const digest = createSha256();
@@ -38,7 +39,7 @@ export async function computeFileSha256(
     });
     const bytes = decodeBase64ToBytes(base64);
     if (!bytes.length && length > 0) {
-      throw new Error('读取安装包失败，请重新下载');
+      throw new Error(tr('读取安装包失败，请重新下载'));
     }
     digest.update(bytes);
     position += length;
@@ -59,11 +60,14 @@ export async function verifyFileSha256(
   options: FileHashOptions = {}
 ): Promise<string> {
   const normalized = normalizeSha256(expected);
-  if (!normalized) throw new Error('当前版本未提供有效的 SHA256 校验值');
+  if (!normalized) throw new Error(tr('当前版本未提供有效的 SHA256 校验值'));
   const actual = await computeFileSha256(uri, options);
   if (actual !== normalized) {
     throw new Error(
-      `安装包 SHA256 校验失败（期望 ${normalized.slice(0, 12)}…，实际 ${actual.slice(0, 12)}…），文件可能损坏或被篡改`
+      tr('安装包 SHA256 校验失败（期望 {expected}…，实际 {actual}…），文件可能损坏或被篡改', {
+        expected: normalized.slice(0, 12),
+        actual: actual.slice(0, 12),
+      })
     );
   }
   return actual;

@@ -46,6 +46,9 @@ import {
 } from '../../src/ui/VideoActionMenu';
 import { VideoCard } from '../../src/ui/VideoCard';
 import { VideoListSkeleton } from '../../src/ui/VideoListSkeleton';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 type Filter = 'all' | 'watching';
 
@@ -158,7 +161,7 @@ function LayoutSwitcher() {
           hitSlop={6}
           feedback="ripple"
           radius={RADIUS.pill}
-          accessibilityLabel="切换视频布局"
+          accessibilityLabel={tr("切换视频布局")}
           style={{
             width: 36,
             height: 36,
@@ -231,7 +234,7 @@ function LayoutSwitcher() {
                       fontWeight: active ? '800' : '600',
                     }}
                   >
-                    {option.label}
+                    {tr(option.label)}
                   </Text>
                   {active ? (
                     <Ionicons name="checkmark" size={18} color={theme.colors.primary} />
@@ -247,6 +250,7 @@ function LayoutSwitcher() {
 }
 
 export default function HomeScreen() {
+  useI18n();
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -456,7 +460,7 @@ export default function HomeScreen() {
       ...(duration ? { duration } : {}),
       lastWatchedAt: Date.now(),
     });
-    toast.success('已标为已看');
+    toast.success(tr("已标为已看"));
   };
 
   const handleMenuChannel = () => {
@@ -478,8 +482,8 @@ export default function HomeScreen() {
       thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`,
       savedAt: Date.now(),
     });
-    if (added) toast.success('已收藏视频');
-    else toast.info('已取消视频收藏');
+    if (added) toast.success(tr("已收藏视频"));
+    else toast.info(tr("已取消视频收藏"));
   };
 
   const handleMenuRemoveFromContinue = () => {
@@ -487,7 +491,7 @@ export default function HomeScreen() {
     closeActionMenu();
     if (!target) return;
     removeHistory([target.item.videoId]);
-    toast.info('已从继续观看中移除');
+    toast.info(tr("已从继续观看中移除"));
   };
 
   useEffect(() => {
@@ -521,10 +525,12 @@ export default function HomeScreen() {
     const result = await refreshWithResult();
     if (result.added > 0) {
       showRefreshToast(
-        result.added === 1 ? '发现 1 个新视频' : `发现 ${result.added} 个新视频`
+        result.added === 1
+          ? tr("发现 1 个新视频")
+          : tr("发现 {count} 个新视频", { count: result.added })
       );
     } else {
-      showRefreshToast('未发现新视频');
+      showRefreshToast(tr("未发现新视频"));
     }
   }, [refreshWithResult, showRefreshToast]);
 
@@ -582,7 +588,7 @@ export default function HomeScreen() {
         hitSlop={8}
         feedback="ripple"
         radius={RADIUS.pill}
-        accessibilityLabel="管理全部频道"
+        accessibilityLabel={tr("管理全部频道")}
         style={[
           styles.allChannelsButton,
           {
@@ -601,7 +607,7 @@ export default function HomeScreen() {
       onPress={openSearch}
       feedback="ripple"
       radius={RADIUS.pill}
-      accessibilityLabel="搜索 YouTube"
+      accessibilityLabel={tr("搜索 YouTube")}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -615,8 +621,7 @@ export default function HomeScreen() {
     >
       <Ionicons name="search" size={21} color={theme.colors.textSecondary} />
       <Text style={{ flex: 1, color: theme.colors.textSecondary, fontSize: 16 }}>
-        搜索 YouTube
-      </Text>
+        {tr("搜索 YouTube")}</Text>
     </AppPressable>
   );
 
@@ -652,7 +657,7 @@ export default function HomeScreen() {
                 delayLongPress={180}
                 radius={RADIUS.pill}
                 accessibilityLabel={sub.title}
-                accessibilityHint="长按查看频道详情"
+                accessibilityHint={tr("长按查看频道详情")}
                 style={{ width: SUB_AVATAR_SIZE, height: SUB_AVATAR_SIZE, borderRadius: RADIUS.pill }}
               >
                 <View
@@ -719,7 +724,7 @@ export default function HomeScreen() {
           <Link href="/add-subscription" asChild>
             <AppPressable
               radius={RADIUS.pill}
-              accessibilityLabel="添加频道"
+              accessibilityLabel={tr("添加频道")}
               style={{ width: SUB_AVATAR_SIZE, height: SUB_AVATAR_SIZE, borderRadius: RADIUS.pill }}
             >
               <View
@@ -753,8 +758,7 @@ export default function HomeScreen() {
               }}
               numberOfLines={1}
             >
-              添加
-            </Text>
+              {tr("添加")}</Text>
           ) : null}
         </View>
       </ScrollView>
@@ -796,7 +800,7 @@ export default function HomeScreen() {
                     fontWeight: active ? '700' : '500',
                   }}
                 >
-                  {item.label}
+                  {tr(item.label)}
                 </Text>
               </AppPressable>
             );
@@ -889,8 +893,7 @@ export default function HomeScreen() {
                 <Ionicons name="logo-youtube" size={32} color={theme.colors.primary} />
               </View>
               <Text style={{ color: theme.colors.text, fontSize: 18, fontWeight: '800', marginBottom: 7 }}>
-                从第一个频道开始
-              </Text>
+                {tr("从第一个频道开始")}</Text>
               <Text
                 style={{
                   color: theme.colors.textSecondary,
@@ -900,8 +903,7 @@ export default function HomeScreen() {
                   marginBottom: 20,
                 }}
               >
-                搜索常看的 YouTube 频道，首页会按更新时间汇总。
-              </Text>
+                {tr("搜索常看的 YouTube 频道，首页会按更新时间汇总。")}</Text>
               <AppPressable
                 onPress={openSearch}
                 feedback="ripple"
@@ -918,7 +920,7 @@ export default function HomeScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>搜索频道</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{tr("搜索频道")}</Text>
               </AppPressable>
             </View>
           ) : (
@@ -926,8 +928,8 @@ export default function HomeScreen() {
               <Ionicons name="search-outline" size={32} color={theme.colors.textTertiary} />
               <Text style={{ color: theme.colors.textSecondary, fontSize: 13, marginTop: 12 }}>
                 {filter === 'watching'
-                  ? '已加载的视频里还没有看到一半的内容'
-                  : '没有找到匹配的视频'}
+                  ? tr("已加载的视频里还没有看到一半的内容")
+                  : tr("没有找到匹配的视频")}
               </Text>
             </View>
           )
@@ -938,13 +940,18 @@ export default function HomeScreen() {
               {loadingMore ? <ActivityIndicator size="small" color={theme.colors.primary} /> : null}
               <Text style={{ color: theme.colors.textTertiary, fontSize: 11 }}>
                 {hasMore
-                  ? `已加载 ${visible.length}${
-                      total > visible.length
-                        ? ` / ${Math.max(total, visible.length)}`
-                        : ''
-                    } 条${showExplainerCopy ? ' · 上滑自动加载更多' : ''}`
-                  : `已加载全部 ${visible.length} 条`}
-                {updatedAt ? ` · ${relativeTime(updatedAt)}更新` : ''}
+                  ? tr("已加载 {count}{total} 条{more}", {
+                      count: visible.length,
+                      total:
+                        total > visible.length
+                          ? ` / ${Math.max(total, visible.length)}`
+                          : '',
+                      more: showExplainerCopy ? tr(" · 上滑自动加载更多") : '',
+                    })
+                  : tr("已加载全部 {count} 条", { count: visible.length })}
+                {updatedAt
+                  ? tr(" · {time}更新", { time: relativeTime(updatedAt) })
+                  : ''}
               </Text>
             </View>
           ) : (

@@ -1,5 +1,7 @@
 /** F-10：A-B 片段循环纯逻辑。 */
 
+import { tr } from './i18n';
+
 export type AbLoopRange = {
   a: number;
   b: number;
@@ -40,7 +42,7 @@ export function nudgeAbPoint(
 }
 
 export function formatAbRange(range: AbLoopRange | null): string {
-  if (!range) return '未设置';
+  if (!range) return tr('未设置');
   const fmt = (value: number) => {
     const total = Math.max(0, Math.floor(value));
     const m = Math.floor(total / 60);

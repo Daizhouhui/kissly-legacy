@@ -19,7 +19,15 @@ function loadParse() {
   const utilsModule = { exports: {} };
   vm.runInNewContext(
     compileModule(new URL('../src/core/utils.ts', import.meta.url)),
-    { module: utilsModule, exports: utilsModule.exports, console }
+    {
+      module: utilsModule,
+      exports: utilsModule.exports,
+      console,
+      require(id) {
+        if (id === './i18n') return { tr: (s) => s };
+        throw new Error(`Unexpected utils import: ${id}`);
+      },
+    }
   );
   vm.runInNewContext(
     compileModule(new URL('../src/core/youtube/parse.ts', import.meta.url)),
@@ -29,6 +37,7 @@ function loadParse() {
       console,
       require(id) {
         if (id === '../utils') return utilsModule.exports;
+        if (id === '../i18n') return { tr: (s) => s };
         throw new Error(`Unexpected parse import: ${id}`);
       },
     }
@@ -49,6 +58,7 @@ function loadInnertube(httpText) {
       if (id === '../http') return { httpText };
       if (id === './parse') return parse;
       if (id === './captionCache') return { saveCaptionCache: async () => {} };
+      if (id === '../i18n' || id === './i18n') return { tr: (s, vars) => !vars ? s : s.replace(/\{(\w+)\}/g, (m, k) => vars[k] === undefined ? m : String(vars[k])), trIn: (_l, s, vars) => !vars ? s : s.replace(/\{(\w+)\}/g, (m, k) => vars[k] === undefined ? m : String(vars[k])) };
       throw new Error(`Unexpected import: ${id}`);
     },
     console,

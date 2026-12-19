@@ -364,7 +364,7 @@
 | F-21 | 学习计划与本地提醒 | 学习板块 | P3 | 中 | 本地通知能力（需评估依赖） | 候选 |
 | F-22 | 生词自动标记与高亮 | 词汇学习 | P3 | 中 | F-01/F-02、tokens | 候选 |
 | F-23 | 平板 / 横屏 / 大屏适配增强 | 适配 | P3 | 中 | `orientation`、现有布局 | 候选 |
-| F-24 | 多语言界面（i18n） | 工程 | P3 | 高 | 全量文案抽取 | 候选 |
+| F-24 | 多语言界面（i18n） | 工程 | P3 | 高 | 全量文案抽取 | 完成 |
 
 ### 5.1 P1 重点提案（详细）
 
@@ -699,6 +699,7 @@ node scripts/dev/cdp.mjs eval "(()=>{const v=document.querySelector('#movie_play
 | OPT-O7 | 字幕分段/分析缓存改 LRU | 性能 | P2 | 待真机验收 | 2bf47081 | tsc + 63 tests 通过（新增 test-lru-cache 4 项：淘汰顺序/命中刷新/覆盖与非法 limit/源码接入）；Android 真机冷启动深链播放页字幕与翻译正常、无报错；iOS 未真机验证 | 新增 `src/core/lruMap.ts`（`touchLru`/`setLru`），`sentenceSegmentation.ts` 的 `analysisCache` 与 `cueSegmentCache` 满员仅淘汰最久未使用条目，移除 `clear()` |
 | OPT-O5 | 字幕置顶滚动迁到原生动画 | 性能 | P2 | 待真机验收 | 4318735d | tsc + 66 tests 通过（新增 test-native-scroll-animation 3 项：原生 animated 滚动/无 JS 帧循环/调用路径保留）；Android 真机播放 dQw4w9WgXcQ 点击下一条字幕，27s 字幕行置顶高亮、进度与字幕同步正常、无报错；iOS 未真机验证 | `animateTranscriptTo` 移除 JS rAF 逐帧 `scrollToOffset` 与 ease-out 计算，改为单次 `scrollToOffset({ animated: true })` 平台原生滚动动画（FlatList 不暴露 Reanimated `scrollTo` 所需 `ScrollView.scrollTo`，选平台原生方案更稳）；移除 `tapScrollFrameRef`/`cancelTapScrollAnimation` |
 | OPT-A3 | session 停止后在途结果入缓存契约测试 | 结构 | P2 | 完成 | 49a7d4e2 | 已由 BUG-P1-2 的 `test-session-stop-cache.mjs` 覆盖并通过 | 不重复改动代码，仅登记覆盖关系 |
+| F-24 | 多语言界面（i18n） | 工程 | P3 | 待真机验收 | f13f00aa | `npx tsc --noEmit` + 68/68 `test-*.mjs` 通过；三语字典各 1033 条（zh-CN / zh-TW / en-US）；历史页、设置页、播放页、全部 UI 组件及 core 错误/提示文案已迁移；iOS 未真机验证 | `src/core/i18n.ts` 新增 `tr`/`trIn` 原文键查表与 `{var}` 插值，新增 `i18n-source-en.ts` / `i18n-source-tw.ts`；LLM prompts、YouTube 搜索词与解析单位、WebView 注入脚本等有意保留不译；测试新增 `ts-module-loader.mjs` 及 VM i18n 桩；历史页切换语言即时刷新，纯文案需真机抽检三语显示 |
 | OPT-A2 | 自动翻译链冷却规划抽为候选健康模块 | 结构 | P2 | 待真机验收 | 805499d3 | tsc + 65 tests 通过（新增 test-translate-engine-health 4 项；冷却跳过/调度/标题缓存回归通过）；Android 真机冷启动深链播放 12s 字幕与中文翻译正常、无报错；iOS 未真机验证 | 新增 `translate/engineHealth.ts` 的 `planProviderAttempts`：逐引擎标记 cooling/剩余冷却，全部冷却时返回最早恢复等待时长；`translateTexts` 改用该函数并保留动态冷却跳过 |
 | OPT-S4 | 安装权限用途说明 | 合规 | P2 | 待真机验收 | 73b6b372 | tsc 通过；新增 test-about-compliance-copy 通过；Android 真机关于页底部文案完整可见；iOS 未真机验证 | `about.tsx` 底部常驻说明「Android 安装权限仅用于安装 Kissly 更新包」，不依赖 showExplainer 开关 |
 | OPT-S5 | 内置浏览器复用登录态隐私说明 | 合规 | P2 | 待真机验收 | 73b6b372 | 同上；iOS 未真机验证 | `about.tsx` 底部常驻说明「内置浏览器会复用你的 YouTube 登录态用于播放与字幕抓取」 |

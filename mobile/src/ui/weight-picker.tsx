@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { tr } from '../core/i18n';
 import type { SubtitleWeight } from '../core/types';
 import { RADIUS } from '../tokens';
 import { AppPressable } from './app-pressable';
@@ -36,7 +37,7 @@ export function WeightPicker({ value, onChange }: WeightPickerProps) {
                 },
               ]}
             >
-              {option.label} {option.value}
+              {tr(option.label)} {option.value}
             </Text>
           </AppPressable>
         );

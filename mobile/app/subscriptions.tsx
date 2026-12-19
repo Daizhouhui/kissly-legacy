@@ -44,6 +44,9 @@ import { EmptyState, PrimaryButton } from '../src/ui/components';
 import { useShowExplainerCopy } from '../src/ui/explainer-copy';
 import { RipplePressable } from '../src/ui/ripple-pressable';
 import { useAppTheme } from '../src/ui/theme';
+import { tr } from '../src/core/i18n';
+import { useI18n } from '../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -130,7 +133,7 @@ function subscriptionSubtitle(item: Subscription) {
   const legacyHandle = item.subscriberCount?.trim().startsWith('@')
     ? item.subscriberCount.trim()
     : '';
-  return handle || legacyHandle || '已订阅频道';
+  return handle || legacyHandle || tr("已订阅频道");
 }
 
 function DragGhost({
@@ -506,7 +509,7 @@ function SortableRow({
               onPin();
             }}
             disabled={index === 0}
-            accessibilityLabel="置顶频道"
+            accessibilityLabel={tr("置顶频道")}
             style={[
               styles.swipeAction,
               {
@@ -517,15 +520,14 @@ function SortableRow({
           >
             <Ionicons name="arrow-up" size={19} color={theme.colors.primary} />
             <Text style={[styles.swipeActionLabel, { color: theme.colors.primary }]}>
-              置顶
-            </Text>
+              {tr("置顶")}</Text>
           </Pressable>
           <Pressable
             onPress={() => {
               onSwipeClose();
               onDelete();
             }}
-            accessibilityLabel="取消订阅"
+            accessibilityLabel={tr("取消订阅")}
             tone="onColor"
             style={[
               styles.swipeAction,
@@ -535,7 +537,7 @@ function SortableRow({
             ]}
           >
             <Ionicons name="trash-outline" size={19} color="#FFFFFF" />
-            <Text style={[styles.swipeActionLabel, { color: '#FFFFFF' }]}>删除</Text>
+            <Text style={[styles.swipeActionLabel, { color: '#FFFFFF' }]}>{tr("删除")}</Text>
           </Pressable>
         </Animated.View>
 
@@ -559,7 +561,10 @@ function SortableRow({
           }}
           accessibilityLabel={
             manageMode
-              ? `${item.title}，${selected ? '已选择' : '未选择'}`
+              ? tr("{title}，{state}", {
+      title: item.title,
+      state: selected ? tr("已选择") : tr("未选择"),
+    })
               : item.title
           }
           style={{
@@ -635,7 +640,7 @@ function SortableRow({
             <GestureDetector gesture={dragGesture}>
               <Reanimated.View
                 collapsable={false}
-                accessibilityLabel="拖动排序手柄"
+                accessibilityLabel={tr("拖动排序手柄")}
                 pointerEvents={manageMode ? 'auto' : 'none'}
                 style={[
                   {
@@ -665,6 +670,7 @@ function SortableRow({
 }
 
 export default function SubscriptionsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const showExplainer = useShowExplainerCopy();
   const insets = useSafeAreaInsets();
@@ -925,17 +931,19 @@ export default function SubscriptionsScreen() {
       const before = new Set(subscriptions.map((sub) => sub.channelId));
       const fresh = parsed.filter((sub) => !before.has(sub.channelId));
       addSubscriptions(parsed);
-      toast.success(`导入完成：识别 ${parsed.length} 个频道，新增 ${fresh.length} 个`);
+      toast.success(tr("导入完成：识别 {parsed} 个频道，新增 {fresh} 个", { parsed: parsed.length, fresh: fresh.length }));
     } catch (error) {
       toast.error(
-        `导入失败：${error instanceof Error ? error.message : String(error)}`
+        tr("导入失败：{message}", {
+        message: error instanceof Error ? error.message : String(error),
+      })
       );
     }
   };
 
   const exportCsv = async () => {
     if (!subscriptions.length) {
-      toast.info('还没有订阅，先添加频道再导出');
+      toast.info(tr("还没有订阅，先添加频道再导出"));
       return;
     }
     setBusy(true);
@@ -954,12 +962,14 @@ export default function SubscriptionsScreen() {
       await FileSystem.writeAsStringAsync(path, csv);
       await Sharing.shareAsync(path, {
         mimeType: 'text/csv',
-        dialogTitle: '导出 Kissly 订阅',
+        dialogTitle: tr("导出 Kissly 订阅"),
         UTI: 'public.comma-separated-values-text',
       });
     } catch (error) {
       toast.error(
-        `导出失败：${error instanceof Error ? error.message : String(error)}`
+        tr("导出失败：{message}", {
+        message: error instanceof Error ? error.message : String(error),
+      })
       );
     } finally {
       setBusy(false);
@@ -986,12 +996,12 @@ export default function SubscriptionsScreen() {
   const confirmBatchRemove = () => {
     if (!selected.size) return;
     appAlert.alert(
-      '批量取消订阅',
-      `确定移除选中的 ${selected.size} 个频道？其他设备同步后也会移除。`,
+      tr("批量取消订阅"),
+      tr("确定移除选中的 {count} 个频道？其他设备同步后也会移除。", { count: selected.size }),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr("取消"), style: 'cancel' },
         {
-          text: '移除',
+          text: tr("移除"),
           style: 'destructive',
           onPress: () => {
             removeSubscriptions(Array.from(selected));
@@ -1005,12 +1015,12 @@ export default function SubscriptionsScreen() {
   const confirmRemoveOne = useCallback(
     (item: Subscription) => {
       appAlert.alert(
-        '取消订阅',
-        `确定移除「${item.title}」？其他设备同步后也会移除。`,
+        tr("取消订阅"),
+        tr("确定移除「{title}」？其他设备同步后也会移除。", { title: item.title }),
         [
-          { text: '取消', style: 'cancel' },
+          { text: tr("取消"), style: 'cancel' },
           {
-            text: '移除',
+            text: tr("移除"),
             style: 'destructive',
             onPress: () => removeSubscription(item.channelId),
           },
@@ -1123,14 +1133,14 @@ export default function SubscriptionsScreen() {
               letterSpacing: -0.4,
             }}
           >
-            {manageMode ? '批量管理' : '全部频道'}
+            {manageMode ? tr("批量管理") : tr("全部频道")}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Pressable
               onPress={toggleSearch}
               hitSlop={8}
               radius={RADIUS.pill}
-              accessibilityLabel={searchOpen ? '收起搜索' : '搜索频道'}
+              accessibilityLabel={searchOpen ? tr("收起搜索") : tr("搜索频道")}
               style={{
                 width: 44,
                 height: 44,
@@ -1148,7 +1158,7 @@ export default function SubscriptionsScreen() {
             <Pressable
               onPress={() => setManageMode((value) => !value)}
               hitSlop={10}
-              accessibilityLabel={manageMode ? '退出批量管理' : '批量管理'}
+              accessibilityLabel={manageMode ? tr("退出批量管理") : tr("批量管理")}
               disabled={!subscriptions.length}
               style={{
                 width: 44,
@@ -1160,8 +1170,7 @@ export default function SubscriptionsScreen() {
             >
               {manageMode ? (
                 <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '800' }}>
-                  完成
-                </Text>
+                  {tr("完成")}</Text>
               ) : (
                 <Ionicons name="options-outline" size={22} color={theme.colors.text} />
               )}
@@ -1178,10 +1187,16 @@ export default function SubscriptionsScreen() {
           }}
         >
           {manageMode
-            ? `已选择 ${selected.size} / ${filteredSubscriptions.length}`
+            ? tr("已选择 {selected} / {total}", {
+        selected: selected.size,
+        total: filteredSubscriptions.length,
+      })
             : searchActive
-              ? `找到 ${filteredSubscriptions.length} / ${subscriptions.length} 个频道`
-              : `${subscriptions.length} 个频道 · 右上角管理`}
+              ? tr("找到 {found} / {total} 个频道", {
+              found: filteredSubscriptions.length,
+              total: subscriptions.length,
+            })
+              : tr("{count} 个频道 · 右上角管理", { count: subscriptions.length })}
         </Text>
 
         <Reanimated.View
@@ -1205,7 +1220,7 @@ export default function SubscriptionsScreen() {
               ref={searchInputRef}
               value={query}
               onChangeText={setQuery}
-              placeholder="搜索频道名称、Handle 或 ID"
+              placeholder={tr("搜索频道名称、Handle 或 ID")}
               placeholderTextColor={theme.colors.textTertiary}
               autoCapitalize="none"
               autoCorrect={false}
@@ -1225,7 +1240,7 @@ export default function SubscriptionsScreen() {
                 onPress={() => setQuery('')}
                 hitSlop={8}
                 radius={RADIUS.pill}
-                accessibilityLabel="清空搜索内容"
+                accessibilityLabel={tr("清空搜索内容")}
                 style={{ width: 28, height: 28, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Ionicons name="close-circle" size={18} color={theme.colors.textTertiary} />
@@ -1284,11 +1299,11 @@ export default function SubscriptionsScreen() {
             ) : subscriptions.length ? (
               <EmptyState
                 icon="search-outline"
-                title="没有找到频道"
-                desc={`没有匹配「${query.trim()}」的频道。`}
+                title={tr("没有找到频道")}
+                desc={tr("没有匹配「{query}」的频道。", { query: query.trim() })}
                 action={
                   <PrimaryButton
-                    label="清空搜索"
+                    label={tr("清空搜索")}
                     icon="close"
                     onPress={() => setQuery('')}
                     style={{ width: 180 }}
@@ -1298,11 +1313,11 @@ export default function SubscriptionsScreen() {
             ) : (
               <EmptyState
                 icon="albums-outline"
-                title="还没有订阅"
-                desc={showExplainer ? '添加频道，或用 YouTube Takeout 的 CSV 一次性导入。' : ''}
+                title={tr("还没有订阅")}
+                desc={showExplainer ? tr("添加频道，或用 YouTube Takeout 的 CSV 一次性导入。") : ''}
                 action={
                   <PrimaryButton
-                    label="添加第一个频道"
+                    label={tr("添加第一个频道")}
                     icon="add"
                     onPress={() => router.push('/add-subscription' as any)}
                     style={{ width: 210 }}
@@ -1316,12 +1331,11 @@ export default function SubscriptionsScreen() {
               <View style={{ alignItems: 'center', paddingTop: 20, gap: 8 }}>
                 <Pressable onPress={importCsv} hitSlop={8} radius={RADIUS.pill} style={{ paddingHorizontal: 10, height: 28, borderRadius: RADIUS.pill, justifyContent: 'center' }}>
                   <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5 }}>
-                    从 CSV 导入
-                  </Text>
+                    {tr("从 CSV 导入")}</Text>
                 </Pressable>
                 <Pressable onPress={exportCsv} hitSlop={8} radius={RADIUS.pill} style={{ paddingHorizontal: 10, height: 28, borderRadius: RADIUS.pill, justifyContent: 'center' }}>
                   <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5 }}>
-                    导出 CSV{busy ? '（处理中…）' : ''}
+                    {tr("导出 CSV")}{busy ? tr("（处理中…）") : ''}
                   </Text>
                 </Pressable>
               </View>
@@ -1362,17 +1376,16 @@ export default function SubscriptionsScreen() {
             style={{ paddingHorizontal: 10, height: 42, borderRadius: RADIUS.pill, justifyContent: 'center' }}
           >
             <Text style={{ color: theme.colors.primary, fontSize: 13.5, fontWeight: '700' }}>
-              {selected.size === filteredSubscriptions.length ? '取消全选' : '全选'}
+              {selected.size === filteredSubscriptions.length ? tr("取消全选") : tr("全选")}
             </Text>
           </Pressable>
           <Text style={{ color: theme.colors.textSecondary, fontSize: 12, flex: 1 }}>
-            已选 {selected.size} 个频道
-          </Text>
+            {tr("已选")}{selected.size} {tr("个频道")}</Text>
           <RipplePressable
             haptic="medium"
             onPress={confirmBatchRemove}
             disabled={!selected.size}
-            accessibilityLabel="批量删除"
+            accessibilityLabel={tr("批量删除")}
             style={{
               backgroundColor: theme.colors.danger,
               borderRadius: RADIUS.control,
@@ -1384,7 +1397,7 @@ export default function SubscriptionsScreen() {
               opacity: selected.size ? 1 : 0.35,
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>批量删除</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{tr("批量删除")}</Text>
           </RipplePressable>
         </View>
       ) : null}

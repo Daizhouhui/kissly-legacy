@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { loadJson, saveJson } from './storage';
 
 export type QualityPref =
@@ -76,7 +77,7 @@ export const QUALITY_FIXED_OPTIONS: { value: QualityPref; label: string }[] = [
 ];
 
 export function qualityFixedOptionLabel(pref: QualityPref): string {
-  return QUALITY_FIXED_OPTIONS.find((option) => option.value === pref)?.label || '自动';
+  return tr(QUALITY_FIXED_OPTIONS.find((option) => option.value === pref)?.label || '自动');
 }
 
 /** RN 侧偏好值 → 展示文案。highres 归并到 4K（YouTube 的 4K+ 档）。 */
@@ -122,13 +123,13 @@ export function prefFromYouTubeLevel(level: string): QualityPref | null {
 }
 
 export function qualityLabelForPref(pref: QualityPref): string {
-  return pref === 'auto' ? '自动' : QUALITY_PREF_LABELS[pref];
+  return pref === 'auto' ? tr('自动') : tr(QUALITY_PREF_LABELS[pref]);
 }
 
 export function qualityLabelForActual(actual: string | null | undefined): string {
   const key = String(actual || '').trim();
-  if (!key) return '自动';
-  return QUALITY_ACTUAL_LABELS[key] || QUALITY_PREF_LABELS[key as QualityPref] || '自动';
+  if (!key) return tr('自动');
+  return tr(QUALITY_ACTUAL_LABELS[key] || QUALITY_PREF_LABELS[key as QualityPref] || '自动');
 }
 
 /** 播放页只展示 480P 及以上画质，更低档位基本用不到。 */
@@ -155,7 +156,7 @@ export function availableQualityOptions(
   const options: { value: QualityPref; label: string }[] = [];
   for (const pref of OPTION_ORDER) {
     if (!present.has(pref)) continue;
-    const label = QUALITY_PREF_LABELS[pref];
+    const label = tr(QUALITY_PREF_LABELS[pref]);
     if (seenLabels.has(label)) continue;
     seenLabels.add(label);
     options.push({ value: pref, label });

@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { tr } from './i18n';
+
 const DEV_PROXY_URL = process.env.EXPO_PUBLIC_DEV_PROXY_URL ?? '';
 
 function resolveFetchUrl(url: string): string {
@@ -34,7 +36,7 @@ export type HttpOptions = {
 export class HttpTimeoutError extends Error {
   readonly code = 'ETIMEDOUT';
 
-  constructor(message = '请求超时') {
+  constructor(message = tr('请求超时')) {
     super(message);
     this.name = 'HttpTimeoutError';
   }
@@ -43,7 +45,7 @@ export class HttpTimeoutError extends Error {
 export async function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
-  message = '请求超时'
+  message = tr('请求超时')
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<never>((_, reject) => {

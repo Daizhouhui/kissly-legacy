@@ -39,6 +39,9 @@ import { AppPressable } from '../../src/ui/app-pressable';
 import { Card, NavHeader, SectionTitle, SettingSwitch } from '../../src/ui/components';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
 import { useAppTheme } from '../../src/ui/theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -130,6 +133,7 @@ const AI: Engine[] = [
 ];
 
 export default function TranslationSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const router = useRouter();
   const settings = useAppStore((state) => state.settings);
@@ -219,12 +223,12 @@ export default function TranslationSettingsScreen() {
   const selectProvider = (id: ProviderId) => {
     if (id === 'system') {
       Alert.alert(
-        '下载语言包？',
-        '系统内置翻译在手机上离线进行，需先下载语言包（每种约 30 MB），下载完成后自动启用。',
+        tr("下载语言包？"),
+        tr("系统内置翻译在手机上离线进行，需先下载语言包（每种约 30 MB），下载完成后自动启用。"),
         [
-          { text: '取消', style: 'cancel' },
+          { text: tr("取消"), style: 'cancel' },
           {
-            text: '下载',
+            text: tr("下载"),
             onPress: async () => {
               setPreparing(true);
               try {
@@ -234,12 +238,17 @@ export default function TranslationSettingsScreen() {
                 );
                 setProvider(id);
                 patchSettings({ provider: id });
-                toast.success('语言包已就绪，可以离线翻译字幕');
+                toast.success(tr("语言包已就绪，可以离线翻译字幕"));
               } catch (error) {
                 toast.error(
-                  `${error instanceof UnsupportedSystemLanguageError
-                    ? '无法启用系统翻译'
-                    : '语言包下载失败'}：${error instanceof Error ? error.message : String(error)}`
+                  tr("{stage}：{message}", {
+                    stage: tr(
+                      error instanceof UnsupportedSystemLanguageError
+                        ? "无法启用系统翻译"
+                        : "语言包下载失败"
+                    ),
+                    message: error instanceof Error ? error.message : String(error),
+                  })
                 );
               } finally {
                 setPreparing(false);
@@ -321,16 +330,18 @@ export default function TranslationSettingsScreen() {
   const deleteOpenAiProfile = (profile: OpenAiProfile) => {
     const current = useAppStore.getState().settings;
     if (current.openaiProfiles.length <= 1) {
-      toast.info('无法删除：至少保留一套 OpenAI 兼容配置');
+      toast.info(tr("无法删除：至少保留一套 OpenAI 兼容配置"));
       return;
     }
     Alert.alert(
-      '删除这套配置？',
-      `“${profile.name || '未命名配置'}”的 Base URL、模型和 API Key 都会被删除；已翻译的缓存不受影响。`,
+      tr("删除这套配置？"),
+      tr("“{name}”的 Base URL、模型和 API Key 都会被删除；已翻译的缓存不受影响。", {
+        name: tr(profile.name || tr("未命名配置")),
+      }),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr("取消"), style: 'cancel' },
         {
-          text: '删除',
+          text: tr("删除"),
           style: 'destructive',
           onPress: () => {
             const latest = useAppStore.getState().settings;
@@ -391,7 +402,9 @@ export default function TranslationSettingsScreen() {
       return true;
     } catch (error) {
       toast.error(
-        `保存失败：${error instanceof Error ? error.message : String(error)}`
+        tr("保存失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
       return false;
     } finally {
@@ -400,7 +413,7 @@ export default function TranslationSettingsScreen() {
   };
 
   const saveKeys = async () => {
-    if (await persistKeys()) toast.success('翻译引擎与密钥已保存');
+    if (await persistKeys()) toast.success(tr("翻译引擎与密钥已保存"));
   };
 
   const saveAndExit = async () => {
@@ -432,10 +445,12 @@ export default function TranslationSettingsScreen() {
         await setSecret(name, (openaiKeys[activeProfile.id] ?? '').trim());
       }
       const text = await testTranslation(target);
-      toast.success(`连接成功：${text}`);
+      toast.success(tr("连接成功：{message}", { message: text }));
     } catch (error) {
       toast.error(
-        `连接失败：${error instanceof Error ? error.message : String(error)}`
+        tr("连接失败：{message}", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       );
     } finally {
       if (temporarySecret) {
@@ -484,7 +499,7 @@ export default function TranslationSettingsScreen() {
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-            <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>{engine.title}</Text>
+            <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '700' }}>{tr(engine.title)}</Text>
             {engine.badge ? (
               <View
                 style={{
@@ -501,14 +516,14 @@ export default function TranslationSettingsScreen() {
                     fontWeight: '700',
                   }}
                 >
-                  {engine.badge}
+                  {tr(engine.badge)}
                 </Text>
               </View>
             ) : null}
           </View>
           {showExplainer ? (
             <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, marginTop: 3 }} numberOfLines={1}>
-              {engine.desc}
+              {tr(engine.desc)}
             </Text>
           ) : null}
           {(() => {
@@ -516,15 +531,13 @@ export default function TranslationSettingsScreen() {
             if (health?.cooling) {
               return (
                 <Text style={{ color: theme.colors.warning, fontSize: 11, fontWeight: '700', marginTop: 3 }}>
-                  冷却中 · {Math.ceil(health.cooldownRemainingMs / 1000)}s 后恢复
-                </Text>
+                  {tr("冷却中 ·")}{Math.ceil(health.cooldownRemainingMs / 1000)}{tr("s 后恢复")}</Text>
               );
             }
             if (secretsLoaded && !hasKeyForEngine(engine.id)) {
               return (
                 <Text style={{ color: theme.colors.textTertiary, fontSize: 11, marginTop: 3 }}>
-                  未配置 Key
-                </Text>
+                  {tr("未配置 Key")}</Text>
               );
             }
             return null;
@@ -570,8 +583,8 @@ export default function TranslationSettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <NavHeader
-        title="翻译引擎"
-        subtitle="免费优先，AI 兜底"
+        title={tr("翻译引擎")}
+        subtitle={tr("免费优先，AI 兜底")}
         right={
           <Pressable
             onPress={saveKeys}
@@ -594,8 +607,7 @@ export default function TranslationSettingsScreen() {
                 opacity: secretsLoaded && !saving ? 1 : 0.45,
               }}
             >
-              保存
-            </Text>
+              {tr("保存")}</Text>
           </Pressable>
         }
       />
@@ -604,15 +616,15 @@ export default function TranslationSettingsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <SectionTitle title="免费引擎" />
+        <SectionTitle title={tr("免费引擎")} />
         {engineGroup(freeEngines)}
 
-        <SectionTitle title="高级引擎" />
+        <SectionTitle title={tr("高级引擎")} />
         {engineGroup(AI)}
 
         {showExplainer ? (
           <Text style={{ color: theme.colors.textTertiary, fontSize: 11.5, lineHeight: 18, marginTop: 10, paddingHorizontal: 4 }}>
-            {PROVIDER_HINTS[provider]}
+            {tr(PROVIDER_HINTS[provider])}
           </Text>
         ) : null}
 
@@ -621,7 +633,7 @@ export default function TranslationSettingsScreen() {
             {provider === 'openai' ? (
               <>
                 <SectionTitle
-                  title="OpenAI 兼容配置"
+                  title={tr("OpenAI 兼容配置")}
                   action={
                     <Pressable
                       onPress={addOpenAiProfile}
@@ -638,8 +650,7 @@ export default function TranslationSettingsScreen() {
                     >
                       <Ionicons name="add" size={16} color={theme.colors.primary} />
                       <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '700' }}>
-                        新增
-                      </Text>
+                        {tr("新增")}</Text>
                     </Pressable>
                   }
                 />
@@ -656,19 +667,19 @@ export default function TranslationSettingsScreen() {
                     />
                   ))}
                 </Card>
-                <SectionTitle title="当前配置" />
+                <SectionTitle title={tr("当前配置")} />
               </>
             ) : (
-              <SectionTitle title="接口配置" />
+              <SectionTitle title={tr("接口配置")} />
             )}
             <Card style={{ gap: 14 }}>
               {provider === 'openai' ? (
                 <>
                   <Field
-                    label="名称"
+                    label={tr("名称")}
                     value={activeProfile.name}
                     onChangeText={(value) => updateActiveProfile({ name: value })}
-                    placeholder="例如：公司代理"
+                    placeholder={tr("例如：公司代理")}
                     autoCapitalize="none"
                   />
                   <Field
@@ -679,7 +690,7 @@ export default function TranslationSettingsScreen() {
                     autoCapitalize="none"
                   />
                   <Field
-                    label="模型"
+                    label={tr("模型")}
                     value={activeProfile.model}
                     onChangeText={(value) => updateActiveProfile({ model: value })}
                     placeholder="gpt-4o-mini"
@@ -690,15 +701,15 @@ export default function TranslationSettingsScreen() {
               {provider === 'deepseek' ? (
                 <>
                   <Field
-                    label="模型"
+                    label={tr("模型")}
                     value={settings.deepseekModel}
                     onChangeText={(value) => patchSettings({ deepseekModel: value })}
                     placeholder="deepseek-flash"
                     autoCapitalize="none"
                   />
                   <SettingRow
-                    title="思考模式（深度思考）"
-                    desc="默认关闭。开启后先推理再翻译：速度更慢、费用更高，长句和俚语可能更准"
+                    title={tr("思考模式（深度思考）")}
+                    desc={tr("默认关闭。开启后先推理再翻译：速度更慢、费用更高，长句和俚语可能更准")}
                     value={settings.deepseekThinking}
                     onChange={(value) => patchSettings({ deepseekThinking: value })}
                   />
@@ -706,7 +717,7 @@ export default function TranslationSettingsScreen() {
               ) : null}
               {provider === 'siliconflow' ? (
                 <Field
-                  label="模型"
+                  label={tr("模型")}
                   value={settings.siliconflowModel}
                   onChangeText={(value) => patchSettings({ siliconflowModel: value })}
                   placeholder="Qwen/Qwen3.5-9B"
@@ -715,7 +726,7 @@ export default function TranslationSettingsScreen() {
               ) : null}
               {provider === 'openrouter' ? (
                 <Field
-                  label="模型"
+                  label={tr("模型")}
                   value={settings.openrouterModel}
                   onChangeText={(value) => patchSettings({ openrouterModel: value })}
                   placeholder="openai/gpt-4o-mini"
@@ -769,7 +780,7 @@ export default function TranslationSettingsScreen() {
                 >
                   {testing ? <ActivityIndicator size="small" color={theme.colors.primary} /> : null}
                   <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '700' }}>
-                    {testing ? '正在测试…' : '测试连接'}
+                    {testing ? tr("正在测试…") : tr("测试连接")}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -795,7 +806,7 @@ export default function TranslationSettingsScreen() {
                     <Ionicons name="checkmark" size={16} color="#FFFFFF" />
                   )}
                   <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>
-                    {saving ? '正在保存…' : '保存并退出'}
+                    {saving ? tr("正在保存…") : tr("保存并退出")}
                   </Text>
                 </Pressable>
               </View>
@@ -824,12 +835,12 @@ export default function TranslationSettingsScreen() {
           >
             {testing ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Ionicons name="pulse" size={17} color={theme.colors.primary} />}
             <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '700' }}>
-              {testing ? '正在测试免费接口…' : '测试当前免费接口'}
+              {testing ? tr("正在测试免费接口…") : tr("测试当前免费接口")}
             </Text>
           </Pressable>
         ) : null}
 
-        <SectionTitle title="自动模式顺序" />
+        <SectionTitle title={tr("自动模式顺序")} />
         {showExplainer ? (
           <Text
             style={{
@@ -841,8 +852,7 @@ export default function TranslationSettingsScreen() {
               paddingHorizontal: 4,
             }}
           >
-            自动模式会先查已缓存字幕；没有缓存时按下面顺序尝试，未填 Key 的引擎自动跳过。用箭头调整优先级。
-          </Text>
+            {tr("自动模式会先查已缓存字幕；没有缓存时按下面顺序尝试，未填 Key 的引擎自动跳过。用箭头调整优先级。")}</Text>
         ) : null}
         <Card style={{ paddingVertical: 6, paddingHorizontal: 10 }}>
           <Text
@@ -854,12 +864,11 @@ export default function TranslationSettingsScreen() {
               paddingHorizontal: 4,
             }}
           >
-            免费引擎
-          </Text>
+            {tr("免费引擎")}</Text>
           {settings.autoFreeOrder.map((id, index) => (
             <ProviderOrderRow
               key={id}
-              label={PROVIDER_LABELS[id] ?? id}
+              label={tr(PROVIDER_LABELS[id] ?? id)}
               index={index}
               total={settings.autoFreeOrder.length}
               onUp={() => moveFree(id, -1)}
@@ -884,12 +893,11 @@ export default function TranslationSettingsScreen() {
                 paddingHorizontal: 4,
               }}
             >
-              付费引擎（仅在“免费失败自动用付费引擎”开启时尝试）
-            </Text>
+              {tr("付费引擎（仅在“免费失败自动用付费引擎”开启时尝试）")}</Text>
             {settings.autoPaidOrder.map((id, index) => (
               <ProviderOrderRow
                 key={id}
-                label={PROVIDER_LABELS[id] ?? id}
+                label={tr(PROVIDER_LABELS[id] ?? id)}
                 index={index}
                 total={settings.autoPaidOrder.length}
                 onUp={() => movePaid(id, -1)}
@@ -900,17 +908,17 @@ export default function TranslationSettingsScreen() {
           </Card>
         </View>
 
-        <SectionTitle title="翻译策略" />
+        <SectionTitle title={tr("翻译策略")} />
         <Card style={{ paddingVertical: 4 }}>
           <SettingRow
-            title="免费失败自动用付费引擎"
-            desc="按上面的付费顺序尝试；未填写 Key 的引擎会跳过"
+            title={tr("免费失败自动用付费引擎")}
+            desc={tr("按上面的付费顺序尝试；未填写 Key 的引擎会跳过")}
             value={settings.autoFallbackDeepSeek}
             onChange={(value) => patchSettings({ autoFallbackDeepSeek: value })}
           />
           <SettingRow
-            title="翻译视频标题"
-            desc="关闭后首页不再翻译标题；开启时按“我的”页选择双语或仅译文"
+            title={tr("翻译视频标题")}
+            desc={tr("关闭后首页不再翻译标题；开启时按“我的”页选择双语或仅译文")}
             value={settings.translateTitles}
             onChange={(value) => patchSettings({ translateTitles: value })}
             last
@@ -992,7 +1000,7 @@ function OpenAiProfileRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`使用 ${profile.name || '未命名配置'}`}
+        accessibilityLabel={tr("使用 {name}", { name: tr(profile.name || tr("未命名配置")) })}
         feedback="ripple"
         radius={RADIUS.control}
         onPress={onSelect}
@@ -1030,7 +1038,7 @@ function OpenAiProfileRow({
               fontWeight: active ? '700' : '600',
             }}
           >
-            {profile.name || '未命名配置'}
+            {tr(profile.name || tr("未命名配置"))}
           </Text>
           <Text
             numberOfLines={1}
@@ -1040,13 +1048,13 @@ function OpenAiProfileRow({
               marginTop: 2,
             }}
           >
-            {profile.model || '默认模型'} · {profile.baseUrl || '默认端点'}
+            {profile.model || tr("默认模型")} · {profile.baseUrl || tr("默认端点")}
           </Text>
         </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`删除 ${profile.name || '未命名配置'}`}
+        accessibilityLabel={tr("删除 {name}", { name: tr(profile.name || tr("未命名配置")) })}
         disabled={!canDelete}
         hitSlop={6}
         feedback="ripple"
@@ -1125,13 +1133,13 @@ function ProviderOrderRow({
       </Text>
       <OrderArrow
         direction="up"
-        label={`${label} 上移`}
+        label={tr("{label} 上移", { label })}
         disabled={index === 0}
         onPress={onUp}
       />
       <OrderArrow
         direction="down"
-        label={`${label} 下移`}
+        label={tr("{label} 下移", { label })}
         disabled={index === total - 1}
         onPress={onDown}
       />

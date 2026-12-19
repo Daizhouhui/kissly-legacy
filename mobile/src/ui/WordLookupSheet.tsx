@@ -13,6 +13,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RADIUS } from '../tokens';
 import { AppPressable } from './app-pressable';
 import { useAppTheme } from './theme';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 export type WordLookupSheetProps = {
   visible: boolean;
@@ -107,7 +110,7 @@ export function WordLookupSheet({
                 radius={RADIUS.pill}
                 hitSlop={8}
                 style={[styles.iconBtn, { backgroundColor: theme.colors.primarySoft }]}
-                accessibilityLabel="朗读单词"
+                accessibilityLabel={tr("朗读单词")}
               >
                 <Ionicons name="volume-medium" size={21} color={theme.colors.primary} />
               </AppPressable>
@@ -116,7 +119,7 @@ export function WordLookupSheet({
                 radius={RADIUS.pill}
                 hitSlop={8}
                 style={[styles.iconBtn, { marginLeft: 8 }]}
-                accessibilityLabel="关闭取词卡片"
+                accessibilityLabel={tr("关闭取词卡片")}
               >
                 <Ionicons name="close" size={21} color={theme.colors.textSecondary} />
               </AppPressable>
@@ -139,7 +142,7 @@ export function WordLookupSheet({
             {loading ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
                 <ActivityIndicator size="small" color={theme.colors.primary} />
-                <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>正在查询释义…</Text>
+                <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>{tr("正在查询释义…")}</Text>
               </View>
             ) : error ? (
               <View style={{ marginTop: 16 }}>
@@ -149,7 +152,7 @@ export function WordLookupSheet({
                     onPress={onRetry}
                     style={[styles.smallBtn, { borderColor: theme.colors.border, marginTop: 10 }]}
                   >
-                    <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>重试</Text>
+                    <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>{tr("重试")}</Text>
                   </AppPressable>
                 ) : null}
               </View>
@@ -173,14 +176,14 @@ export function WordLookupSheet({
                 style={[styles.actionBtn, { backgroundColor: theme.colors.surfaceAlt }]}
               >
                 <Ionicons name="refresh" size={15} color={theme.colors.text} />
-                <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>重播</Text>
+                <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>{tr("重播")}</Text>
               </AppPressable>
               <AppPressable
                 onPress={onAnalyze}
                 style={[styles.actionBtn, { backgroundColor: theme.colors.surfaceAlt }]}
               >
                 <Ionicons name="sparkles-outline" size={15} color={theme.colors.text} />
-                <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>整句解析</Text>
+                <Text style={{ color: theme.colors.text, fontSize: 12.5, fontWeight: '700' }}>{tr("整句解析")}</Text>
               </AppPressable>
               <AppPressable
                 onPress={onToggleSave}
@@ -205,7 +208,7 @@ export function WordLookupSheet({
                     fontWeight: '800',
                   }}
                 >
-                  {isSaved ? '已收藏' : '收藏生词'}
+                  {isSaved ? tr("已收藏") : tr("收藏生词")}
                 </Text>
               </AppPressable>
             </View>
@@ -222,7 +225,7 @@ export function WordLookupSheet({
                 <View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
                     <Ionicons name="sparkles" size={15} color={theme.colors.primary} />
-                    <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>AI 详解</Text>
+                    <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>{tr("AI 详解")}</Text>
                   </View>
                   <Text style={{ color: theme.colors.text, fontSize: 13.5, lineHeight: 21 }}>
                     {aiDetail}
@@ -231,7 +234,7 @@ export function WordLookupSheet({
               ) : aiLoading ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <ActivityIndicator size="small" color={theme.colors.primary} />
-                  <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5 }}>AI 正在生成详解…</Text>
+                  <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5 }}>{tr("AI 正在生成详解…")}</Text>
                 </View>
               ) : (
                 <View>
@@ -248,8 +251,7 @@ export function WordLookupSheet({
                   >
                     <Ionicons name="sparkles-outline" size={16} color={theme.colors.primary} />
                     <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '800' }}>
-                      AI 详解这个词
-                    </Text>
+                      {tr("AI 详解这个词")}</Text>
                   </AppPressable>
                   {aiError ? (
                     <Text style={{ color: theme.colors.danger, fontSize: 12, marginTop: 8, lineHeight: 18 }}>

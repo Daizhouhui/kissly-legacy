@@ -29,6 +29,9 @@ import {
 } from '../../src/ui/subtitleTypography';
 import { useAppTheme } from '../../src/ui/theme';
 import { WeightPicker } from '../../src/ui/weight-picker';
+import { tr } from '../../src/core/i18n';
+import { useI18n } from '../../src/ui/use-i18n';
+
 
 const Pressable = AppPressable;
 
@@ -47,6 +50,7 @@ const LANDSCAPE_PREVIEW_SCALE = 2 / 3;
 type PreviewMode = 'portrait' | 'landscape';
 
 export default function SubtitleSettingsScreen() {
+  useI18n();
   const theme = useAppTheme();
   const subtitles = useAppStore((state) => state.settings.subtitle);
   const patchSettings = useAppStore((state) => state.patchSettings);
@@ -141,8 +145,8 @@ export default function SubtitleSettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <NavHeader
-        title="字幕样式"
-        subtitle="竖屏、精听、横屏独立调节；预览与播放同源"
+        title={tr("字幕样式")}
+        subtitle={tr("竖屏、精听、横屏独立调节；预览与播放同源")}
       />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 36 }}
@@ -169,7 +173,7 @@ export default function SubtitleSettingsScreen() {
                   backgroundColor: '#9DC3AC',
                 }}
               />
-              <Text style={styles.previewLabelText}>字幕预览</Text>
+              <Text style={styles.previewLabelText}>{tr("字幕预览")}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {previewMode === 'landscape' ? (
@@ -179,7 +183,7 @@ export default function SubtitleSettingsScreen() {
                   style={styles.fullPreviewButton}
                 >
                   <Ionicons name="expand-outline" size={13} color="rgba(255,255,255,.82)" />
-                  <Text style={styles.fullPreviewText}>全屏</Text>
+                  <Text style={styles.fullPreviewText}>{tr("全屏")}</Text>
                 </AppPressable>
               ) : null}
               <PreviewToggle value={previewMode} onChange={setPreviewMode} />
@@ -196,7 +200,7 @@ export default function SubtitleSettingsScreen() {
             <SubtitleSample
               mode={subtitles.mode}
               source={SAMPLE_SOURCE}
-              target={SAMPLE_TRANSLATION}
+              target={tr(SAMPLE_TRANSLATION)}
               originalMetrics={
                 previewMode === 'portrait' ? portraitOriginal : landscapeOriginal
               }
@@ -217,7 +221,7 @@ export default function SubtitleSettingsScreen() {
           </View>
         </LinearGradient>
 
-        <SectionTitle title="显示模式" />
+        <SectionTitle title={tr("显示模式")} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {MODES.map((mode) => {
             const active = subtitles.mode === mode.value;
@@ -242,11 +246,11 @@ export default function SubtitleSettingsScreen() {
                     fontWeight: '700',
                   }}
                 >
-                  {mode.label}
+                  {tr(mode.label)}
                 </Text>
                 {showExplainer ? (
                   <Text style={{ color: theme.colors.textTertiary, fontSize: 10.5, marginTop: 3 }}>
-                    {mode.hint}
+                    {tr(mode.hint)}
                   </Text>
                 ) : null}
               </Pressable>
@@ -254,16 +258,15 @@ export default function SubtitleSettingsScreen() {
           })}
         </View>
 
-        <SectionTitle title="滚动与断句" />
+        <SectionTitle title={tr("滚动与断句")} />
         <Card style={{ paddingVertical: 12, paddingHorizontal: 12 }}>
           <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '600', marginBottom: 8 }}>
-            字幕滚动
-          </Text>
+            {tr("字幕滚动")}</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
             {(
               [
-                ['top', '置顶'],
-                ['page', '翻页'],
+                ['top', tr("置顶")],
+                ['page', tr("翻页")],
               ] as const
             ).map(([id, label]) => {
               const active = subtitles.scrollMode === id;
@@ -289,14 +292,13 @@ export default function SubtitleSettingsScreen() {
             })}
           </View>
           <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '600', marginBottom: 8 }}>
-            断句模式
-          </Text>
+            {tr("断句模式")}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {(
               [
-                ['smart', '智能断句'],
-                ['whole', '整句'],
-                ['ai', 'AI 断句'],
+                ['smart', tr("智能断句")],
+                ['whole', tr("整句")],
+                ['ai', tr("AI 断句")],
               ] as const
             ).map(([id, label]) => {
               const active = subtitles.sentenceMode === id;
@@ -323,10 +325,10 @@ export default function SubtitleSettingsScreen() {
           </View>
         </Card>
 
-        <SectionTitle title="字号" />
+        <SectionTitle title={tr("字号")} />
         <Card style={{ gap: 14 }}>
           <SizeRow
-            label="竖屏逐句稿"
+            label={tr("竖屏逐句稿")}
             value={subtitles.fontSize}
             min={16}
             max={28}
@@ -334,7 +336,7 @@ export default function SubtitleSettingsScreen() {
           />
           <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border }} />
           <SizeRow
-            label="精听"
+            label={tr("精听")}
             value={subtitles.listeningFontSize}
             min={16}
             max={28}
@@ -342,7 +344,7 @@ export default function SubtitleSettingsScreen() {
           />
           <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border }} />
           <SizeRow
-            label="横屏 / 全屏字幕"
+            label={tr("横屏 / 全屏字幕")}
             value={subtitles.landscapeFontSize}
             min={14}
             max={32}
@@ -350,10 +352,10 @@ export default function SubtitleSettingsScreen() {
           />
         </Card>
 
-        <SectionTitle title="字体与粗细" />
+        <SectionTitle title={tr("字体与粗细")} />
         <Card style={{ gap: 14 }}>
           <View>
-            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>原文字体</Text>
+            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>{tr("原文字体")}</Text>
             <FontChoiceRow
               options={ORIGINAL_FONT_OPTIONS}
               value={subtitles.originalFont}
@@ -361,12 +363,12 @@ export default function SubtitleSettingsScreen() {
             />
             {showExplainer ? (
               <Text style={[styles.fieldHint, { color: theme.colors.textTertiary }]}>
-                {ORIGINAL_FONT_OPTIONS.find((option) => option.id === subtitles.originalFont)?.description}
+                {tr(ORIGINAL_FONT_OPTIONS.find((option) => option.id === subtitles.originalFont)?.description ?? '')}
               </Text>
             ) : null}
           </View>
           <View>
-            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>原文粗细</Text>
+            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>{tr("原文粗细")}</Text>
             <WeightPicker
               value={subtitles.originalWeight}
               onChange={(value) => setSubtitle({ originalWeight: value })}
@@ -374,7 +376,7 @@ export default function SubtitleSettingsScreen() {
           </View>
           <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border }} />
           <View>
-            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>翻译字体</Text>
+            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>{tr("翻译字体")}</Text>
             <FontChoiceRow
               options={TRANSLATION_FONT_OPTIONS}
               value={subtitles.translationFont}
@@ -382,12 +384,12 @@ export default function SubtitleSettingsScreen() {
             />
             {showExplainer ? (
               <Text style={[styles.fieldHint, { color: theme.colors.textTertiary }]}>
-                {TRANSLATION_FONT_OPTIONS.find((option) => option.id === subtitles.translationFont)?.description}
+                {tr(TRANSLATION_FONT_OPTIONS.find((option) => option.id === subtitles.translationFont)?.description ?? '')}
               </Text>
             ) : null}
           </View>
           <View>
-            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>翻译粗细</Text>
+            <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>{tr("翻译粗细")}</Text>
             <WeightPicker
               value={subtitles.translationWeight}
               onChange={(value) => setSubtitle({ translationWeight: value })}
@@ -395,7 +397,7 @@ export default function SubtitleSettingsScreen() {
           </View>
         </Card>
 
-        <SectionTitle title="位置与背景" />
+        <SectionTitle title={tr("位置与背景")} />
         <Card style={{ paddingVertical: 4 }}>
           <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 12 }}>
             {(['bottom', 'top'] as SubtitlePosition[]).map((position) => {
@@ -420,7 +422,7 @@ export default function SubtitleSettingsScreen() {
                       fontWeight: active ? '700' : '500',
                     }}
                   >
-                    {position === 'bottom' ? '底部' : '顶部'}
+                    {position === 'bottom' ? tr("底部") : tr("顶部")}
                   </Text>
                 </Pressable>
               );
@@ -434,8 +436,7 @@ export default function SubtitleSettingsScreen() {
             }}
           >
             <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5, fontWeight: '600', marginBottom: 9 }}>
-              背景不透明度
-            </Text>
+              {tr("背景不透明度")}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {[0, 0.3, 0.55, 0.8].map((opacity) => {
                 const active = Math.abs(subtitles.backgroundOpacity - opacity) < 0.01;
@@ -460,7 +461,7 @@ export default function SubtitleSettingsScreen() {
                         fontWeight: active ? '700' : '500',
                       }}
                     >
-                      {opacity === 0 ? '无' : `${Math.round(opacity * 100)}%`}
+                      {opacity === 0 ? tr("无") : `${Math.round(opacity * 100)}%`}
                     </Text>
                   </Pressable>
                 );
@@ -469,17 +470,17 @@ export default function SubtitleSettingsScreen() {
           </View>
         </Card>
 
-        <SectionTitle title="显示内容" />
+        <SectionTitle title={tr("显示内容")} />
         <Card style={{ paddingVertical: 4 }}>
           <SettingRow
-            title="在视频画面上显示字幕"
-            desc="横屏全屏时叠加双语字幕"
+            title={tr("在视频画面上显示字幕")}
+            desc={tr("横屏全屏时叠加双语字幕")}
             value={subtitles.showOnVideo}
             onChange={(value) => setSubtitle({ showOnVideo: value })}
           />
           <SettingRow
-            title="显示逐句稿"
-            desc="竖屏时按句高亮，方便跟读"
+            title={tr("显示逐句稿")}
+            desc={tr("竖屏时按句高亮，方便跟读")}
             value={subtitles.transcript}
             onChange={(value) => setSubtitle({ transcript: value })}
             last
@@ -511,7 +512,7 @@ export default function SubtitleSettingsScreen() {
           <AppPressable
             tone="onColor"
             onPress={closeFullPreview}
-            accessibilityLabel="关闭全屏预览"
+            accessibilityLabel={tr("关闭全屏预览")}
             style={[styles.closeButton, { top: insets.top + 12 }]}
           >
             <Ionicons name="close" size={22} color="#FFFFFF" />
@@ -525,7 +526,7 @@ export default function SubtitleSettingsScreen() {
             <SubtitleSample
               mode={subtitles.mode}
               source={SAMPLE_SOURCE}
-              target={SAMPLE_TRANSLATION}
+              target={tr(SAMPLE_TRANSLATION)}
               originalMetrics={actualLandscapeOriginal}
               translationMetrics={actualLandscapeTranslation}
               originalFont={originalFont}
@@ -539,7 +540,7 @@ export default function SubtitleSettingsScreen() {
             />
           </View>
           {showExplainer ? (
-            <Text style={styles.fullScreenHint}>1:1 真实横屏字号 · 关闭后恢复竖屏</Text>
+            <Text style={styles.fullScreenHint}>{tr("1:1 真实横屏字号 · 关闭后恢复竖屏")}</Text>
           ) : null}
         </LinearGradient>
       </Modal>
@@ -558,8 +559,8 @@ function PreviewToggle({
     <View style={styles.toggleTrack}>
       {(
         [
-          ['portrait', '竖屏'],
-          ['landscape', '横屏'],
+          ['portrait', tr("竖屏")],
+          ['landscape', tr("横屏")],
         ] as const
       ).map(([id, label]) => {
         const active = value === id;
@@ -688,7 +689,7 @@ function FontChoiceRow({
                 fontWeight: active ? '800' : '600',
               }}
             >
-              {option.label}
+              {tr(option.label)}
             </Text>
           </AppPressable>
         );

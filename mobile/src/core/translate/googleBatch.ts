@@ -4,6 +4,8 @@
  * module in scope.
  */
 
+import { tr } from '../i18n';
+
 export const GOOGLE_BATCH_MAX_ITEMS = 12;
 /** Keeps one request's text volume close to a single subtitle window. */
 export const GOOGLE_BATCH_MAX_CHARS = 1200;
@@ -52,16 +54,16 @@ export function parseBatchResponse(text: string, expected: number): string[] {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new GoogleShapeError('Google 返回格式异常');
+    throw new GoogleShapeError(tr('Google 返回格式异常'));
   }
-  if (!Array.isArray(data)) throw new GoogleShapeError('Google 返回格式异常');
+  if (!Array.isArray(data)) throw new GoogleShapeError(tr('Google 返回格式异常'));
   const translated = data.map((item: any) => {
     if (typeof item === 'string') return item;
     if (Array.isArray(item) && typeof item[0] === 'string') return item[0];
     return '';
   });
   if (translated.length !== expected) {
-    throw new GoogleShapeError('Google 返回条数不匹配');
+    throw new GoogleShapeError(tr('Google 返回条数不匹配'));
   }
   return translated;
 }
