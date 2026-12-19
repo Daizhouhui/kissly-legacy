@@ -60,7 +60,6 @@ import {
   cueWordTokens,
   tokenKaraokeState,
 } from '@/src/core/srs';
-import { searchCues } from '@/src/core/cueSearch';
 import type {
   SubtitleExportFormat,
   SubtitleExportMode,
@@ -179,6 +178,7 @@ import {
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
 import { usePlayerControls } from '@/src/ui/usePlayerControls';
+import { useCueSearch } from '@/src/ui/useCueSearch';
 import { usePlayerSleepTimer } from '@/src/ui/usePlayerSleepTimer';
 import { useSubtitleExport } from '@/src/ui/useSubtitleExport';
 import { useSheetPanelTransition } from '@/src/ui/useSheetPanelTransition';
@@ -522,8 +522,6 @@ export default function PlayerScreen() {
   const [abRange, setAbRange] = useState<{ a: number; b: number } | null>(null);
   const [abStartPoint, setAbStartPoint] = useState<number | null>(null);
   const abRangeRef = useRef<{ a: number; b: number } | null>(null);
-  // F-06：字幕搜索。
-  const [cueSearchQuery, setCueSearchQuery] = useState('');
   // F-17：精听挖空听写。
   const [clozeAnswers, setClozeAnswers] = useState<Record<string, Record<number, string>>>({});
   const [clozeReveal, setClozeReveal] = useState<Record<string, boolean>>({});
@@ -886,10 +884,11 @@ export default function PlayerScreen() {
     () => buildVocabularyWordSet(vocabulary),
     [vocabulary]
   );
-  const cueSearchMatches = useMemo(
-    () => searchCues(cues, cueSearchQuery),
-    [cues, cueSearchQuery]
-  );
+  const {
+    query: cueSearchQuery,
+    setQuery: setCueSearchQuery,
+    matches: cueSearchMatches,
+  } = useCueSearch(cues, videoId);
   const {
     exportFormat,
     setExportFormat,
@@ -961,7 +960,6 @@ export default function PlayerScreen() {
     wordLookupSeqRef.current += 1;
     setAbRange(null);
     abRangeRef.current = null;
-    setCueSearchQuery('');
     setClozeAnswers({});
     setClozeReveal({});
     try {
