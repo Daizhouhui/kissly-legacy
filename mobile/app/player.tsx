@@ -59,17 +59,11 @@ import type {
   SubtitleExportMode,
 } from '@/src/core/subtitleExport';
 import {
-  formatAbRange,
-  normalizeAbRange,
-  shouldLoopBack,
-} from '@/src/core/abLoop';
-import {
   formatSleepRemaining,
   shouldPauseForEndOfVideo,
   sleepTimerLabel,
   type SleepTimerPreset,
 } from '@/src/core/sleepTimer';
-import { buildCloze, clozeAnswerStatus } from '@/src/core/cloze';
 import { WordLookupSheet } from '@/src/ui/WordLookupSheet';
 import { FollowReadRecorder } from '@/src/ui/FollowReadRecorder';
 import { LAZY_TRANSLATION_ENABLED } from '@/src/core/translate/config';
@@ -172,7 +166,6 @@ import {
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
 import { usePlayerControls } from '@/src/ui/usePlayerControls';
-import { AbRangeSlider } from '@/src/ui/AbRangeSlider';
 import { useCueSearch } from '@/src/ui/useCueSearch';
 import { hasWordTiming, useKaraokeClock } from '@/src/ui/useKaraokeClock';
 import { useWordLookup } from '@/src/ui/useWordLookup';
@@ -369,8 +362,6 @@ export default function PlayerScreen() {
     | 'search'
     | 'export'
     | 'sleep'
-    | 'abLoop'
-    | 'cloze'
     | 'record'
     | 'settingsMore'
   >('main');
@@ -482,7 +473,6 @@ export default function PlayerScreen() {
   const [loopSentence, setLoopSentence] = useState(false);
   const [blindMode, setBlindMode] = useState(false);
   const [blindReveal, setBlindReveal] = useState(false);
-  const [precisionClozeMode, setPrecisionClozeMode] = useState(false);
   const [precisionTranslationVisible, setPrecisionTranslationVisible] = useState(true);
   const [precisionPass, setPrecisionPass] = useState(1);
   const [precisionElapsed, setPrecisionElapsed] = useState(0);
@@ -496,13 +486,6 @@ export default function PlayerScreen() {
   const [analysisCue, setAnalysisCue] = useState<Cue | null>(null);
   const lastTimeReportAtRef = useRef(0);
   const rateRef = useRef(1);
-  // F-10：A-B 片段循环。
-  const [abRange, setAbRange] = useState<{ a: number; b: number } | null>(null);
-  const [abStartPoint, setAbStartPoint] = useState<number | null>(null);
-  const abRangeRef = useRef<{ a: number; b: number } | null>(null);
-  // F-17：精听挖空听写。
-  const [clozeAnswers, setClozeAnswers] = useState<Record<string, Record<number, string>>>({});
-  const [clozeReveal, setClozeReveal] = useState<Record<string, boolean>>({});
   const [modeMenu, setModeMenu] = useState(false);
   const [modeAnchor, setModeAnchor] = useState<{
     left: number;
@@ -930,9 +913,6 @@ export default function PlayerScreen() {
   useEffect(() => {
     rateRef.current = rate;
   }, [rate]);
-  useEffect(() => {
-    abRangeRef.current = abRange;
-  }, [abRange]);
 
   useEffect(() => {
     return () => {
@@ -946,10 +926,6 @@ export default function PlayerScreen() {
     // 切换视频时清理仅属于当前视频的临时学习工具状态。
     setWordCard(null);
     wordLookupSeqRef.current += 1;
-    setAbRange(null);
-    abRangeRef.current = null;
-    setClozeAnswers({});
-    setClozeReveal({});
     try {
       Speech.stop();
     } catch {}
@@ -984,8 +960,6 @@ export default function PlayerScreen() {
       | 'search'
       | 'export'
       | 'sleep'
-      | 'abLoop'
-      | 'cloze'
       | 'record',
     parent: 'main' | 'listening'
   ) => {
@@ -2705,13 +2679,6 @@ export default function PlayerScreen() {
       progressRef.current.bufferedEnd = next.bufferedEnd;
       lastTimeReportAtRef.current = Date.now();
       if (!isAd) {
-        // F-10：A-B 片段循环到 B 点自动回跳 A 点。
-        if (message.playing !== false && abRangeRef.current) {
-          const loopTarget = shouldLoopBack(next.current, abRangeRef.current);
-          if (loopTarget != null) {
-            seekTo(loopTarget);
-          }
-        }
         // F-12：播完当前视频时触发睡眠暂停。
         if (
           message.ended === true &&
@@ -2871,7 +2838,6 @@ export default function PlayerScreen() {
     precisionContentOpacity.setValue(1);
     setBlindMode(false);
     setBlindReveal(false);
-    setPrecisionClozeMode(false);
     setPrecisionTranslationVisible(true);
     setPrecisionPass(1);
     setPrecisionCueIndex(-1);
@@ -2897,7 +2863,6 @@ export default function PlayerScreen() {
     setPrecisionElapsed(0);
     setPrecisionPass(1);
     blindGuardRef.current = '';
-    setPrecisionClozeMode(false);
     setBlindReveal(listeningOriginalMode === 'always');
     setPrecisionTranslationVisible(
       listeningTranslationMode === 'always' ||
@@ -3143,42 +3108,6 @@ export default function PlayerScreen() {
     setTimeout(() => scrollToCueIndex(index, true, 0.22), 80);
   };
 
-  const markAbStart = () => {
-    setAbStartPoint(current);
-    playerToast.info(tr("已设置 A 点 {time}", { time: formatTime(current) }));
-  };
-
-  const markAbEnd = () => {
-    if (abStartPoint == null) {
-      playerToast.info(tr("请先设置 A 点"));
-      return;
-    }
-    const range = normalizeAbRange(abStartPoint, current, duration || 0);
-    if (!range) {
-      playerToast.error(tr("B 点必须晚于 A 点至少 0.2 秒"));
-      return;
-    }
-    abRangeRef.current = range;
-    setAbRange(range);
-    playerToast.success(tr("A-B 循环已开启：{range}", { range: formatAbRange(range) }));
-    setSheet(false);
-  };
-
-  const clearAbLoop = () => {
-    abRangeRef.current = null;
-    setAbRange(null);
-    setAbStartPoint(null);
-    playerToast.info(tr("已关闭 A-B 循环"));
-  };
-
-  const handleAbSliderChange = (a: number, b: number) => {
-    const range = normalizeAbRange(a, b, duration || 0);
-    if (!range) return;
-    abRangeRef.current = range;
-    setAbRange(range);
-    setAbStartPoint(range.a);
-  };
-
   const toggleTranslation = () => {
     patchSettings({
       subtitle: {
@@ -3366,8 +3295,6 @@ export default function PlayerScreen() {
   const bufferStartRatio = duration
     ? Math.max(0, Math.min(1, bufferedStart / duration))
     : 0;
-  const abEditorA = abRange?.a ?? abStartPoint ?? 0;
-  const abEditorB = abRange?.b ?? Math.max(abEditorA + 0.2, duration || 0);
   const bufferEndRatio = duration
     ? Math.max(0, Math.min(1, bufferedEnd / duration))
     : 0;
@@ -3599,20 +3526,6 @@ export default function PlayerScreen() {
                   ? theme.colors.primary
                   : theme.colors.textSecondary
               }
-            />
-          </Pressable>
-          <Pressable
-            style={styles.action}
-            onPress={() => {
-              setPrecisionClozeMode((value) => !value);
-              setBlindReveal(false);
-            }}
-            accessibilityLabel={precisionClozeMode ? tr("关闭挖空听写") : tr("开启挖空听写")}
-          >
-            <Ionicons
-              name="create-outline"
-              size={24}
-              color={precisionClozeMode ? theme.colors.primary : theme.colors.textSecondary}
             />
           </Pressable>
           <Pressable
@@ -4225,89 +4138,6 @@ export default function PlayerScreen() {
               >
                 {precisionCue.text}
               </Text>
-            ) : precisionClozeMode ? (
-              (() => {
-                const clueKey = `blind:${precisionCue.start}`;
-                const built = buildCloze(precisionCue.text);
-                const answers = clozeAnswers[clueKey] ?? {};
-                if (!built.blanks.length) {
-                  return (
-                    <Text style={{ color: theme.colors.textTertiary, fontSize: 13 }}>
-                      {tr("这句没有适合挖空的实词，直接盲听吧。")}</Text>
-                  );
-                }
-                return (
-                  <View>
-                    <Text
-                      style={{
-                        color: theme.colors.text,
-                        fontSize: listeningOriginalStyle.fontSize,
-                        lineHeight: listeningOriginalStyle.lineHeight,
-                        fontFamily: originalFont,
-                        fontWeight: listeningOriginalStyle.fontWeight,
-                      }}
-                    >
-                      {built.segments.map((segment, index) =>
-                        segment.blank ? (
-                          <Text key={`b-${index}`} style={{ color: theme.colors.primary, fontWeight: '800' }}>
-                            {` ____${(segment.blankIndex ?? 0) + 1}____ `}
-                          </Text>
-                        ) : (
-                          <Text key={`s-${index}`}>{segment.text}</Text>
-                        )
-                      )}
-                    </Text>
-                    <View style={{ marginTop: 16, gap: 8 }}>
-                      {built.blanks.map((blank, index) => {
-                        const value = answers[index] ?? '';
-                        const status = clozeAnswerStatus(value, blank);
-                        const borderColor =
-                          status === 'correct'
-                            ? theme.colors.success
-                            : status === 'wrong'
-                              ? theme.colors.danger
-                              : theme.colors.border;
-                        return (
-                          <View key={`cb-${index}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Text style={{ color: theme.colors.textTertiary, fontSize: 12, width: 22 }}>
-                              {index + 1}.
-                            </Text>
-                            <TextInput
-                              value={value}
-                              onChangeText={(text) =>
-                                setClozeAnswers((prev) => ({
-                                  ...prev,
-                                  [clueKey]: { ...(prev[clueKey] ?? {}), [index]: text },
-                                }))
-                              }
-                              autoCapitalize="none"
-                              autoCorrect={false}
-                              placeholder={tr("听写挖空的单词")}
-                              placeholderTextColor={theme.colors.textTertiary}
-                              style={{
-                                flex: 1,
-                                height: 40,
-                                borderRadius: RADIUS.control,
-                                borderWidth: 1,
-                                borderColor,
-                                paddingHorizontal: 12,
-                                color: theme.colors.text,
-                                fontSize: 14,
-                                backgroundColor: theme.colors.surfaceAlt,
-                              }}
-                            />
-                            {status === 'correct' ? (
-                              <Ionicons name="checkmark-circle" size={20} color={theme.colors.success} />
-                            ) : status === 'wrong' ? (
-                              <Ionicons name="close-circle" size={20} color={theme.colors.danger} />
-                            ) : null}
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </View>
-                );
-              })()
             ) : (
               <View
                 style={{
@@ -4884,8 +4714,6 @@ export default function PlayerScreen() {
       search: tr("搜索字幕"),
       export: tr("导出字幕"),
       sleep: tr("睡眠定时"),
-      abLoop: tr("A-B 片段循环"),
-      cloze: tr("挖空听写"),
       record: tr("跟读录音"),
       settingsMore: tr("字幕与手势"),
     };
@@ -4905,8 +4733,6 @@ export default function PlayerScreen() {
       sheetPanel === 'search' ||
       sheetPanel === 'export' ||
       sheetPanel === 'sleep' ||
-      sheetPanel === 'abLoop' ||
-      sheetPanel === 'cloze' ||
       sheetPanel === 'record' ||
       sheetPanel === 'settingsMore';
     return (
@@ -5100,12 +4926,6 @@ export default function PlayerScreen() {
                     onPress={() => openSheetPanel('export', 'main')}
                   />
                   <SheetRow
-                    icon="git-compare-outline"
-                    title={tr("A-B 片段循环")}
-                    value={formatAbRange(abRange)}
-                    onPress={() => openSheetPanel('abLoop', 'main')}
-                  />
-                  <SheetRow
                     icon="moon-outline"
                     title={tr("睡眠定时")}
                     value={
@@ -5116,13 +4936,6 @@ export default function PlayerScreen() {
                           : tr("本集结束")
                     }
                     onPress={() => openSheetPanel('sleep', 'main')}
-                  />
-                  <SheetRow
-                    icon="create-outline"
-                    title={tr("挖空听写")}
-                    subtitle={tr("把当前句关键词挖空，边听边写")}
-                    keepSubtitle
-                    onPress={() => openSheetPanel('cloze', 'main')}
                   />
                   <SheetRow
                     icon="mic-outline"
@@ -5842,217 +5655,6 @@ export default function PlayerScreen() {
                   </Pressable>
                 ) : null}
               </View>
-            ) : null}
-
-            {sheetPanel === 'abLoop' ? (
-              <View>
-                <View
-                  style={{
-                    backgroundColor: theme.colors.surfaceAlt,
-                    borderRadius: RADIUS.control,
-                    padding: 14,
-                    marginBottom: 12,
-                  }}
-                >
-                  <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '700' }}>
-                    {tr("当前")}{formatTime(current)} / {formatTime(duration)}
-                  </Text>
-                  <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, marginTop: 5 }}>
-                    {tr("A 点：")}{abStartPoint == null ? tr("未设置") : formatTime(abStartPoint)} {tr("· 循环区间：")}{formatAbRange(abRange)}
-                  </Text>
-                  <AbRangeSlider
-                    duration={duration}
-                    a={abEditorA}
-                    b={abEditorB}
-                    onChange={handleAbSliderChange}
-                  />
-                </View>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Pressable
-                    onPress={markAbStart}
-                    style={{
-                      flex: 1,
-                      height: 44,
-                      borderRadius: RADIUS.control,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme.colors.surfaceAlt,
-                    }}
-                  >
-                    <Text style={{ color: theme.colors.text, fontSize: 13.5, fontWeight: '800' }}>{tr("设 A 点为当前")}</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={markAbEnd}
-                    style={{
-                      flex: 1,
-                      height: 44,
-                      borderRadius: RADIUS.control,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme.colors.primary,
-                      opacity: abStartPoint == null ? 0.5 : 1,
-                    }}
-                  >
-                    <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' }}>{tr("设 B 点为当前")}</Text>
-                  </Pressable>
-                </View>
-                {abRange ? (
-                  <Pressable
-                    onPress={clearAbLoop}
-                    style={{
-                      height: 42,
-                      borderRadius: RADIUS.control,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: theme.colors.border,
-                      marginTop: 10,
-                    }}
-                  >
-                    <Text style={{ color: theme.colors.danger, fontSize: 13.5, fontWeight: '800' }}>{tr("关闭 A-B 循环")}</Text>
-                  </Pressable>
-                ) : null}
-                <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginTop: 10 }]}>
-                  {tr("播放到 B 点会自动跳回 A 点，适合反复精听一个片段；切换视频后自动清除。")}</Text>
-              </View>
-            ) : null}
-
-            {sheetPanel === 'cloze' ? (
-              (() => {
-                const clozeCue = precisionCue ?? activeCue;
-                if (!clozeCue) {
-                  return (
-                    <Text style={[styles.panelHint, { color: theme.colors.textSecondary }]}>
-                      {tr("当前还没有可听写的字幕句。")}</Text>
-                  );
-                }
-                const key = `${clozeCue.start}`;
-                const built = buildCloze(clozeCue.text);
-                const answers = clozeAnswers[key] ?? {};
-                const allCorrect =
-                  built.blanks.length > 0 &&
-                  built.blanks.every((blank, index) =>
-                    clozeAnswerStatus(answers[index], blank) === 'correct'
-                  );
-                const revealed = clozeReveal[key] === true;
-                return (
-                  <View>
-                    <Text style={{ color: theme.colors.text, fontSize: 15, lineHeight: 23 }}>
-                      {built.segments.map((segment, index) =>
-                        segment.blank ? (
-                          <Text
-                            key={`seg-${index}`}
-                            style={{ color: theme.colors.primary, fontWeight: '800' }}
-                          >
-                            {revealed || clozeAnswerStatus(answers[segment.blankIndex ?? 0], segment.answer ?? '') === 'correct'
-                              ? ` ${segment.answer} `
-                              : ` ____${(segment.blankIndex ?? 0) + 1}____ `}
-                          </Text>
-                        ) : (
-                          <Text key={`seg-${index}`}>{segment.text}</Text>
-                        )
-                      )}
-                    </Text>
-                    {clozeCue.translation && showTranslation ? (
-                      <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5, lineHeight: 18, marginTop: 8 }}>
-                        {clozeCue.translation}
-                      </Text>
-                    ) : null}
-                    <View style={{ marginTop: 14, gap: 8 }}>
-                      {built.blanks.map((blank, index) => {
-                        const value = answers[index] ?? '';
-                        const status = revealed
-                          ? 'correct'
-                          : clozeAnswerStatus(value, blank);
-                        const borderColor =
-                          status === 'correct'
-                            ? theme.colors.success
-                            : status === 'wrong'
-                              ? theme.colors.danger
-                              : theme.colors.border;
-                        return (
-                          <View key={`blank-${index}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Text style={{ color: theme.colors.textTertiary, fontSize: 12, width: 26 }}>
-                              {index + 1}.
-                            </Text>
-                            <TextInput
-                              value={value}
-                              onChangeText={(text) =>
-                                setClozeAnswers((prev) => ({
-                                  ...prev,
-                                  [key]: { ...(prev[key] ?? {}), [index]: text },
-                                }))
-                              }
-                              autoCapitalize="none"
-                              autoCorrect={false}
-                              placeholder={tr("输入听到的单词")}
-                              placeholderTextColor={theme.colors.textTertiary}
-                              style={{
-                                flex: 1,
-                                height: 40,
-                                borderRadius: RADIUS.control,
-                                borderWidth: 1,
-                                borderColor,
-                                paddingHorizontal: 12,
-                                color: theme.colors.text,
-                                fontSize: 14,
-                                backgroundColor: theme.colors.surfaceAlt,
-                              }}
-                            />
-                            {status === 'correct' ? (
-                              <Ionicons name="checkmark-circle" size={20} color={theme.colors.success} />
-                            ) : status === 'wrong' ? (
-                              <Ionicons name="close-circle" size={20} color={theme.colors.danger} />
-                            ) : null}
-                          </View>
-                        );
-                      })}
-                    </View>
-                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                      <Pressable
-                        onPress={() => {
-                          seekTo(clozeCue.start);
-                          send('window.__kiss && window.__kiss.play(); true;');
-                          mirrorPlaying(true);
-                        }}
-                        style={{
-                          flex: 1,
-                          height: 40,
-                          borderRadius: RADIUS.control,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: theme.colors.primarySoft,
-                        }}
-                      >
-                        <Text style={{ color: theme.colors.primary, fontSize: 13, fontWeight: '800' }}>{tr("重听这句")}</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() =>
-                          setClozeReveal((prev) => ({ ...prev, [key]: !prev[key] }))
-                        }
-                        style={{
-                          flex: 1,
-                          height: 40,
-                          borderRadius: RADIUS.control,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: theme.colors.surfaceAlt,
-                        }}
-                      >
-                        <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '800' }}>
-                          {revealed ? tr("隐藏答案") : tr("显示答案")}
-                        </Text>
-                      </Pressable>
-                    </View>
-                    {allCorrect ? (
-                      <Text style={{ color: theme.colors.success, fontSize: 12.5, fontWeight: '800', marginTop: 10 }}>
-                        {tr("全部答对，可以继续下一句了。")}</Text>
-                    ) : null}
-                    <Text style={[styles.panelHint, { color: theme.colors.textTertiary, marginTop: 10 }]}>
-                      {tr("听写会跟随当前播放句；配合「精听模式」逐句暂停效果更好。")}</Text>
-                  </View>
-                );
-              })()
             ) : null}
 
             {sheetPanel === 'record' ? (

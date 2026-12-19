@@ -113,13 +113,6 @@ check('F-11: 手势开关透传与运行期切换', () => {
   assert.match(playerSrc, /__kissGesturesEnabled=.*playerGestures/);
 });
 
-check('F-17: 挖空嵌入精听 blindMode 并有判题状态', () => {
-  assert.match(playerSrc, /precisionClozeMode/);
-  assert.match(playerSrc, /blind:\$\{precisionCue\.start\}/);
-  assert.match(playerSrc, /clozeAnswerStatus\(value, blank\)/);
-  assert.match(playerSrc, /开启挖空听写/);
-});
-
 check('F-18: Reanimated 字幕切换淡入上移', () => {
   assert.match(playerSrc, /from 'react-native-reanimated'/);
   assert.match(playerSrc, /subEnterOpacity\.value = withTiming\(1/);

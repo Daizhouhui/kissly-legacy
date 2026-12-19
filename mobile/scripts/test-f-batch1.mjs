@@ -7,9 +7,7 @@ const srs = await import('../src/core/srs.ts');
 const subtitle = await import('../src/core/subtitleExport.ts');
 const cueSearch = await import('../src/core/cueSearch.ts');
 const sleep = await import('../src/core/sleepTimer.ts');
-const ab = await import('../src/core/abLoop.ts');
 const stats = await import('../src/core/learningStats.ts');
-const cloze = await import('../src/core/cloze.ts');
 const podcast = await import('../src/core/podcastPolicy.ts');
 const cacheStats = await import('../src/core/cacheStats.ts');
 
@@ -150,13 +148,7 @@ check('F-06: searchCues 同时匹配原文与译文且不区分大小写', () =>
   assert.equal(cueSearch.searchCues(cues, 'x').length, 0);
 });
 
-check('F-10/F-12: A-B 片段与睡眠定时纯逻辑', () => {
-  assert.equal(ab.normalizeAbRange(5, 5), null);
-  assert.deepEqual(ab.normalizeAbRange(10, 2), { a: 2, b: 10 });
-  assert.deepEqual(ab.normalizeAbRange(1, 99, 50), { a: 1, b: 50 });
-  assert.equal(ab.shouldLoopBack(5, { a: 1, b: 5 }), 1);
-  assert.equal(ab.shouldLoopBack(4, { a: 1, b: 5 }), null);
-  assert.equal(ab.nudgeAbPoint(0, -1), 0);
+check('F-12: 睡眠定时纯逻辑', () => {
   assert.equal(sleep.sleepDeadline(10, 0), 600000);
   assert.equal(sleep.sleepDeadline('end-of-video', 0), null);
   assert.equal(sleep.sleepTimerRemainingMs(5000, 2000), 3000);
@@ -184,16 +176,6 @@ check('F-16: computeLearningStats 计算连续天数、今日与本周', () => {
   assert.ok(result.streakDays >= 2, `连续天数应 >= 2，实际 ${result.streakDays}`);
   assert.ok(result.weeklyWatchSeconds > 0);
   assert.equal(result.daily.length, 7);
-});
-
-check('F-17: cloze 挖空与答案判定', () => {
-  const built = cloze.buildCloze('The quick brown fox jumps over the lazy dog');
-  assert.ok(built.blanks.length >= 1 && built.blanks.length <= 3);
-  assert.ok(!built.blanks.includes('the'));
-  assert.ok(built.segments.some((s) => s.blank));
-  assert.equal(cloze.checkClozeAnswer('  Brown! ', 'brown'), true);
-  assert.equal(cloze.checkClozeAnswer('browns', 'brown'), false);
-  assert.equal(cloze.clozeAnswerStatus('', 'brown'), 'empty');
 });
 
 check('F-08: 播客筛选策略：长视频判断、继续收听与频道筛选', () => {
