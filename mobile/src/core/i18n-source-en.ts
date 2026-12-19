@@ -1124,7 +1124,7 @@ export const SOURCE_EN: Record<string, string> = {
   "字幕颜色": "Subtitle colors",
   "原文字幕颜色": "Original subtitle color",
   "译文字幕颜色": "Translation subtitle color",
-  "白色": "White",
+  "黑白": "B/W",
   "暖黄": "Warm yellow",
   "薄荷": "Mint",
   "天蓝": "Sky blue",

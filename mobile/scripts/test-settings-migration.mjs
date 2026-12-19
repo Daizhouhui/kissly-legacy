@@ -11,7 +11,7 @@ function settings(patch = {}) {
 const oldGrid = migrateSettingsForDesign(3, settings({ discoverLayout: 'grid' }));
 assert.equal(oldGrid.discoverLayout, 'list');
 assert.equal(oldGrid.designVersion, DESIGN_VERSION);
-assert.equal(DESIGN_VERSION, 12);
+assert.equal(DESIGN_VERSION, 13);
 assert.equal(settings().themeAccent, 'blue');
 assert.equal(settings().designVersion, DESIGN_VERSION);
 
@@ -28,7 +28,7 @@ assert.equal(manualGrid.discoverLayout, 'grid');
 // 4. 全新安装：默认列表，不会被迁移改成网格
 const fresh = migrateSettingsForDesign(0, settings());
 assert.equal(fresh.discoverLayout, 'list');
-assert.equal(fresh.subtitle.originalWeight, 'bold');
+assert.equal(fresh.subtitle.originalWeight, 'medium');
 assert.equal(fresh.subtitle.translationWeight, 'normal');
 
 // 5. 全新安装：标题翻译默认显示原文
@@ -98,8 +98,8 @@ function withSubtitle(patch) {
 }
 
 // 9. v5 migration gives existing users an independent 20px listening size.
-//    On the new 400/500/600/700/800 scale, the old 600 original default
-//    becomes 700 and the old 400 translation default becomes 500.
+//    On the 400/500/600/700/800 scale the old 600 original default moved to
+//    700, then v13 brings the default back to 600; translation moves to 500.
 const legacyTypography = migrateSettingsForDesign(
   5,
   withSubtitle({
@@ -109,11 +109,11 @@ const legacyTypography = migrateSettingsForDesign(
   })
 );
 assert.equal(legacyTypography.subtitle.listeningFontSize, 20);
-assert.equal(legacyTypography.subtitle.originalWeight, 'bold');
+assert.equal(legacyTypography.subtitle.originalWeight, 'medium');
 assert.equal(legacyTypography.subtitle.translationWeight, 'normal');
 
-// 10. A v6 install still carrying the old 600 defaults moves to the new
-//     original 700 / translation 500 defaults once.
+// 10. A v6 install carrying the old 600 defaults moves to 700 once, then
+//    follows the v13 default back to 600; listening size survives.
 const currentDefaults = migrateSettingsForDesign(
   6,
   withSubtitle({
@@ -123,7 +123,7 @@ const currentDefaults = migrateSettingsForDesign(
   })
 );
 assert.equal(currentDefaults.subtitle.listeningFontSize, 30);
-assert.equal(currentDefaults.subtitle.originalWeight, 'bold');
+assert.equal(currentDefaults.subtitle.originalWeight, 'medium');
 assert.equal(currentDefaults.subtitle.translationWeight, 'normal');
 
 // 11. Explicit old 400 stays thin, while old 800 and 900 both land on the
@@ -145,4 +145,21 @@ assert.equal(
   'heavy'
 );
 
-console.log('settings-migration: 35 assertions passed');
+// 12. v13 lowers only the old bold default to 600; explicit medium/heavy stay.
+assert.equal(
+  migrateSettingsForDesign(12, withSubtitle({ originalWeight: 'bold' })).subtitle
+    .originalWeight,
+  'medium'
+);
+assert.equal(
+  migrateSettingsForDesign(13, withSubtitle({ originalWeight: 'bold' })).subtitle
+    .originalWeight,
+  'bold'
+);
+assert.equal(
+  migrateSettingsForDesign(12, withSubtitle({ originalWeight: 'heavy' })).subtitle
+    .originalWeight,
+  'heavy'
+);
+
+console.log('settings-migration: 39 assertions passed');

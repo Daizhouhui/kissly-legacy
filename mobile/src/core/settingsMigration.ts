@@ -1,6 +1,6 @@
 import type { Settings, SubtitleWeight } from './types';
 
-export const DESIGN_VERSION = 12;
+export const DESIGN_VERSION = 13;
 
 function upgradeWeight(
   weight: SubtitleWeight,
@@ -81,6 +81,12 @@ export function migrateSettingsForDesign(previousDesign: number, settings: Setti
   // manual violet pick is kept.
   if (previousDesign < 12 && next.themeAccent === 'violet') {
     next.themeAccent = 'blue';
+  }
+  // Design v13 lowers the default original subtitle weight from 700 to 600.
+  // Installs still carrying the old bold default follow it once; heavier
+  // explicit choices stay untouched.
+  if (previousDesign < 13 && next.subtitle.originalWeight === 'bold') {
+    next.subtitle = { ...next.subtitle, originalWeight: 'medium' };
   }
   next.designVersion = DESIGN_VERSION;
   return next;

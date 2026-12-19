@@ -95,7 +95,7 @@ export const SUBTITLE_TEMPLATES: readonly SubtitleTemplate[] = [
       backgroundOpacity: 0.55,
       originalFont: 'default',
       translationFont: 'default',
-      originalWeight: 'bold',
+      originalWeight: 'medium',
       translationWeight: 'normal',
       landscapePosition: 1,
       originalColor: 'auto',

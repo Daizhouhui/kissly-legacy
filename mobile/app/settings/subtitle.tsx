@@ -61,7 +61,7 @@ const MODES: { value: SubtitleMode; label: string; hint: string }[] = [
 
 const SUBTITLE_COLOR_OPTIONS: { id: SubtitleColorId; label: string }[] = [
   { id: 'auto', label: '自动' },
-  { id: 'white', label: '白色' },
+  { id: 'white', label: '黑白' },
   { id: 'yellow', label: '暖黄' },
   { id: 'mint', label: '薄荷' },
   { id: 'cyan', label: '天蓝' },

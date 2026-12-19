@@ -98,6 +98,7 @@ for (const [name, tone] of Object.entries(SUBTITLE_COLOR_TONES)) {
 
 // Templates keep coherent palettes: default/compact/focus use auto theme
 // colors, cinema gives white original + warm yellow translation.
+assert.equal(getSubtitleTemplate('default').patch.originalWeight, 'medium');
 assert.equal(getSubtitleTemplate('default').patch.originalColor, 'auto');
 assert.equal(getSubtitleTemplate('default').patch.translationColor, 'auto');
 assert.equal(getSubtitleTemplate('compact').patch.originalColor, 'auto');
@@ -130,7 +131,7 @@ assert.equal(normalizedPatch.backgroundOpacity, 0);
 assert.equal(normalizedPatch.landscapePosition, 1);
 assert.equal(normalizedPatch.mode, 'bilingual');
 assert.equal(normalizedPatch.originalFont, 'default');
-assert.equal(normalizedPatch.originalWeight, 'bold');
+assert.equal(normalizedPatch.originalWeight, 'medium');
 assert.equal(normalizedPatch.originalColor, 'auto');
 assert.equal(normalizedPatch.translationColor, 'cyan');
 
