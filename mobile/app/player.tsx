@@ -185,6 +185,7 @@ import {
 } from '@/src/ui/playerHelpers';
 import { useAppTheme } from '@/src/ui/theme';
 import { usePlayerBuffering } from '@/src/ui/usePlayerBuffering';
+import { usePlayerControls } from '@/src/ui/usePlayerControls';
 import { useSheetPanelTransition } from '@/src/ui/useSheetPanelTransition';
 import {
   AnyWebView,
@@ -397,21 +398,6 @@ export default function PlayerScreen() {
   });
   const { sheetPanelOffset, sheetPanelOpacity, sheetPanelAnimRef, sheetPanelDirectionRef } =
     useSheetPanelTransition(sheet, sheetPanel, sheetMounted);
-  const [controlsVisible, setControlsVisible] = useState(true);
-  const controlsAnim = useRef(new Animated.Value(1)).current;
-
-  // 横屏控制层显隐：淡入淡出并带轻微位移，避免瞬间出现/消失。
-  useEffect(() => {
-    const anim = Animated.timing(controlsAnim, {
-      toValue: controlsVisible ? 1 : 0,
-      duration: controlsVisible ? 170 : 200,
-      easing: controlsVisible ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
-      useNativeDriver: true,
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [controlsVisible, controlsAnim]);
-  const [controlsActivity, setControlsActivity] = useState(0);
   const [videoStageSize, setVideoStageSize] = useState({ width: 0, height: 0 });
   const [sourceCues, setSourceCues] = useState<Cue[]>([]);
   const sourceVideoIdRef = useRef('');
@@ -1057,12 +1043,22 @@ export default function PlayerScreen() {
   }, [settings.keepAwake]);
 
   const controlsOverlayOpen = rateSheet || qualitySheet || modeMenu || sheet;
-
-  const keepControlsVisible = () => {
-    setControlsVisible(true);
-    setControlsActivity((value) => value + 1);
-  };
-
+  const {
+    controlsVisible,
+    setControlsVisible,
+    controlsAnim,
+    controlsActivity,
+    keepControlsVisible,
+  } = usePlayerControls({
+    hideVideo,
+    blindMode,
+    adShowing,
+    videoProblem,
+    playing,
+    videoLoading,
+    videoBuffering,
+    controlsOverlayOpen,
+  });
   useEffect(() => {
     if (
       Platform.OS === 'web' ||
