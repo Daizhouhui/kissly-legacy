@@ -15,16 +15,36 @@ function loadAi(httpText) {
     }
   ).outputText;
   const module = { exports: {} };
+  let profilesModule = null;
   vm.runInNewContext(compiled, {
     module,
     exports: module.exports,
     console,
     setTimeout,
     clearTimeout,
+    URL,
     require(id) {
       if (id === '../http') return { httpText };
       if (id === './requestGate') {
         return { withProviderGate: async (_provider, fn) => fn() };
+      }
+      if (id === './openaiProfiles') {
+        if (!profilesModule) {
+          const profilesSource = ts.transpileModule(
+            readFileSync(new URL('../src/core/translate/openaiProfiles.ts', import.meta.url), 'utf8'),
+            {
+              compilerOptions: {
+                module: ts.ModuleKind.CommonJS,
+                target: ts.ScriptTarget.ES2022,
+                esModuleInterop: true,
+              },
+            }
+          ).outputText;
+          const m = { exports: {} };
+          vm.runInNewContext(profilesSource, { module: m, exports: m.exports, console, URL });
+          profilesModule = m.exports;
+        }
+        return profilesModule;
       }
       if (id === '../utils') {
         return {
@@ -152,4 +172,25 @@ await (async () => {
   console.log('  ok 429 errors leave the batch for the provider fallback chain');
 })();
 
-console.log('ai-retry: 5 checks passed');
+await (async () => {
+  const { openaiConfig } = loadAi(async () => ({ status: 200, text: '' }));
+  assert.throws(
+    () => openaiConfig('key', 'http://proxy.example.com/v1', 'model', 100),
+    /https:\/\//
+  );
+  assert.throws(
+    () => openaiConfig('key', 'ftp://proxy.example.com/v1', 'model', 100),
+    /https:\/\//
+  );
+  assert.equal(
+    openaiConfig('key', 'https://proxy.example.com/v1/', 'model', 100).url,
+    'https://proxy.example.com/v1/chat/completions'
+  );
+  assert.equal(
+    openaiConfig('key', 'http://127.0.0.1:11434/v1', 'model', 100).url,
+    'http://127.0.0.1:11434/v1/chat/completions'
+  );
+  console.log('  ok openaiConfig rejects plain http except local loopback');
+})();
+
+console.log('ai-retry: 6 checks passed');
