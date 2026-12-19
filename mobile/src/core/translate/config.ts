@@ -3,15 +3,12 @@ import type { ProviderId } from '../types';
 /**
  * P0 safety switches. Flip one of these to fall back to the previous
  * behaviour without touching the rest of the translation chain:
- * - `LAZY_TRANSLATION_ENABLED`: player.tsx uses the old full-list
- *   `translateCueList()` path when false.
  * - `AUTO_COMPLETE_ENABLED`: window translation keeps working, the 90%
  *   background fill stops.
  * - `REQUEST_GATE_ENABLED`: providers call `httpText` directly again.
  * - `CAPTION_PROGRESSIVE_ENABLED`: reserved for the optional progressive
  *   YouTube caption track (not implemented yet).
  */
-export const LAZY_TRANSLATION_ENABLED = true;
 export const AUTO_COMPLETE_ENABLED = true;
 export const REQUEST_GATE_ENABLED = true;
 export const CAPTION_PROGRESSIVE_ENABLED = false;

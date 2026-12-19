@@ -51,7 +51,7 @@ import {
   siliconflowConfig,
 } from '@/src/core/translate/ai';
 import { getActiveOpenAiKey } from '@/src/core/translate/credentials';
-import { providerDisplayName, translateCueList } from '@/src/core/translate';
+import { providerDisplayName } from '@/src/core/translate';
 import { confirmPaidFallback } from '@/src/ui/paid-fallback';
 import { consumeProviderFallbackNotice } from '@/src/core/translate/engineHealth';
 import { normalizeWord, vocabularyKey } from '@/src/core/vocabulary';
@@ -74,7 +74,6 @@ import {
 } from '@/src/core/sleepTimer';
 import { WordLookupSheet } from '@/src/ui/WordLookupSheet';
 import { FollowReadRecorder } from '@/src/ui/FollowReadRecorder';
-import { LAZY_TRANSLATION_ENABLED } from '@/src/core/translate/config';
 import {
   createSubtitleSession,
   type SubtitleTranslationSession,
@@ -1168,59 +1167,6 @@ export default function PlayerScreen() {
       // first so its in-flight batches cannot merge into the new cue list.
       sessionRef.current?.stop();
       sessionRef.current = null;
-
-      if (!LAZY_TRANSLATION_ENABLED) {
-        setTranslationPending(true);
-        setStatus('translating', tr("正在翻译字幕… 0/{count}", { count: cues.length }));
-        try {
-          const translated = await translateCueList(
-            videoId,
-            cues,
-            key,
-            {
-              contextTitle,
-              from,
-              shouldStop: () => cancelled,
-              ignoreCache,
-              confirmPaidFallback: (provider) =>
-                confirmPaidFallback(providerDisplayName(provider)),
-              anchorTime: startAtRef.current,
-              getAnchorTime: () => progressRef.current.current,
-            },
-            (partial, provider) => {
-              if (cancelled) return;
-              setTranslatedCues(partial);
-              setProviderLabel(providerDisplayName(provider));
-              const done = partial.reduce(
-                (count, cue) => count + (cue.translation ? 1 : 0),
-                0
-              );
-              setStatus('translating', tr("正在翻译字幕… {done}/{count}", { done, count: cues.length }));
-            }
-          );
-          if (cancelled) return;
-          setTranslatedCues(translated.cues);
-          setProviderLabel(providerDisplayName(translated.provider));
-          const fallback = consumeProviderFallbackNotice();
-          if (fallback) {
-            playerToast.info(
-              tr("{from} {reason}，已自动切到 {to}", {
-                from: providerDisplayName(fallback.from),
-                reason: fallback.reason === 'cooling' ? tr("冷却中") : tr("不可用"),
-                to: providerDisplayName(fallback.to),
-              })
-            );
-          }
-          setStatus('idle');
-        } catch (error) {
-          if (!cancelled) {
-            setStatus('translateFailed', tr("翻译失败：{message}", { message: error instanceof Error ? error.message : String(error) }));
-          }
-        } finally {
-          if (!cancelled) setTranslationPending(false);
-        }
-        return;
-      }
 
       setTranslationPending(true);
       setStatus('translating', tr("正在翻译当前字幕…"));
