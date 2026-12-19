@@ -30,3 +30,11 @@ export const WEIGHT_OPTIONS: Array<{
   { id: 'bold', label: '粗', value: '700' },
   { id: 'heavy', label: '更粗', value: '800' },
 ];
+
+/** 播放器设置面板「字体」摘要行：按当前字体 id 取展示名，未知/缺省回退「默认」。 */
+export function subtitleFontLabel(
+  options: SubtitleFontOption[],
+  id: SubtitleFont | string | undefined
+): string {
+  return options.find((option) => option.id === id)?.label ?? '默认';
+}

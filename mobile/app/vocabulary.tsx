@@ -16,6 +16,7 @@ import {
 import { useAppStore } from '../src/core/store';
 import { getResponsiveLayout } from '../src/core/responsive';
 import { scheduleReview } from '../src/core/srs';
+import { resolveSpeechOptions } from '../src/core/speechOptions';
 import type { ReviewGrade } from '../src/core/srs';
 import type { WordEntry } from '../src/core/types';
 import {
@@ -48,6 +49,9 @@ export default function VocabularyScreen() {
   );
   const router = useRouter();
   const vocabulary = useAppStore((state) => state.vocabulary);
+  const speechAccent = useAppStore((state) => state.settings.speechAccent);
+  const speechRate = useAppStore((state) => state.settings.speechRate);
+  const speechPitch = useAppStore((state) => state.settings.speechPitch);
   const updateVocabulary = useAppStore((state) => state.updateVocabulary);
   const removeVocabulary = useAppStore((state) => state.removeVocabulary);
   const [query, setQuery] = useState('');
@@ -76,7 +80,10 @@ export default function VocabularyScreen() {
   const speak = (word: string) => {
     try {
       Speech.stop();
-      Speech.speak(word, { language: 'en-US', rate: 0.9 });
+      Speech.speak(
+        word,
+        resolveSpeechOptions({ speechAccent, speechRate, speechPitch })
+      );
     } catch {
       toast.info(tr("当前设备不支持朗读"));
     }

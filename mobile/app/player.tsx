@@ -31,6 +31,7 @@ import { getSettings, SENTENCE_FAVORITE_LIMIT, useAppStore } from '@/src/core/st
 import { normalizeSubtitlePosition } from '@/src/core/settingsNormalize';
 import { playerBridgeScript } from '@/src/core/playerWebScript';
 import { findCueIndexAt } from '@/src/core/cueIndex';
+import { resolveSpeechOptions } from '@/src/core/speechOptions';
 import {
   captionErrorKind,
   hidesTranslationPlaceholder,
@@ -54,7 +55,9 @@ import { consumeProviderFallbackNotice } from '@/src/core/translate/engineHealth
 import { normalizeWord, vocabularyKey } from '@/src/core/vocabulary';
 import {
   buildVocabularyWordSet,
+  cueHasVocabularyWord,
   cueWordTokens,
+  shouldRenderRichOverlay,
   tokenKaraokeState,
 } from '@/src/core/srs';
 import type {
@@ -121,7 +124,11 @@ import {
   sentenceCuesWithAiPlan,
 } from '@/src/ui/subtitleStyle';
 import { subtitleTextMetrics } from '@/src/ui/subtitleTypography';
-import { ORIGINAL_FONT_OPTIONS, TRANSLATION_FONT_OPTIONS } from '@/src/ui/subtitleOptions';
+import {
+  ORIGINAL_FONT_OPTIONS,
+  TRANSLATION_FONT_OPTIONS,
+  subtitleFontLabel,
+} from '@/src/ui/subtitleOptions';
 import { precisionPlaybackRange } from '@/src/ui/precisionRange';
 import { WeightPicker } from '@/src/ui/weight-picker';
 import { appAlert as Alert } from '@/src/ui/app-alert';
@@ -921,6 +928,17 @@ export default function PlayerScreen() {
     activeCueTokens,
     liveTime,
   ]);
+  const overlayHasVocabularyHit = useMemo(() => {
+    if (!activeCue || !settings.vocabularyHighlight) return false;
+    return cueHasVocabularyWord(activeCue, vocabularyWordSet);
+  }, [activeCue, settings.vocabularyHighlight, vocabularyWordSet]);
+  // 逐词高亮与生词高亮相互独立（K3）：任一命中都要走 token 渲染。
+  const overlayUsesRichTokens = shouldRenderRichOverlay({
+    karaokeHighlight: settings.karaokeHighlight,
+    hasKaraokeStates: activeKaraokeStates.length > 0,
+    vocabularyHighlight: settings.vocabularyHighlight,
+    hasVocabularyHit: overlayHasVocabularyHit,
+  });
 
   useEffect(() => {
     rateRef.current = rate;
@@ -3071,11 +3089,7 @@ export default function PlayerScreen() {
   const speakWord = (word: string) => {
     try {
       Speech.stop();
-      Speech.speak(word, {
-        language: settings.speechAccent,
-        rate: settings.speechRate,
-        pitch: settings.speechPitch,
-      });
+      Speech.speak(word, resolveSpeechOptions(settings));
     } catch {
       playerToast.info(tr("当前设备不支持朗读"));
     }
@@ -3906,7 +3920,7 @@ export default function PlayerScreen() {
                 ]}
                 numberOfLines={3}
               >
-                {settings.karaokeHighlight && activeKaraokeStates.length > 0
+                {overlayUsesRichTokens
                   ? renderOverlayOriginalTokens(activeCue)
                   : activeCue.text}
               </Text>
@@ -4943,7 +4957,7 @@ export default function PlayerScreen() {
                   <SheetRow
                     icon="brush-outline"
                     title={tr("字体")}
-                    value={tr("默认")}
+                    value={tr(subtitleFontLabel(ORIGINAL_FONT_OPTIONS, settings.subtitle.originalFont))}
                     onPress={() => openSheetPanel('font', 'main')}
                   />
                 </View>

@@ -1,5 +1,5 @@
 import type { Cue, CueToken, WordEntry } from './types';
-import { vocabularyKey } from './vocabulary';
+import { normalizeWord, vocabularyKey } from './vocabulary';
 
 /**
  * F-02：轻量间隔复习（间隔 1/3/7/15 天）。
@@ -139,6 +139,34 @@ export function cueWordTokens(cue: Pick<Cue, 'text' | 'tokens'>): VocabularyWord
     }
   }
   return tokenizeText(cue.text ?? '');
+}
+
+/** 当前句是否包含生词本中的单词（横屏字幕层用于决定是否渲染富文本 token）。 */
+export function cueHasVocabularyWord(
+  cue: Pick<Cue, 'text' | 'tokens'>,
+  wordSet: Set<string>
+): boolean {
+  if (!wordSet || wordSet.size === 0) return false;
+  return cueWordTokens(cue).some((token) => {
+    if (!token.isWord) return false;
+    const normalized = normalizeWord(token.text);
+    return Boolean(normalized) && wordSet.has(vocabularyKey(normalized));
+  });
+}
+
+/**
+ * 横屏字幕层是否需要走 token 富文本渲染：
+ * 「逐词高亮」和「生词高亮」相互独立，任一命中都要渲染（K3）。
+ */
+export function shouldRenderRichOverlay(params: {
+  karaokeHighlight: boolean;
+  hasKaraokeStates: boolean;
+  vocabularyHighlight: boolean;
+  hasVocabularyHit: boolean;
+}): boolean {
+  const karaoke = params.karaokeHighlight && params.hasKaraokeStates;
+  const vocabulary = params.vocabularyHighlight && params.hasVocabularyHit;
+  return karaoke || vocabulary;
 }
 
 /** F-07：返回 token 的 karaoke 状态；无词级时间时整句视为 current。 */

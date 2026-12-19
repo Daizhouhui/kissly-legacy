@@ -3,6 +3,7 @@ import * as Speech from 'expo-speech';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppStore } from '../../src/core/store';
+import { resolveSpeechOptions } from '../../src/core/speechOptions';
 import type { SpeechAccent } from '../../src/core/types';
 import { CONTINUOUS_CORNER, RADIUS } from '../../src/tokens';
 import { toast } from '../../src/ui/app-toast';
@@ -70,11 +71,10 @@ export default function VoiceSettingsScreen() {
   const preview = async () => {
     try {
       await Speech.stop();
-      Speech.speak('Hello, this is Kissly. Let us learn English together.', {
-        language: settings.speechAccent,
-        rate: settings.speechRate,
-        pitch: settings.speechPitch,
-      });
+      Speech.speak(
+        'Hello, this is Kissly. Let us learn English together.',
+        resolveSpeechOptions(settings)
+      );
     } catch (error) {
       toast.error(
         tr("无法朗读：{message}", {
