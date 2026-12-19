@@ -185,12 +185,14 @@ export default function LearningScreen() {
           <View
             style={{
               alignItems: 'center',
+              justifyContent: 'center',
               backgroundColor: theme.colors.card,
               borderRadius: RADIUS.card,
               ...CONTINUOUS_CORNER,
               borderWidth: StyleSheet.hairlineWidth,
               borderColor: theme.colors.border,
-              padding: 28,
+              minHeight: 210,
+              paddingVertical: 36,
               paddingHorizontal: 22,
             }}
           >
@@ -207,7 +209,7 @@ export default function LearningScreen() {
             >
               <Ionicons name="bookmark-outline" size={34} color={theme.colors.primary} />
             </View>
-            <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800' }}>{tr("还没有收藏")}</Text>
+            <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '800', textAlign: 'center' }}>{tr("还没有收藏")}</Text>
             {showExplainer ? (
               <Text
                 style={{
@@ -216,27 +218,10 @@ export default function LearningScreen() {
                   lineHeight: 19,
                   textAlign: 'center',
                   marginTop: 6,
-                  marginBottom: 18,
                 }}
               >
                 {tr("在播放器里点“收藏”，视频会出现在这里；不用再翻订阅流去找。")}</Text>
             ) : null}
-            <Pressable
-              tone="onColor"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 7,
-                height: 44,
-                paddingHorizontal: 18,
-                borderRadius: RADIUS.control,
-                backgroundColor: theme.colors.primary,
-              }}
-              onPress={() => router.push('/' as any)}
-            >
-              <Ionicons name="play" size={16} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{tr("去发现视频")}</Text>
-            </Pressable>
           </View>
         ) : (
           translatedFavoritePreview.map((item) => {
