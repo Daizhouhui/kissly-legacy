@@ -13,6 +13,16 @@ import {
   View,
 } from 'react-native';
 
+import {
+  AppRelease,
+  cleanVersion,
+  isNewerVersion,
+  isPrereleaseVersion,
+  parseReleaseTagsFromHtml,
+  pickLatestTag,
+  releaseFromAsset,
+  selectLatestRelease,
+} from '../../src/core/appUpdate';
 import { extractApkSha256, normalizeSha256 } from '../../src/core/sha256';
 import { useAppStore } from '../../src/core/store';
 import { verifyFileSha256 } from '../../src/core/updateIntegrity';
@@ -20,7 +30,7 @@ import {
   ensureUpdateCacheDirectory,
   safeUpdateFileName,
 } from '../../src/core/updateCache';
-import { Card, NavHeader, Row, SectionTitle } from '../../src/ui/components';
+import { Card, NavHeader, Row, SectionTitle, SettingSwitch } from '../../src/ui/components';
 import { appAlert as Alert } from '../../src/ui/app-alert';
 import { toast } from '../../src/ui/app-toast';
 import { useShowExplainerCopy } from '../../src/ui/explainer-copy';
@@ -29,76 +39,25 @@ import { tr } from '../../src/core/i18n';
 import { useI18n } from '../../src/ui/use-i18n';
 
 
-type AppRelease = {
-  version: string;
-  downloadUrl: string;
-  size: number;
-  fileName?: string;
-  /** 发布说明/资产 digest 中的 APK SHA256（小写十六进制）。 */
-  sha256?: string;
-};
-
 type UpdatePhase = 'idle' | 'checking' | 'downloading' | 'verifying' | 'installing';
 
 const RELEASES_API =
   'https://api.github.com/repos/Daizhouhui/Kissly/releases/latest';
+const RELEASES_LIST_API =
+  'https://api.github.com/repos/Daizhouhui/Kissly/releases?per_page=30';
 const RELEASES_PAGE = 'https://github.com/Daizhouhui/Kissly/releases';
+const RELEASES_LATEST_PAGE = 'https://github.com/Daizhouhui/Kissly/releases/latest';
 const APK_MIME = 'application/vnd.android.package-archive';
 const INSTALL_FLAG_GRANT_READ_URI_PERMISSION = 1;
 
-function cleanVersion(value: string) {
-  return value.replace(/^v/i, '').trim();
-}
-
-function versionParts(value: string) {
-  return cleanVersion(value)
-    .split(/[^0-9]+/)
-    .filter(Boolean)
-    .map((part) => Number(part));
-}
-
-function isNewerVersion(latest: string, current: string) {
-  const next = versionParts(latest);
-  const now = versionParts(current);
-  const length = Math.max(next.length, now.length);
-  for (let index = 0; index < length; index += 1) {
-    const a = next[index] ?? 0;
-    const b = now[index] ?? 0;
-    if (a !== b) return a > b;
-  }
-  return false;
-}
-
-const RELEASES_LATEST_PAGE = 'https://github.com/Daizhouhui/Kissly/releases/latest';
-
-function releaseFromAsset(
-  platform: 'android' | 'ios',
-  version: string,
-  assetPath: string,
-  size = 0,
-  sha256?: string
-): AppRelease | null {
-  const extension = platform === 'ios' ? '.ipa' : '.apk';
-  if (!assetPath.toLowerCase().endsWith(extension)) return null;
-  const fileName = assetPath.split('/').pop() || '';
-  return {
-    version,
-    downloadUrl: assetPath.startsWith('http')
-      ? assetPath
-      : `https://github.com${assetPath}`,
-    size,
-    fileName: decodeURIComponent(fileName),
-    sha256,
-  };
-}
-
 async function fetchLatestReleaseFromApi(
-  platform: 'android' | 'ios'
+  platform: 'android' | 'ios',
+  usePreview: boolean
 ): Promise<AppRelease | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch(RELEASES_API, {
+    const response = await fetch(usePreview ? RELEASES_LIST_API : RELEASES_API, {
       headers: {
         Accept: 'application/vnd.github+json',
         'User-Agent': 'Kissly-Update',
@@ -108,43 +67,7 @@ async function fetchLatestReleaseFromApi(
     if (!response.ok) {
       throw new Error(tr("GitHub 返回 {status}", { status: response.status }));
     }
-    const release = (await response.json()) as {
-      tag_name?: string;
-      html_url?: string;
-      body?: string;
-      assets?: Array<{
-        name?: string;
-        browser_download_url?: string;
-        size?: number;
-        digest?: string;
-      }>;
-    };
-    if (!release.tag_name) return null;
-    const extension = platform === 'ios' ? '.ipa' : '.apk';
-    const asset = release.assets?.find((item) =>
-      item.name?.toLowerCase().endsWith(extension)
-    );
-    if (!asset?.browser_download_url) {
-      if (platform === 'ios') {
-        return {
-          version: cleanVersion(release.tag_name),
-          downloadUrl: release.html_url || RELEASES_PAGE,
-          size: 0,
-        };
-      }
-      return null;
-    }
-    return {
-      version: cleanVersion(release.tag_name),
-      downloadUrl: asset.browser_download_url,
-      size: asset.size ?? 0,
-      fileName: asset.name,
-      // GitHub API 的资产 digest 优先，其次解析 release notes 的校验值段落。
-      sha256:
-        (platform === 'android'
-          ? extractApkSha256(asset.digest) ?? extractApkSha256(release.body)
-          : undefined) ?? undefined,
-    };
+    return selectLatestRelease(await response.json(), platform, usePreview);
   } finally {
     clearTimeout(timeout);
   }
@@ -153,20 +76,31 @@ async function fetchLatestReleaseFromApi(
 /**
  * The unauthenticated GitHub API is rate limited aggressively (403). Fall back
  * to the public release page and its expanded-assets fragment, which are not
- * subject to that quota.
+ * subject to that quota. Preview-channel checks also use the releases list to
+ * discover pre-release tags when the API is unavailable.
  */
 async function fetchLatestReleaseFromHtml(
-  platform: 'android' | 'ios'
+  platform: 'android' | 'ios',
+  usePreview: boolean
 ): Promise<AppRelease | null> {
-  const page = await fetch(RELEASES_LATEST_PAGE, {
+  const pageUrl = usePreview ? RELEASES_PAGE : RELEASES_LATEST_PAGE;
+  const page = await fetch(pageUrl, {
     headers: { 'User-Agent': 'Kissly-Update' },
   });
   if (!page.ok) throw new Error(tr("GitHub 返回 {status}", { status: page.status }));
-  const finalUrl = page.url || RELEASES_LATEST_PAGE;
+  const finalUrl = page.url || pageUrl;
   const html = await page.text();
-  const tag =
-    finalUrl.match(/\/releases\/tag\/([^/?#]+)/i)?.[1] ||
-    html.match(/\/releases\/tag\/([^"?#]+)/)?.[1];
+  const finalTag = finalUrl.match(/\/releases\/tag\/([^/?#]+)/i)?.[1];
+  let tag =
+    finalTag ||
+    html.match(/\/releases\/tag\/([^"?#\s]+)/)?.[1];
+  let releasePageUrl = finalUrl;
+  if (usePreview) {
+    const pickedTag = pickLatestTag(parseReleaseTagsFromHtml(html), true);
+    if (!pickedTag) throw new Error(tr("无法解析最新版本号"));
+    tag = pickedTag;
+    releasePageUrl = `https://github.com/Daizhouhui/Kissly/releases/tag/${encodeURIComponent(pickedTag)}`;
+  }
   if (!tag) throw new Error(tr("无法解析最新版本号"));
 
   const assets = await fetch(
@@ -189,8 +123,10 @@ async function fetchLatestReleaseFromHtml(
     if (platform === 'ios') {
       return {
         version,
-        downloadUrl: finalUrl,
+        downloadUrl: releasePageUrl,
         size: 0,
+        prerelease: isPrereleaseVersion(version),
+        htmlUrl: releasePageUrl,
       };
     }
     return null;
@@ -200,18 +136,23 @@ async function fetchLatestReleaseFromHtml(
     version,
     assetPath,
     0,
-    platform === 'android' ? extractApkSha256(html) ?? undefined : undefined
+    platform === 'android'
+      ? extractApkSha256(html) ?? extractApkSha256(assetsHtml) ?? undefined
+      : undefined,
+    isPrereleaseVersion(version),
+    releasePageUrl
   );
 }
 
 async function fetchLatestRelease(
-  platform: 'android' | 'ios'
+  platform: 'android' | 'ios',
+  usePreview: boolean
 ): Promise<AppRelease | null> {
   try {
-    return await fetchLatestReleaseFromApi(platform);
+    return await fetchLatestReleaseFromApi(platform, usePreview);
   } catch (apiError) {
     try {
-      return await fetchLatestReleaseFromHtml(platform);
+      return await fetchLatestReleaseFromHtml(platform, usePreview);
     } catch {
       throw apiError;
     }
@@ -226,6 +167,10 @@ export default function MoreSettingsScreen() {
     Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? '1.2.11'
   );
   const resetSettings = useAppStore((state) => state.resetSettings);
+  const usePreviewUpdates = useAppStore(
+    (state) => state.settings.updateUsePreview === true
+  );
+  const patchSettings = useAppStore((state) => state.patchSettings);
   const showExplainer = useShowExplainerCopy();
   const [updatePhase, setUpdatePhase] = useState<UpdatePhase>('idle');
   const [downloadProgress, setDownloadProgress] = useState(0);
@@ -330,15 +275,16 @@ export default function MoreSettingsScreen() {
     if (Platform.OS !== 'android' || updatePhase !== 'idle') return;
     setUpdatePhase('checking');
     try {
-      const release = await fetchLatestRelease('android');
+      const release = await fetchLatestRelease('android', usePreviewUpdates);
       if (!release) {
         toast.info(tr("最新版本没有提供安卓安装包"));
         return;
       }
+      const channel = release.prerelease ? tr("预览版") : tr("正式版");
       if (!isNewerVersion(release.version, currentVersion)) {
         Alert.alert(
           tr("已是最新版本"),
-          tr("当前 v{current} 已经是远程最新版本。\n\n需要重新下载并覆盖安装吗？", { current: currentVersion }),
+          tr("当前 v{current} 已经是{channel}最新版本。\n\n需要重新下载并覆盖安装吗？", { current: currentVersion, channel }),
           [
             { text: tr("取消"), style: 'cancel' },
             {
@@ -352,7 +298,7 @@ export default function MoreSettingsScreen() {
         return;
       }
       Alert.alert(
-        tr("发现新版本"),
+        release.prerelease ? tr("发现预览版本") : tr("发现新版本"),
         tr("v{version}（当前 v{current}）\n\n是否下载并安装？", {
           version: release.version,
           current: currentVersion,
@@ -379,17 +325,18 @@ export default function MoreSettingsScreen() {
     if (updatePhase !== 'idle') return;
     setUpdatePhase('checking');
     try {
-      const release = await fetchLatestRelease('ios');
+      const release = await fetchLatestRelease('ios', usePreviewUpdates);
       if (!release) {
         toast.info(tr("最新版本没有提供 iOS 安装包"));
         return;
       }
       if (!isNewerVersion(release.version, currentVersion)) {
-        toast.info(tr("当前已是最新版本"));
+        const channel = release.prerelease ? tr("预览版") : tr("正式版");
+        toast.info(tr("当前已是最新{channel}版本", { channel }));
         return;
       }
       Alert.alert(
-        tr("发现新版本"),
+        release.prerelease ? tr("发现预览版本") : tr("发现新版本"),
         tr("v{version}（当前 v{current}）\n\n是否立即前往下载新版本？", {
           version: release.version,
           current: currentVersion,
@@ -558,14 +505,48 @@ export default function MoreSettingsScreen() {
             value={`v${currentVersion}`}
             onPress={() => router.push('/settings/about' as any)}
           />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: theme.colors.border,
+            }}
+          >
+            <View style={{ flex: 1, marginRight: 12 }}>
+              <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '600' }}>
+                {tr("使用预览版本")}
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.textTertiary,
+                  fontSize: 11.5,
+                  lineHeight: 16,
+                  marginTop: 3,
+                }}
+              >
+                {tr("开启后检查更新会获取 GitHub 预发布版本（预览版），关闭后仅检查正式版。")}
+              </Text>
+            </View>
+            <SettingSwitch
+              value={usePreviewUpdates}
+              onValueChange={(value) =>
+                patchSettings({ updateUsePreview: value })
+              }
+            />
+          </View>
           <Row
             icon={updatePhase !== 'idle' ? 'sync-outline' : 'cloud-download-outline'}
             title={tr("检查更新")}
             subtitle={
-              Platform.OS === 'ios'
-                ? tr("检测到新版本会打开浏览器下载 IPA，需自行签名安装")
-                : undefined
+              usePreviewUpdates
+                ? tr("当前更新通道：预览版")
+                : Platform.OS === 'ios'
+                  ? tr("检测到新版本会打开浏览器下载 IPA，需自行签名安装")
+                  : undefined
             }
+            keepSubtitle={usePreviewUpdates}
             value={updateLabel}
             onPress={checkForUpdate}
             last

@@ -55,6 +55,7 @@ const dirty = {
   speechAccent: 'broken',
   requestTimeoutMs: -1,
   wordAiDetailConfirmed: 'yes',
+  updateUsePreview: 'yes',
   deepseekModel: '',
   deepseekThinking: 'yes',
   customSubtitleTemplates: [
@@ -105,6 +106,11 @@ assert.equal(fixed.speechPitch, 2);
 assert.equal(fixed.speechAccent, DEFAULT_SETTINGS.speechAccent);
 assert.equal(fixed.requestTimeoutMs, 5000);
 assert.equal(fixed.wordAiDetailConfirmed, false);
+assert.equal(fixed.updateUsePreview, false);
+assert.equal(
+  normalizeSettings({ ...DEFAULT_SETTINGS, updateUsePreview: true }).updateUsePreview,
+  true
+);
 assert.equal(fixed.deepseekModel, DEFAULT_SETTINGS.deepseekModel);
 assert.equal(fixed.deepseekThinking, false);
 

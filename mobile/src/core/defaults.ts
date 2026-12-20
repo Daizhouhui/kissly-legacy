@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speechPitch: 1,
   speechAccent: 'en-US',
   designVersion: 13,
+  updateUsePreview: false,
   showExplainerCopy: false,
   showChannelNickname: false,
   showTranslationBadge: false,

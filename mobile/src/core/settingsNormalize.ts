@@ -164,6 +164,7 @@ export function normalizeSettings(settings: Settings): Settings {
       DEFAULT_SETTINGS.speechAccent
     ),
     requestTimeoutMs: normalizeRequestTimeoutMs(settings.requestTimeoutMs),
+    updateUsePreview: settings.updateUsePreview === true,
     wordAiDetailConfirmed: settings.wordAiDetailConfirmed === true,
     paidFallbackConfirmed: settings.paidFallbackConfirmed === true,
     deepseekModel: deepseekModelOf(settings.deepseekModel),

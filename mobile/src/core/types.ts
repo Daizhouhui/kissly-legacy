@@ -161,6 +161,8 @@ export type Settings = {
   speechAccent: SpeechAccent;
   /** Android-reference design migration marker. */
   designVersion: number;
+  /** 检查更新时包含 GitHub 预发布版本（预览版）；关闭后只检查正式版。 */
+  updateUsePreview: boolean;
   /** 显示冗余说明文案（默认关闭：隐藏过度解释的提示/描述）。 */
   showExplainerCopy: boolean;
   /** 显示视频首页订阅头像下方的昵称（默认关闭）。 */
