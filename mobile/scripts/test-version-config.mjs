@@ -12,7 +12,7 @@ const appConfig = readFileSync(
   'utf8'
 );
 
-assert.equal(pkg.version, '1.3.17');
+assert.equal(pkg.version, '1.3.18-preview.1');
 assert.equal('version' in appJson.expo, false, 'app.json must not duplicate the version');
 assert.match(appConfig, /import pkg from '\.\/package\.json'/);
 assert.match(appConfig, /version:\s*pkg\.version/);

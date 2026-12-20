@@ -9,7 +9,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.knny.kisssubtitle",
-      "buildNumber": "24",
+      "buildNumber": "25",
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": true,
         "NSAppTransportSecurity": {
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.knny.kisssubtitle",
-      "versionCode": 24,
+      "versionCode": 25,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
