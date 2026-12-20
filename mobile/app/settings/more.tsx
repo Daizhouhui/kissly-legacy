@@ -16,7 +16,7 @@ import {
 import {
   AppRelease,
   cleanVersion,
-  isNewerVersion,
+  compareVersions,
   isPrereleaseVersion,
   parseReleaseTagsFromHtml,
   pickLatestTag,
@@ -281,7 +281,30 @@ export default function MoreSettingsScreen() {
         return;
       }
       const channel = release.prerelease ? tr("预览版") : tr("正式版");
-      if (!isNewerVersion(release.version, currentVersion)) {
+      const versionDiff = compareVersions(release.version, currentVersion);
+      if (versionDiff < 0) {
+        if (isPrereleaseVersion(currentVersion) && !release.prerelease) {
+          Alert.alert(
+            tr("当前为预览版本"),
+            tr(
+              "当前安装的是预览版 v{current}，正式通道最新为 v{version}。Android 不支持降级安装，请等待下一个正式版发布后再检查更新。",
+              { current: currentVersion, version: release.version }
+            ),
+            [{ text: tr("知道了"), style: 'cancel' }]
+          );
+        } else {
+          Alert.alert(
+            tr("已是最新版本"),
+            tr("当前版本 v{current} 高于远程最新版本 v{version}，无需更新。", {
+              current: currentVersion,
+              version: release.version,
+            }),
+            [{ text: tr("知道了"), style: 'cancel' }]
+          );
+        }
+        return;
+      }
+      if (versionDiff === 0) {
         Alert.alert(
           tr("已是最新版本"),
           tr("当前 v{current} 已经是{channel}最新版本。\n\n需要重新下载并覆盖安装吗？", { current: currentVersion, channel }),
@@ -330,7 +353,17 @@ export default function MoreSettingsScreen() {
         toast.info(tr("最新版本没有提供 iOS 安装包"));
         return;
       }
-      if (!isNewerVersion(release.version, currentVersion)) {
+      const versionDiff = compareVersions(release.version, currentVersion);
+      if (versionDiff < 0) {
+        toast.info(
+          tr("当前版本 v{current} 高于远程最新版本 v{version}，无需更新。", {
+            current: currentVersion,
+            version: release.version,
+          })
+        );
+        return;
+      }
+      if (versionDiff === 0) {
         const channel = release.prerelease ? tr("预览版") : tr("正式版");
         toast.info(tr("当前已是最新{channel}版本", { channel }));
         return;

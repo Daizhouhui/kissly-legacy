@@ -53,6 +53,7 @@ check('semver：预览版可升级正式版，但同核心正式版高于预览�
   assert.equal(isNewerVersion('1.3.18', '1.3.18-preview.2'), true);
   assert.equal(isNewerVersion('1.3.18-preview.2', '1.3.18'), false);
   assert.equal(isNewerVersion('1.3.17', '1.3.18-preview.1'), false);
+  assert.equal(compareVersions('1.3.17', '1.3.18-preview.1') < 0, true);
   assert.equal(compareVersions('1.3.18', '1.3.18'), 0);
   assert.equal(isNewerVersion('1.4.0', '1.3.99'), true);
   assert.equal(isNewerVersion('1.3.17', '1.3.17'), false);
